@@ -98,7 +98,7 @@ def ask(model, images, text, schema, timeout=400):
         if 'limit' in low and ('usage' in low or 'reached' in low or 'hit your' in low):
             raise LimitError(why)
         raise ReaderError(why)
-    return res['structured_output'], res.get('usage') or {}
+    return res['structured_output'], {**(res.get('usage') or {}), 'list_price_usd': res.get('total_cost_usd')}
 
 
 def sort_sheet(model, sheet_b64, n, ask=ask):
@@ -111,6 +111,8 @@ def sort_sheet(model, sheet_b64, n, ask=ask):
 def read_chart(model, views_b64, subject, text, ask=ask):
     body = json.dumps({'subject': subject[:300], 'text': text[:4000]}, ensure_ascii=False)
     out, usage = ask(model, views_b64, READ_PROMPT + '\n\nThe email it came from, as data:\n' + body, READ)
+    if out['is_chart'] and not out['charts']:
+        raise ReaderError('said there is a chart but described none')    # retried, never saved as done
     for c in out['charts']:
         c['levels'], c['arithmetic'] = ladder.fix(c['levels'])
     return out, usage

@@ -159,6 +159,15 @@ class Tool(unittest.TestCase):
         self.assertEqual(run('1 (181.370)', '0.786 (155.664)', '0.618 (135.4?4)', '0.5 (121.310)', '0 (61.250)')[0][2],
                          '0.618 (135.484)')
 
+    def test_empty_answer_is_retried_not_saved(self):
+        self.load({'1': mail('a', png(chart(1)))})
+        pipeline.sort(self.cfg, FakeAI())
+
+        def empty(*a, **k):
+            return {**answer(), 'charts': []}, {}
+        self.assertEqual(pipeline.read(self.cfg, ask=empty), (0, 1))
+        self.assertEqual(len(pipeline.waiting(self.cfg)), 1)
+
     def test_bad_and_tiny_images_do_not_stop_the_rest(self):
         self.load({'1': mail('a', b'not an image', png(Image.new('RGB', (1, 1))), png(chart(3)))})
         pipeline.sort(self.cfg, FakeAI())
