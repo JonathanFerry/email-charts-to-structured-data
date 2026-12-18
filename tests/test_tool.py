@@ -149,7 +149,8 @@ class Tool(unittest.TestCase):
         self.assertEqual(run(*ok, '61.80% (1,3??.00)')[0][-1], '61.80% (1,382.00)')     # hidden digits
         self.assertEqual(run(*ok, '61.80% (1,392.00)')[0][-1], '61.80% (1,382.00)')     # one misread digit
         self.assertEqual(run(*ok, '67.80% (1,382.00)')[0][-1], '61.80% (1,382.00)')     # misread share
-        self.assertEqual(run(*ok, '2?.?0% (1,7?4.00)')[0][-1], '2?.?0% (1,7?4.00)')     # too little to go on
+        self.assertEqual(run(*ok, '2?.?0% (1,7?4.00)')[0][-1], '23.60% (1,764.00)')     # only one answer fits
+        self.assertEqual(run(*ok, '??.?0% (1,???.00)')[0][-1], '??.?0% (1,???.00)')     # several fit: left alone
         v, notes = run(*ok, '61.80% (777.00)')                                           # another ladder: kept, noted
         self.assertEqual((v[-1], len(notes)), ('61.80% (777.00)', 1))
         self.assertEqual(run('61.80% (1,392.00)', *ok[:3])[0][0], '61.80% (1,392.00)')  # too few to judge

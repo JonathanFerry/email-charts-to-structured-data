@@ -2,7 +2,7 @@
 
 Every price on one ladder is start + share x range, so a misread digit stands out and a hidden one can be
 worked out. A value is only changed when at least four other labels agree on the ladder and the change
-explains a misreading: the hidden digits fit, or a single digit differs. Anything else is left alone.
+explains a misreading: every visible digit fits, or all but one. Anything else is left alone.
 """
 import re
 
@@ -32,7 +32,7 @@ def _lines(rows):
                 if x1 == x2 or y1 == y2:
                     continue
                 slope = (y2 - y1) / (x2 - x1)
-                base, tol = y1 - slope * x1, max(0.03, abs(slope) * unit * 0.0003)  # labels round share and price
+                base, tol = y1 - slope * x1, 1.5 * 10 ** -rows[0][1]['dp'] + abs(slope) * unit * 0.0001  # rounding only
                 fits = [(x, y, k) for x, y, k in pts if abs(base + slope * x - y) <= tol]
                 n = len({x for x, _, _ in fits})
                 if n >= 4 and (best is None or n > best[0]):
@@ -46,12 +46,9 @@ def _lines(rows):
         pts = [p for p in pts if p not in best[4]]      # each label belongs to one ladder
 
 
-def _same_but(seen, true):
-    """Hidden digits only, or exactly one digit misread."""
-    if len(seen) != len(true):
-        return False
-    wrong = sum(s != t and s != '?' for s, t in zip(seen, true))
-    return wrong == 0 or (wrong == 1 and '?' not in seen)
+def _misread(seen, true):
+    """How many visible characters differ; hidden ones (?) match anything. None if the lengths differ."""
+    return sum(a != b and a != '?' for a, b in zip(seen, true)) if len(seen) == len(true) else None
 
 
 def fix(levels):
@@ -66,18 +63,20 @@ def fix(levels):
         for k, r in rows:
             if k in good:
                 continue
-            answers = set()
+            own = float(r['share']) if '?' not in r['share'] else None
+            usual = own is not None and any(abs(own - (u if pct else u / 100)) < 0.011 for u in USUAL)
+            shares = {f'{u if pct else u / 100:.{len(r["share"].partition(".")[2])}f}' for u in USUAL} | ({r['share']} if usual else set())
+            options = {}
             for _, base, slope, tol, _ in lines:
-                usual = '?' not in r['share'] and any(abs(float(r['share']) - (u if pct else u / 100)) < 0.011 for u in USUAL)
-                if usual:
-                    price = f'{base + slope * float(r["share"]):.{r["dp"]}f}'
-                    if _same_but(r['price'], price):
-                        answers.add((r['share'], price))
-                if '?' not in r['price'] and (not usual or r['known']):
-                    for u in USUAL:
-                        share = f'{u if pct else u / 100:.{len(r["share"].partition(".")[2])}f}'
-                        if share != r['share'] and _same_but(r['share'], share) and abs(base + slope * float(share) - float(r['price'])) <= tol:
-                            answers.add((share, r['price']))
+                for share in shares:
+                    price = f'{base + slope * float(share):.{r["dp"]}f}'
+                    if '?' not in r['price'] and abs(float(price) - float(r['price'])) <= tol:
+                        price = r['price']
+                    a, b = _misread(r['share'], share), _misread(r['price'], price)
+                    seen = sum(ch.isdigit() for ch in r['share'] + r['price'])
+                    if a is not None and b is not None and a + b <= 1 and seen >= 4:
+                        options.setdefault(a + b, set()).add((share, price))
+            answers = options[min(options)] if options else set()
             if len(answers) == 1:
                 share, price = answers.pop()
                 if r['commas']:
