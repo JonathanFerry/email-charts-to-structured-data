@@ -1,0 +1,228 @@
+"""Offline tests with made-up emails and a stand-in for the AI. Run: python -m unittest -v"""
+import base64, contextlib, io, json, os, tempfile, unittest
+from email.message import EmailMessage
+from unittest import mock
+from PIL import Image, ImageDraw
+from email_charts import __main__ as cli, config, fetch, images, pipeline, reader, report, store
+
+
+def chart(seed=0, size=(800, 500), arrow=False):
+    im = Image.new('RGB', size, 'white')
+    d = ImageDraw.Draw(im)
+    pts = [(x, 250 + ((x * (seed + 3) * 7919) % 211) - 100) for x in range(20, size[0] - 20, 20)]
+    d.line(pts, fill='navy', width=3)
+    d.text((40, 20), f'TEST{seed}', fill='black', font_size=30)
+    if arrow:
+        d.line([(600, 60), (700, 160)], fill='red', width=8)
+    return im
+
+
+def png(im):
+    b = io.BytesIO()
+    im.save(b, 'PNG')
+    return b.getvalue()
+
+
+def mail(subject, *imgs, text='hello'):
+    m = EmailMessage()
+    m['From'], m['Subject'] = 'news@example.com', subject
+    m.set_content(text)
+    for i in imgs:
+        m.add_attachment(i, maintype='image', subtype='png', filename='../../evil.png')
+    return m.as_bytes()
+
+
+class Call:
+    def __init__(self, v): self.v = v
+
+    def execute(self, num_retries=0):
+        if isinstance(self.v, Exception):
+            raise self.v
+        return self.v
+
+
+class Gmail:
+    """Only list and get exist, so any attempt to change the mailbox would fail the test."""
+    def __init__(self, mails): self.mails, self.gets = mails, 0
+    def users(self): return self
+    def messages(self): return self
+
+    def list(self, userId, q, maxResults, pageToken):
+        ids = list(self.mails)
+        return Call({'messages': [{'id': i} for i in ids[1:]]} if pageToken else
+                    {'messages': [{'id': i} for i in ids[:1]], 'nextPageToken': 'x'})
+
+    def get(self, userId, id, format):
+        self.gets += 1
+        v = self.mails[id]
+        return Call(v if isinstance(v, Exception) else
+                    {'raw': base64.urlsafe_b64encode(v).decode().rstrip('='), 'internalDate': str(1767225600000 + int(id) * 1000)})
+
+
+def answer(level='1,234.50', symbol='$TEST.X', is_chart=True):
+    return {'is_chart': is_chart, 'sender_says': 'watch this', 'charts': [{
+        'symbol': symbol, 'timeframe': 'Daily', 'chart_date': '2026-01-01', 'source': '', 'shows': 'Price rises.',
+        'levels': [{'value': level, 'what': 'line'}], 'written_notes': ['<script>x</script> [a](http://b)'],
+        'indicators': [], 'uncertain': []}] if is_chart else []}
+
+
+class FakeAI:
+    def __init__(self, label='chart', **kw): self.label, self.kw, self.sorts, self.reads = label, kw, 0, 0
+
+    def __call__(self, model, imgs, text, schema, timeout=0):
+        if schema is reader.SORT:
+            self.sorts += 1
+            return {'items': [{'number': n, 'label': self.label} for n in range(1, 21)]}, {}
+        self.reads += 1
+        return answer(**self.kw), {}
+
+
+class Tool(unittest.TestCase):
+    def setUp(self):
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        self.cfg = config.Config(['news@example.com'], '2026/01/01', t.name, parallel=2)
+        quiet = contextlib.redirect_stdout(io.StringIO())
+        quiet.__enter__()
+        self.addCleanup(quiet.__exit__, None, None, None)
+
+    def load(self, mails):
+        g = Gmail(mails)
+        return g, fetch.run(g, self.cfg)
+
+    def labels(self):
+        return [r['label'] for r in store.load(self.cfg.path('sorted.jsonl'))]
+
+    def test_second_run_does_nothing(self):
+        g, _ = self.load({'1': mail('a', png(chart(1))), '2': mail('b', png(chart(2)))})
+        ai = FakeAI()
+        pipeline.sort(self.cfg, ai)
+        self.assertEqual(pipeline.read(self.cfg, ask=ai), (2, 0))
+        g.gets = 0
+        before = (ai.sorts, ai.reads)
+        self.assertEqual(fetch.run(g, self.cfg), (0, 0))
+        pipeline.sort(self.cfg, ai)
+        pipeline.read(self.cfg, ask=ai)
+        self.assertEqual((g.gets, ai.sorts, ai.reads), (0, *before))
+
+    def test_failed_email_is_retried_and_file_names_are_safe(self):
+        g, r = self.load({'1': mail('a', b'AAA'), '2': RuntimeError('network')})
+        self.assertEqual(r, (1, 1))
+        self.assertEqual(sorted(os.listdir(self.cfg.workspace)), ['emails.jsonl', 'images'])
+        with open(self.cfg.path('emails.jsonl'), 'a') as fh:
+            fh.write('{"id": "9", "br')
+        g.mails['2'] = mail('b', b'BBB')
+        self.assertEqual(fetch.run(g, self.cfg), (1, 0))
+        self.assertEqual([e['id'] for e in store.load(self.cfg.path('emails.jsonl'))], ['1', '2'])
+
+    def test_repeats_are_read_once_but_changes_are_not_repeats(self):
+        resaved = io.BytesIO()
+        chart(1).save(resaved, 'BMP')       # another file, same pixels
+        self.load({'1': mail('a', png(chart(1))), '2': mail('b', resaved.getvalue()),
+                   '3': mail('c', png(chart(2))), '4': mail('d', png(chart(1, arrow=True)))})
+        ai = FakeAI()
+        pipeline.sort(self.cfg, ai)
+        self.assertEqual(sorted(self.labels()), ['chart', 'chart', 'chart', 'repeat'])
+        pipeline.read(self.cfg, ask=ai)
+        self.assertEqual(ai.reads, 3)
+        report.build(self.cfg)
+        with open(self.cfg.path('results', 'charts.jsonl')) as fh:
+            self.assertEqual([json.loads(x)['repeat'] for x in fh].count(True), 1)
+
+    def test_one_changed_digit_is_a_new_picture(self):
+        a, b = chart(1), chart(1)
+        for im, t in ((a, '5,731.50'), (b, '5,731.80')):
+            ImageDraw.Draw(im).text((500, 440), t, fill='black', font_size=13)
+        self.assertNotEqual(images.fingerprint(a), images.fingerprint(b))
+
+    def test_bad_and_tiny_images_do_not_stop_the_rest(self):
+        self.load({'1': mail('a', b'not an image', png(Image.new('RGB', (1, 1))), png(chart(3)))})
+        pipeline.sort(self.cfg, FakeAI())
+        self.assertEqual(sorted(self.labels()), ['chart', 'skipped', 'skipped'])
+
+    def test_missing_labels_are_read_not_dropped(self):
+        self.assertEqual(reader.sort_sheet('m', '', 3, lambda *a, **k: ({'items': [{'number': 2, 'label': 'chart'}]}, {})),
+                         ['unsure', 'chart', 'unsure'])
+
+    def test_limit_then_resume(self):
+        self.load({str(i): mail('m', png(chart(i))) for i in range(1, 6)})
+        ai = FakeAI()
+        pipeline.sort(self.cfg, ai)
+        self.assertEqual(pipeline.read(self.cfg, 2, ai)[0], 2)
+        self.assertEqual(report.build(self.cfg)[1], 3)
+        self.assertEqual(pipeline.read(self.cfg, ask=ai)[0], 3)
+
+    def test_failures_are_kept_for_next_time(self):
+        self.load({'1': mail('a', png(chart(1)))})
+        pipeline.sort(self.cfg, FakeAI())
+
+        def broken(*a, **k):
+            raise reader.ReaderError('x')
+        self.assertEqual(pipeline.read(self.cfg, ask=broken), (0, 1))
+        self.assertEqual(len(pipeline.waiting(self.cfg)), 1)
+
+        def signed_out(*a, **k):
+            raise reader.SignInError('x')
+        with self.assertRaises(reader.SignInError):
+            pipeline.read(self.cfg, ask=signed_out)
+        self.assertEqual(len(pipeline.waiting(self.cfg)), 1)
+
+    def test_report_neutralises_email_content(self):
+        self.load({'1': mail('<img src=x> [click](http://bad)', png(chart(1)))})
+        ai = FakeAI()
+        pipeline.sort(self.cfg, ai)
+        pipeline.read(self.cfg, ask=ai)
+        report.build(self.cfg)
+        with open(self.cfg.path('results', '2026-01.md')) as fh:
+            t = fh.read()
+        for live in (r'(?<!\\)<', r'(?<!\\)\]\(', r'https?:'):      # a tag, a link or a bare address
+            self.assertNotRegex(t, live)
+        self.assertIn('1,234.50', t)
+
+    def test_check_counts_shared_facts(self):
+        self.load({'1': mail('a', png(chart(1)))})
+        pipeline.sort(self.cfg, FakeAI())
+        pipeline.read(self.cfg, ask=FakeAI())
+        self.assertEqual(pipeline.check(self.cfg, 5, FakeAI(symbol='TEST')), (1, 3, 3))
+        self.assertEqual(pipeline.check(self.cfg, 5, FakeAI()), (1, 3, 3))      # already checked
+        a, b = (pipeline.facts(answer(x)) for x in ('1,234.50', '1,234.58'))
+        self.assertEqual(len(a & b), 2)
+
+    def test_ai_gets_no_tools(self):
+        seen = {}
+
+        def fake(cmd, **kw):
+            seen['cmd'] = cmd
+            return mock.Mock(stdout=json.dumps({'type': 'result', 'structured_output': {'items': []}}), stderr='')
+        with mock.patch('subprocess.run', fake):
+            reader.ask('haiku', [], 'x', reader.SORT)
+        c = seen['cmd']
+        self.assertEqual(c[c.index('--tools') + 1], '')
+        self.assertEqual(c[c.index('--setting-sources') + 1], '')
+        self.assertIn('--strict-mcp-config', c)
+
+    def test_error_types(self):
+        for text, kind in (('OAuth session expired: Failed to authenticate', reader.SignInError),
+                           ("You've hit your usage limit", reader.LimitError), ('Overloaded', reader.ReaderError)):
+            out = json.dumps({'type': 'result', 'is_error': True, 'result': text})
+            with mock.patch('subprocess.run', lambda *a, **k: mock.Mock(stdout=out, stderr='')), self.assertRaises(kind):
+                reader.ask('haiku', [], 'x', reader.SORT)
+
+    def test_config_rejects_search_tricks_and_typos(self):
+        good = 'senders = ["a@example.com", "example.org"]\nafter = "2026/01/01"\n'
+        p = self.cfg.path('c.toml')
+        for body, ok in ((good, True), (good + 'colour = 1\n', False), (good.replace('example.org', 'x.com OR in:anywhere'), False),
+                         (good + '[reader]\nmax_reads = 0\n', False), (good.replace('2026/01/01', 'soon'), False)):
+            with open(p, 'w') as fh:
+                fh.write(body)
+            if ok:
+                self.assertEqual(config.load(p).query, '{from:a@example.com from:example.org} after:2026/01/01')
+            else:
+                with self.assertRaises(config.ConfigError):
+                    config.load(p)
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(cli.main(['report', '--config', '/nope.toml']), 2)
+
+
+if __name__ == '__main__':
+    unittest.main()

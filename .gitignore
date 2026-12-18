@@ -1,0 +1,8 @@
+config.toml
+workspace/
+.venv/
+__pycache__/
+*.egg-info/
+client.json
+token.json
+.DS_Store

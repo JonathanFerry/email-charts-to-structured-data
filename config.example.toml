@@ -1,0 +1,10 @@
+# Copy to config.toml and edit. config.toml and workspace/ are never committed.
+senders = ["newsletter@example.com"]
+after = "2026/01/01"            # ignore older emails
+workspace = "workspace"         # emails, images and results go here; keep it private
+
+[reader]                        # uses the Claude Code app you are signed in to
+sort_model = "haiku"            # looks at small thumbnails, 20 at a time
+read_model = "opus"             # reads each chart
+max_reads = 25                  # most charts to read in one run
+parallel = 3
