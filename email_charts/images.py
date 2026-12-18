@@ -42,17 +42,18 @@ def b64png(im):
     return base64.b64encode(buf.getvalue()).decode()
 
 
-def views(im):
-    """The whole chart, plus four enlarged quarters when small print would be lost."""
+def views(im, grid=3):
+    """The whole chart, plus enlarged overlapping tiles when small print would be lost."""
     whole = im.copy()
     whole.thumbnail((1560, 1560))
     out = [whole]
-    if max(im.size) > 1560:
+    if max(im.size) > 1200:
         w, h = im.size
-        ox, oy = w // 20, h // 20       # overlap, so nothing is cut in half
-        for box in ((0, 0, w // 2 + ox, h // 2 + oy), (w // 2 - ox, 0, w, h // 2 + oy),
-                    (0, h // 2 - oy, w // 2 + ox, h), (w // 2 - ox, h // 2 - oy, w, h)):
-            q = im.crop(box)
-            q.thumbnail((1560, 1560))
-            out.append(q)
+        for r in range(grid):
+            for c in range(grid):
+                box = (max(0, round((c - .12) * w / grid)), max(0, round((r - .12) * h / grid)),
+                       min(w, round((c + 1.12) * w / grid)), min(h, round((r + 1.12) * h / grid)))
+                q = im.crop(box)
+                f = 1560 / max(q.size)      # really enlarge: small price labels are misread at their own size
+                out.append(q.resize((round(q.width * f), round(q.height * f)), Image.LANCZOS))
     return out

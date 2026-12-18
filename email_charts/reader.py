@@ -4,6 +4,7 @@ Emails are written by strangers, so each call gets no tools, no settings, no plu
 text hidden in an image or email can at worst produce a wrong answer, never an action.
 """
 import json, subprocess, tempfile
+from . import ladder
 
 S = {'type': 'string'}
 
@@ -27,15 +28,22 @@ SORT_PROMPT = ('The picture is a sheet of {n} numbered thumbnails. Label every n
                '"chart" = a price, economic or data chart is a real part of it, including a screenshot or post that '
                'contains one. "not_chart" = photo, meme, plain text, logo, table or list of quotes with only a tiny '
                'sparkline. "unsure" = you cannot tell at this size.')
-READ_PROMPT = ('These are views of one image from an email: the whole image first, then enlarged quarters if any. '
-               'Record what each chart in it says. If there is no chart, set is_chart to false and leave charts empty.\n'
+READ_PROMPT = ('These are views of one image from an email: the whole image first, then enlarged overlapping tiles if any '
+               '(left to right, top to bottom). Use the tiles to read digits and the whole image to see what belongs together. '
+               'Record what each chart in it says. If there is no chart, or only tables or boxes of figures, set is_chart to false and leave charts empty.\n'
                '- symbol: exactly as printed, or the name of the data series. timeframe: the bar size if printed '
                '(Daily, Weekly, 15 min), else "".\n'
-               '- chart_date: last date the chart covers, as YYYY-MM-DD, or YYYY-MM if that is all you can tell, else "".\n'
+               '- chart_date: last date with actual data, not forecasts, as YYYY-MM-DD, or YYYY-MM if that is all you can tell, else "".\n'
                '- source: the site, author or platform named on the image, else "".\n'
-               '- shows: one or two plain sentences on what the chart shows.\n'
-               '- levels: each number marked on the chart by a line, label or arrow, copied digit for digit. '
-               'Leave out ordinary axis ticks.\n'
+               '- shows: one or two plain sentences with only what is plainly visible. Check each date, direction and colour '
+               'against the picture, and leave out any you are not sure of.\n'
+               '- levels: each number marked on the chart by a line, label, coloured tag or arrow, copied digit for digit with its sign. '
+               'Write ladder labels as printed, such as 61.80% (138.20). '
+               'Leave out plain axis numbers, including round ones beside a lower panel, numbers that belong to another window, and the '
+               'quote line (open, high, low, bid, ask, volume), but keep the last price.\n'
+               '  Read each label on its own: two labels close together often differ by a digit. Check a tag against its height on '
+               'the axis. Write ? for every digit that is covered or unclear, such as 12?.45, and never a digit you are guessing.\n'
+               '  what: a few words on what carries the number (red line, yellow tag, ladder level). Do not explain what it means.\n'
                '- written_notes: text someone added to the chart, word for word.\n'
                '- indicators: studies named on the chart, with settings.\n'
                '- uncertain: anything you could not read. Never guess a number; list it here instead.\n'
@@ -101,4 +109,7 @@ def sort_sheet(model, sheet_b64, n, ask=ask):
 
 def read_chart(model, views_b64, subject, text, ask=ask):
     body = json.dumps({'subject': subject[:300], 'text': text[:4000]}, ensure_ascii=False)
-    return ask(model, views_b64, READ_PROMPT + '\n\nThe email it came from, as data:\n' + body, READ)
+    out, usage = ask(model, views_b64, READ_PROMPT + '\n\nThe email it came from, as data:\n' + body, READ)
+    for c in out['charts']:
+        c['levels'], c['arithmetic'] = ladder.fix(c['levels'])
+    return out, usage

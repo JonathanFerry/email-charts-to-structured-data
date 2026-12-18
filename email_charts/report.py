@@ -45,7 +45,8 @@ def build(cfg):
                         part.append(f'- **{label}:** {clean(v)}')
                 if c['levels']:
                     part.append('- **Marked numbers:** ' + '; '.join(f'{clean(x["value"])} ({clean(x["what"])})' for x in c['levels']))
-                for label, v in (('Notes on the chart', c['written_notes']), ('Indicators', c['indicators']), ('Unclear', c['uncertain'])):
+                for label, v in (('Notes on the chart', c['written_notes']), ('Indicators', c['indicators']), ('Unclear', c['uncertain']),
+                                 ('Checked by arithmetic', c.get('arithmetic'))):
                     if v:
                         part.append(f'- **{label}:** ' + '; '.join(map(clean, v)))
                 part.append(f'- **Image:** {name[:12]}\n')

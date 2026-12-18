@@ -3,7 +3,7 @@ import base64, contextlib, io, json, os, tempfile, unittest
 from email.message import EmailMessage
 from unittest import mock
 from PIL import Image, ImageDraw
-from email_charts import __main__ as cli, config, fetch, images, pipeline, reader, report, store
+from email_charts import __main__ as cli, config, fetch, images, ladder, pipeline, reader, report, store
 
 
 def chart(seed=0, size=(800, 500), arrow=False):
@@ -134,6 +134,29 @@ class Tool(unittest.TestCase):
         for im, t in ((a, '5,731.50'), (b, '5,731.80')):
             ImageDraw.Draw(im).text((500, 440), t, fill='black', font_size=13)
         self.assertNotEqual(images.fingerprint(a), images.fingerprint(b))
+
+    def test_big_charts_are_enlarged_in_quarters(self):
+        self.assertEqual(len(images.views(chart(1))), 1)
+        v = images.views(chart(1, (2000, 1000)))
+        self.assertEqual([max(x.size) for x in v], [1560] * 10)
+
+    def test_ladder_arithmetic(self):
+        def run(*v):
+            out, notes = ladder.fix([{'value': x, 'what': ''} for x in v])
+            return [x['value'] for x in out], notes
+        ok = ['0.00% (2,000.00)', '25.00% (1,750.00)', '50.00% (1,500.00)', '75.00% (1,250.00)', '100.00% (1,000.00)']
+        self.assertEqual(run(*ok), (ok, []))
+        self.assertEqual(run(*ok, '61.80% (1,3??.00)')[0][-1], '61.80% (1,382.00)')     # hidden digits
+        self.assertEqual(run(*ok, '61.80% (1,392.00)')[0][-1], '61.80% (1,382.00)')     # one misread digit
+        self.assertEqual(run(*ok, '67.80% (1,382.00)')[0][-1], '61.80% (1,382.00)')     # misread share
+        self.assertEqual(run(*ok, '2?.?0% (1,7?4.00)')[0][-1], '2?.?0% (1,7?4.00)')     # too little to go on
+        v, notes = run(*ok, '61.80% (777.00)')                                           # another ladder: kept, noted
+        self.assertEqual((v[-1], len(notes)), ('61.80% (777.00)', 1))
+        self.assertEqual(run('61.80% (1,392.00)', *ok[:3])[0][0], '61.80% (1,392.00)')  # too few to judge
+        self.assertEqual(run('0.00% (318.40)', '12.50% (278.60)', '21.40% (250.26)', '23.60% (243.??)', '50.00% (159.20)',
+                             '100.00% (0.00)')[0][3], '23.60% (243.26)')
+        self.assertEqual(run('1 (181.370)', '0.786 (155.664)', '0.618 (135.4?4)', '0.5 (121.310)', '0 (61.250)')[0][2],
+                         '0.618 (135.484)')
 
     def test_bad_and_tiny_images_do_not_stop_the_rest(self):
         self.load({'1': mail('a', b'not an image', png(Image.new('RGB', (1, 1))), png(chart(3)))})
