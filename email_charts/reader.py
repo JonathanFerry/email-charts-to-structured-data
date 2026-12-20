@@ -37,7 +37,7 @@ READ_PROMPT = ('These are views of one image from an email: the whole image firs
                '- source: the site, author or platform named on the image, else "".\n'
                '- symbol is never a label of the screen or window itself, such as F4.\n'
                '- shows: what is plotted, in a few words, such as the title or series names. Nothing about dates, direction, '
-               'rises, falls, value or meaning.\n'
+               'rises, falls, value or meaning, and not whether it is drawn as candlesticks, bars or a line.\n'
                '- first_year, last_year: the years at the left and right ends of the plotted data, as YYYY. The data may start after '
                'the axis does. "" unless dates are printed.\n'
                '- direction: compare the height of the main line or bars at the left end and the right end only, ignoring everything '
