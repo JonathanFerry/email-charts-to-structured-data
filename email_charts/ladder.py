@@ -82,6 +82,7 @@ def fix(levels):
                 if r['commas']:
                     price = f'{float(price):,.{r["dp"]}f}'
                 out[k]['value'] = f'{share}{pct} ({price})'
+                out[k]['sure'] = True
                 notes.append(f'{out[k]["value"]} worked out from the other levels; read as {levels[k]["value"]}')
             elif lines and r['known']:
                 notes.append(f'{levels[k]["value"]} does not fit the other levels; may be misread or from another ladder')

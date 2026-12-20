@@ -43,8 +43,10 @@ def build(cfg):
                                  ('Sender says', res['sender_says'] if first else '')):
                     if v:
                         part.append(f'- **{label}:** {clean(v)}')
-                if c['levels']:
-                    part.append('- **Marked numbers:** ' + '; '.join(f'{clean(x["value"])} ({clean(x["what"])})' for x in c['levels']))
+                for label, sure in (('Marked numbers', True), ('Unconfirmed numbers', False)):
+                    v = [x for x in c['levels'] if x.get('sure', '?' not in x['value']) == sure]
+                    if v:
+                        part.append(f'- **{label}:** ' + '; '.join(f'{clean(x["value"])} ({clean(x["what"])})' for x in v))
                 for label, v in (('Notes on the chart', c['written_notes']), ('Indicators', c['indicators']), ('Unclear', c['uncertain']),
                                  ('Checked by arithmetic', c.get('arithmetic'))):
                     if v:

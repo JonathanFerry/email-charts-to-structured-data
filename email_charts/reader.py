@@ -4,7 +4,6 @@ Emails are written by strangers, so each call gets no tools, no settings, no plu
 text hidden in an image or email can at worst produce a wrong answer, never an action.
 """
 import json, subprocess, tempfile
-from . import ladder
 
 S = {'type': 'string'}
 
@@ -35,8 +34,8 @@ READ_PROMPT = ('These are views of one image from an email: the whole image firs
                '(Daily, Weekly, 15 min), else "".\n'
                '- chart_date: last date with actual data, not forecasts, as YYYY-MM-DD, or YYYY-MM if that is all you can tell, else "".\n'
                '- source: the site, author or platform named on the image, else "".\n'
-               '- shows: one or two plain sentences with only what is plainly visible. Check each date, direction and colour '
-               'against the picture, and leave out any you are not sure of. Use only printed prices here, never one estimated from the axis.\n'
+               '- shows: one short sentence: what is plotted, the years it spans, and the broad direction. '
+               'Leave out months, colours, bar style, what single highs and lows mean, counts of lines, and any price that is not printed.\n'
                '- levels: each number marked on the chart by a line, label, coloured tag or arrow, copied digit for digit with its sign. '
                'Write ladder labels as printed, such as 61.80% (138.20). '
                'Leave out plain axis numbers, including round ones beside a lower panel, numbers that belong to another window, and the '
@@ -44,7 +43,8 @@ READ_PROMPT = ('These are views of one image from an email: the whole image firs
                '  Read each label on its own: two labels close together often differ by a digit. Check a tag against its height on '
                'the axis. Write ? for every digit that is covered or unclear, such as 12?.45, and never a digit you are guessing.\n'
                'A faded number that is part of the axis is not a tag. Two ladders or fans can repeat the same percentages: list both.\n'
-               '  what: a few words on what carries the number (red line, yellow tag, ladder level). Do not explain what it means.\n'
+               '  what: only what carries the number: line, tag, ladder level, fan level, arrow, point label, cursor readout or '
+               'last price. A number in a box that follows the cursor is a cursor readout, not the last price. No colours, dates or meaning.\n'
                '- written_notes: text someone added to the chart, word for word.\n'
                '- indicators: studies named on the chart, with settings.\n'
                '- uncertain: anything you could not read. Never guess a number; list it here instead.\n'
@@ -113,6 +113,4 @@ def read_chart(model, views_b64, subject, text, ask=ask):
     out, usage = ask(model, views_b64, READ_PROMPT + '\n\nThe email it came from, as data:\n' + body, READ)
     if out['is_chart'] and not out['charts']:
         raise ReaderError('said there is a chart but described none')    # retried, never saved as done
-    for c in out['charts']:
-        c['levels'], c['arithmetic'] = ladder.fix(c['levels'])
     return out, usage

@@ -1,6 +1,6 @@
 import random, re
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from . import images, reader, store
+from . import images, ladder, merge, reader, store
 
 SHEET = 20
 STOP = (reader.SignInError, reader.LimitError)
@@ -82,7 +82,18 @@ def waiting(cfg):
 def _read(cfg, name, e, ask):
     v = [images.b64png(x) for x in images.views(_img(cfg, name))]
     text = e['text'] or re.sub(r'<[^>]+>', ' ', re.sub(r'(?is)<(script|style).*?</\1>', ' ', e['html']))
-    return reader.read_chart(cfg.read_model, v, e['subject'], text, ask)
+    one, used = reader.read_chart(cfg.read_model, v, e['subject'], text, ask)
+    if cfg.second_model:
+        two, more = reader.read_chart(cfg.second_model, v, e['subject'], text, ask)     # never shown the first answer
+        return combine(one, two), {'first': used, 'second': more}, [one, two]
+    return combine(one), used, [one]
+
+
+def combine(one, two=None):
+    one = merge.readings(one, two) if two else {**one, 'charts': [dict(c) for c in one['charts']]}
+    for c in one['charts']:
+        c['levels'], c['arithmetic'] = ladder.fix([{'sure': '?' not in x['value'], **x} for x in c['levels']])
+    return one
 
 
 def read(cfg, limit=None, ask=reader.ask):
@@ -98,7 +109,7 @@ def read(cfg, limit=None, ask=reader.ask):
             failed += 1
             continue
         store.append(cfg.path('reads.jsonl'), {'file': name, 'email': first[name]['id'], 'model': cfg.read_model,
-                                               'result': res[0], 'usage': res[1]})
+                                               'result': res[0], 'usage': res[1], 'raw': res[2]})
         ok += 1
     return ok, failed
 

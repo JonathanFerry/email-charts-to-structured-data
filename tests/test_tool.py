@@ -3,7 +3,7 @@ import base64, contextlib, io, json, os, tempfile, unittest
 from email.message import EmailMessage
 from unittest import mock
 from PIL import Image, ImageDraw
-from email_charts import __main__ as cli, config, fetch, images, ladder, pipeline, reader, report, store
+from email_charts import __main__ as cli, config, fetch, images, ladder, merge, pipeline, reader, report, store
 
 
 def chart(seed=0, size=(800, 500), arrow=False):
@@ -81,7 +81,7 @@ class Tool(unittest.TestCase):
     def setUp(self):
         t = tempfile.TemporaryDirectory()
         self.addCleanup(t.cleanup)
-        self.cfg = config.Config(['news@example.com'], '2026/01/01', t.name, parallel=2)
+        self.cfg = config.Config(['news@example.com'], '2026/01/01', t.name, parallel=2, second_model='')
         quiet = contextlib.redirect_stdout(io.StringIO())
         quiet.__enter__()
         self.addCleanup(quiet.__exit__, None, None, None)
@@ -167,6 +167,32 @@ class Tool(unittest.TestCase):
             return {**answer(), 'charts': []}, {}
         self.assertEqual(pipeline.read(self.cfg, ask=empty), (0, 1))
         self.assertEqual(len(pipeline.waiting(self.cfg)), 1)
+
+    def test_two_readings_are_combined(self):
+        def lv(*v):
+            return [{'value': x, 'what': ''} for x in v]
+        out, notes = merge.levels(lv('5,731.51', '318.52', '99.1', '5'), lv('318.51', '5731.81', '99.1', '7.25'))
+        self.assertEqual([x['value'] for x in out], ['5,731.?1', '318.5?', '99.1', '5', '7.25'])
+        self.assertEqual(len(notes), 4)
+        self.assertEqual([x['sure'] for x in out], [False, False, True, False, False])
+        self.assertEqual([x['value'] for x in merge.levels(lv('5', '5'), lv('5'))[0]], ['5', '5'])
+        out, _ = merge.levels(lv('Target ($56.38)', '9.99'), lv('$56.38'), {'56.38', '9.99'}, {'56.38'})
+        self.assertEqual([(x['value'], x['sure']) for x in out], [('Target ($56.38)', True), ('9.99', False)])
+        one, two = answer(), answer('1,234.80')
+        two['charts'][0]['chart_date'] = '2026-01-31'
+        two['charts'].append({**answer('7', 'OTHER')['charts'][0]})
+        m = merge.readings(one, two)
+        self.assertEqual([c['symbol'] for c in m['charts']], ['$TEST.X', 'OTHER'])
+        self.assertEqual((m['charts'][0]['chart_date'], m['charts'][0]['levels'][0]['value']), ('2026-01', '1,234.?0'))
+        self.assertFalse(merge.readings(answer(is_chart=False), answer(is_chart=False))['is_chart'])
+
+    def test_second_reading_runs_separately(self):
+        self.cfg.second_model = 'other'
+        self.load({'1': mail('a', png(chart(1)))})
+        ai = FakeAI()
+        pipeline.sort(self.cfg, ai)
+        pipeline.read(self.cfg, ask=ai)
+        self.assertEqual(ai.reads, 2)
 
     def test_bad_and_tiny_images_do_not_stop_the_rest(self):
         self.load({'1': mail('a', b'not an image', png(Image.new('RGB', (1, 1))), png(chart(3)))})

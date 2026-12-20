@@ -9,7 +9,7 @@ Some newsletters and people send their best information as pictures of charts, w
 1. **Fetch** new emails from the senders you list. Gmail access is read-only.
 2. **Skip repeats**: images with exactly the same pixels are read once. Any difference, even one digit, counts as new.
 3. **Sort** charts from logos, photos and memes, using small thumbnails, 20 at a time.
-4. **Read** each chart: symbol, timeframe, date, marked numbers, notes, and what the sender said about it.
+4. **Read** each chart twice, separately: symbol, timeframe, date, marked numbers, notes, and what the sender said about it. Digits the two readings disagree on become `?`, and arithmetic fills in hidden numbers on percentage ladders where it can. The report lists numbers both readings agree on as marked numbers, and the rest as unconfirmed.
 5. **Report**: one Markdown file per month, `SUMMARY.md`, and `charts.jsonl`.
 
 Steps 3 and 4 send images, and step 4 also sends the email's subject and text, to Claude through [Claude Code](https://claude.com/claude-code), using your own account. Everything else stays on your computer.
