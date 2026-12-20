@@ -61,7 +61,7 @@ class Gmail:
 
 def answer(level='1,234.50', symbol='$TEST.X', is_chart=True):
     return {'is_chart': is_chart, 'sender_says': 'watch this', 'charts': [{
-        'symbol': symbol, 'timeframe': 'Daily', 'chart_date': '2026-01-01', 'source': '', 'shows': 'Price rises.',
+        'symbol': symbol, 'timeframe': 'Daily', 'chart_date': '2026-01-01', 'source': '', 'shows': 'Price.', 'first_year': '2025', 'last_year': '2026', 'direction': 'up',
         'levels': [{'value': level, 'what': 'line'}], 'written_notes': ['<script>x</script> [a](http://b)'],
         'indicators': [], 'uncertain': []}] if is_chart else []}
 
@@ -179,11 +179,12 @@ class Tool(unittest.TestCase):
         out, _ = merge.levels(lv('Target ($56.38)', '9.99'), lv('$56.38'), {'56.38', '9.99'}, {'56.38'})
         self.assertEqual([(x['value'], x['sure']) for x in out], [('Target ($56.38)', True), ('9.99', False)])
         one, two = answer(), answer('1,234.80')
-        two['charts'][0]['chart_date'] = '2026-01-31'
+        two['charts'][0].update(chart_date='2026-01-31', first_year='2024')
         two['charts'].append({**answer('7', 'OTHER')['charts'][0]})
         m = merge.readings(one, two)
         self.assertEqual([c['symbol'] for c in m['charts']], ['$TEST.X', 'OTHER'])
         self.assertEqual((m['charts'][0]['chart_date'], m['charts'][0]['levels'][0]['value']), ('2026-01', '1,234.?0'))
+        self.assertEqual([m['charts'][0][k] for k in ('first_year', 'last_year', 'direction')], ['', '2026', 'up'])
         self.assertFalse(merge.readings(answer(is_chart=False), answer(is_chart=False))['is_chart'])
 
     def test_second_reading_runs_separately(self):

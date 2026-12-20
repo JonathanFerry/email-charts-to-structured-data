@@ -79,9 +79,15 @@ def readings(a, b):
     charts = []
     for i, x in enumerate(a['charts']):
         c = dict(x)
+        if i not in pair:
+            c.update(first_year='', last_year='', direction='')
         if i in pair:
             y = b['charts'][pair[i]]
             c['levels'], notes = levels(x['levels'], y['levels'], seen_a, seen_b)
+            for k in ('first_year', 'last_year', 'direction'):
+                if x.get(k, '') != y.get(k, ''):
+                    c[k] = ''
+                    notes.append(f'{k.replace("_", " ")}: read as {x.get(k) or "none"} and {y.get(k) or "none"}')
             if x['chart_date'] != y['chart_date']:      # keep the part both agree on
                 parts = []
                 for p, q in zip(x['chart_date'].split('-'), y['chart_date'].split('-')):
@@ -99,7 +105,7 @@ def readings(a, b):
             c['uncertain'] = list(x['uncertain']) + notes + ['this chart was described in only one of two readings']
         charts.append(c)
     for j in extra:
-        c = dict(b['charts'][j])
+        c = {**b['charts'][j], 'first_year': '', 'last_year': '', 'direction': ''}
         c['levels'], notes = levels([], c['levels'], seen_a, seen_b)
         if not c['levels'] and b['charts'][j]['levels']:
             continue                                    # a panel the first reading put inside another chart

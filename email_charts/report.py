@@ -39,7 +39,10 @@ def build(cfg):
                 title = clean(c['symbol']) or 'Chart'
                 part.append(f'### {title}' + (f' ({clean(c["timeframe"])})' if c['timeframe'] else '') + '\n')
                 part.append(clean(c['shows']) + (' *(sent before)*' if not first else '') + '\n')
-                for label, v in (('Chart date', c['chart_date']), ('Source', c['source']),
+                a, b = c.get('first_year'), c.get('last_year')
+                years = a if a == b else f'{a}–{b}' if a and b else f'from {a}' if a else f'to {b}' if b else ''
+                ends = {'up': 'ends higher than it starts', 'down': 'ends lower than it starts', 'flat': 'ends about where it starts'}
+                for label, v in (('Covers', years), ('Direction', ends.get(c.get('direction'))), ('Chart date', c['chart_date']), ('Source', c['source']),
                                  ('Sender says', res['sender_says'] if first else '')):
                     if v:
                         part.append(f'- **{label}:** {clean(v)}')
