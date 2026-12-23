@@ -86,6 +86,8 @@ def _read(cfg, name, e, ask):
     if cfg.second_model:
         two, more = reader.read_chart(cfg.second_model, v, e['subject'], text, ask)     # never shown the first answer
         both = combine(one, two)
+        if too_blurry(both):
+            return both, {'first': used, 'second': more, 'again': []}, [one, two]
         try:
             again = crosscheck.settle(both, (cfg.read_model, cfg.second_model), v, ask)
         except reader.ReaderError as e:
@@ -100,6 +102,19 @@ def combine(one, two=None):
     for c in one['charts']:
         c['levels'], c['arithmetic'] = ladder.fix([{'sure': '?' not in x['value'], **x} for x in c['levels']])
     return one
+
+
+def too_blurry(result):
+    """When the readings clash on a third of a picture's numbers, the ones they agree on are often wrong too: confirm none."""
+    levels = [x for c in result['charts'] for x in c['levels']]
+    clash = sum('?' in x['value'] for x in levels)
+    if clash < 3 or 3 * clash < clash + sum(x['sure'] for x in levels):
+        return False
+    for x in levels:
+        x['sure'] = False
+    for c in result['charts']:
+        c['uncertain'] = ['picture too unclear: the two readings disagree on many numbers, so none is confirmed', *c['uncertain']]
+    return True
 
 
 def read(cfg, limit=None, ask=reader.ask):

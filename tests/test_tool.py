@@ -135,8 +135,8 @@ class Tool(unittest.TestCase):
             ImageDraw.Draw(im).text((500, 440), t, fill='black', font_size=13)
         self.assertNotEqual(images.fingerprint(a), images.fingerprint(b))
 
-    def test_big_charts_are_enlarged_in_quarters(self):
-        self.assertEqual(len(images.views(chart(1))), 1)
+    def test_charts_are_enlarged_in_overlapping_tiles(self):
+        self.assertEqual([max(x.size) for x in images.views(chart(1))], [800] + [1560] * 4)     # small pictures too
         v = images.views(chart(1, (2000, 1000)))
         self.assertEqual([max(x.size) for x in v], [1560] * 10)
 
@@ -208,6 +208,16 @@ class Tool(unittest.TestCase):
             self.assertEqual([x['sure'] for x in r['charts'][0]['levels']], [sure, True, False, False, False])
             self.assertEqual(r['charts'][0]['uncertain'], [] if sure else ['57.25: seen in only one of two readings'])
             self.assertEqual((len(asked[0]), len(set(asked[0]))), (3, 3))       # the real one and two altered copies
+
+    def test_nothing_is_confirmed_on_a_picture_the_readings_clash_on(self):
+        def result(clash, sure):
+            return {'charts': [{'uncertain': [], 'levels': [{'value': '1?', 'sure': False}] * clash
+                                + [{'value': '15', 'sure': True} for _ in range(sure)]}]}
+        for clash, sure, blurry in ((3, 6, True), (3, 7, False), (2, 1, False), (0, 5, False)):
+            r = result(clash, sure)
+            self.assertEqual(pipeline.too_blurry(r), blurry)
+            self.assertEqual(sum(x['sure'] for x in r['charts'][0]['levels']), 0 if blurry else sure)
+            self.assertEqual(len(r['charts'][0]['uncertain']), int(blurry))
 
     def test_failed_cross_check_keeps_the_reading(self):
         self.cfg.second_model = 'other'
