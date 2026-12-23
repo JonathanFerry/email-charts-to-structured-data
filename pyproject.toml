@@ -41,7 +41,7 @@ dev = [
     "linkify-it-py>=2",
     "markdown-it-py>=3",
     "mypy==2.5.0",
-    "ruff==0.17.7",
+    "ruff==0.17.8",
 ]
 
 [project.urls]
