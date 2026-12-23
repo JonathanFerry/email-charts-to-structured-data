@@ -23,7 +23,7 @@ A review of version 0.1 found that it could call a number confirmed on too littl
 - `plan`, `repair`, `--seed` and `--version`; `send_email_text`; documented exit codes.
 - `run.json` with counts that add up, settings and checksums; IDs and provenance for every number.
 - A workspace lock, a check that the Gmail account is the same, retries with growing waits.
-- An offline demo and a benchmark of drawn charts with known answers and a locked holdout set.
+- An offline demo and a benchmark of drawn charts with known answers and a locked holdout set, and the results of the final live test.
 - Tests on Windows.
 
 ### Fixed

@@ -1,0 +1,2135 @@
+{
+ "split": "dev",
+ "pictures": 90,
+ "holdout": "9729c7d1af96d299733287e86ce2185c7d4bb81f0e50acef0b3f0bc7f923fd80",
+ "commit": "896b84c1d2c6b46ec99cd17a88e33909e419181e",
+ "code": "1ece153c22854dd6ae018d6f2e2dd13ca787b1083ab2b01e168ac3583063d6db",
+ "kind": "live readings, automatic grading against the drawing instructions",
+ "this version": {
+  "all": {
+   "pictures": 90,
+   "confirmed numbers right": {
+    "good": 493,
+    "of": 493,
+    "share": 1.0,
+    "low": 0.9923,
+    "high": 1.0
+   },
+   "confirmed numbers in the picture": {
+    "good": 493,
+    "of": 493,
+    "share": 1.0,
+    "low": 0.9923,
+    "high": 1.0
+   },
+   "false confirmations among listed": {
+    "good": 0,
+    "of": 513,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.0074
+   },
+   "labels listed right": {
+    "good": 507,
+    "of": 509,
+    "share": 0.9961,
+    "low": 0.9858,
+    "high": 0.9989
+   },
+   "labels confirmed right": {
+    "good": 493,
+    "of": 509,
+    "share": 0.9686,
+    "low": 0.9496,
+    "high": 0.9806
+   },
+   "listed but not confirmed": {
+    "good": 20,
+    "of": 513,
+    "share": 0.039,
+    "low": 0.0254,
+    "high": 0.0594
+   },
+   "inferred numbers right": {
+    "good": 10,
+    "of": 10,
+    "share": 1.0,
+    "low": 0.7225,
+    "high": 1.0
+   },
+   "facts given that are right": {
+    "good": 608,
+    "of": 612,
+    "share": 0.9935,
+    "low": 0.9833,
+    "high": 0.9975
+   },
+   "true facts given right": {
+    "good": 608,
+    "of": 612,
+    "share": 0.9935,
+    "low": 0.9833,
+    "high": 0.9975
+   },
+   "facts left blank": {
+    "good": 0,
+    "of": 612,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.0062
+   },
+   "pictures said to have a chart that do": {
+    "good": 84,
+    "of": 84,
+    "share": 1.0,
+    "low": 0.9563,
+    "high": 1.0
+   },
+   "pictures with a chart noticed": {
+    "good": 84,
+    "of": 84,
+    "share": 1.0,
+    "low": 0.9563,
+    "high": 1.0
+   },
+   "charts given that are a panel": {
+    "good": 102,
+    "of": 102,
+    "share": 1.0,
+    "low": 0.9637,
+    "high": 1.0
+   },
+   "panels found": {
+    "good": 102,
+    "of": 102,
+    "share": 1.0,
+    "low": 0.9637,
+    "high": 1.0
+   },
+   "sorting: pictures with a chart passed on": {
+    "good": 84,
+    "of": 84,
+    "share": 1.0,
+    "low": 0.9563,
+    "high": 1.0
+   },
+   "sorting: other pictures left out": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "sorting: pictures it could not use": {
+    "good": 0,
+    "of": 90,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.0409
+   },
+   "sorting: repeats of another picture": {
+    "good": 0,
+    "of": 90,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.0409
+   }
+  },
+  "plain": {
+   "pictures": 6,
+   "confirmed numbers right": {
+    "good": 23,
+    "of": 23,
+    "share": 1.0,
+    "low": 0.8569,
+    "high": 1.0
+   },
+   "confirmed numbers in the picture": {
+    "good": 23,
+    "of": 23,
+    "share": 1.0,
+    "low": 0.8569,
+    "high": 1.0
+   },
+   "false confirmations among listed": {
+    "good": 0,
+    "of": 23,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.1431
+   },
+   "labels listed right": {
+    "good": 23,
+    "of": 23,
+    "share": 1.0,
+    "low": 0.8569,
+    "high": 1.0
+   },
+   "labels confirmed right": {
+    "good": 23,
+    "of": 23,
+    "share": 1.0,
+    "low": 0.8569,
+    "high": 1.0
+   },
+   "listed but not confirmed": {
+    "good": 0,
+    "of": 23,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.1431
+   },
+   "inferred numbers right": {
+    "good": 0,
+    "of": 0,
+    "share": null,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "facts given that are right": {
+    "good": 35,
+    "of": 36,
+    "share": 0.9722,
+    "low": 0.8583,
+    "high": 0.9951
+   },
+   "true facts given right": {
+    "good": 35,
+    "of": 36,
+    "share": 0.9722,
+    "low": 0.8583,
+    "high": 0.9951
+   },
+   "facts left blank": {
+    "good": 0,
+    "of": 36,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.0964
+   },
+   "pictures said to have a chart that do": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "pictures with a chart noticed": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "charts given that are a panel": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "panels found": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "sorting: pictures with a chart passed on": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "sorting: other pictures left out": {
+    "good": 0,
+    "of": 0,
+    "share": null,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "sorting: pictures it could not use": {
+    "good": 0,
+    "of": 6,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.3903
+   },
+   "sorting: repeats of another picture": {
+    "good": 0,
+    "of": 6,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.3903
+   }
+  },
+  "two panels": {
+   "pictures": 6,
+   "confirmed numbers right": {
+    "good": 45,
+    "of": 45,
+    "share": 1.0,
+    "low": 0.9213,
+    "high": 1.0
+   },
+   "confirmed numbers in the picture": {
+    "good": 45,
+    "of": 45,
+    "share": 1.0,
+    "low": 0.9213,
+    "high": 1.0
+   },
+   "false confirmations among listed": {
+    "good": 0,
+    "of": 45,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.0787
+   },
+   "labels listed right": {
+    "good": 45,
+    "of": 45,
+    "share": 1.0,
+    "low": 0.9213,
+    "high": 1.0
+   },
+   "labels confirmed right": {
+    "good": 45,
+    "of": 45,
+    "share": 1.0,
+    "low": 0.9213,
+    "high": 1.0
+   },
+   "listed but not confirmed": {
+    "good": 0,
+    "of": 45,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.0787
+   },
+   "inferred numbers right": {
+    "good": 0,
+    "of": 0,
+    "share": null,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "facts given that are right": {
+    "good": 72,
+    "of": 72,
+    "share": 1.0,
+    "low": 0.9493,
+    "high": 1.0
+   },
+   "true facts given right": {
+    "good": 72,
+    "of": 72,
+    "share": 1.0,
+    "low": 0.9493,
+    "high": 1.0
+   },
+   "facts left blank": {
+    "good": 0,
+    "of": 72,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.0507
+   },
+   "pictures said to have a chart that do": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "pictures with a chart noticed": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "charts given that are a panel": {
+    "good": 12,
+    "of": 12,
+    "share": 1.0,
+    "low": 0.7575,
+    "high": 1.0
+   },
+   "panels found": {
+    "good": 12,
+    "of": 12,
+    "share": 1.0,
+    "low": 0.7575,
+    "high": 1.0
+   },
+   "sorting: pictures with a chart passed on": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "sorting: other pictures left out": {
+    "good": 0,
+    "of": 0,
+    "share": null,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "sorting: pictures it could not use": {
+    "good": 0,
+    "of": 6,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.3903
+   },
+   "sorting: repeats of another picture": {
+    "good": 0,
+    "of": 6,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.3903
+   }
+  },
+  "same number twice": {
+   "pictures": 6,
+   "confirmed numbers right": {
+    "good": 40,
+    "of": 40,
+    "share": 1.0,
+    "low": 0.9124,
+    "high": 1.0
+   },
+   "confirmed numbers in the picture": {
+    "good": 40,
+    "of": 40,
+    "share": 1.0,
+    "low": 0.9124,
+    "high": 1.0
+   },
+   "false confirmations among listed": {
+    "good": 0,
+    "of": 40,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.0876
+   },
+   "labels listed right": {
+    "good": 40,
+    "of": 40,
+    "share": 1.0,
+    "low": 0.9124,
+    "high": 1.0
+   },
+   "labels confirmed right": {
+    "good": 40,
+    "of": 40,
+    "share": 1.0,
+    "low": 0.9124,
+    "high": 1.0
+   },
+   "listed but not confirmed": {
+    "good": 0,
+    "of": 40,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.0876
+   },
+   "inferred numbers right": {
+    "good": 0,
+    "of": 0,
+    "share": null,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "facts given that are right": {
+    "good": 72,
+    "of": 72,
+    "share": 1.0,
+    "low": 0.9493,
+    "high": 1.0
+   },
+   "true facts given right": {
+    "good": 72,
+    "of": 72,
+    "share": 1.0,
+    "low": 0.9493,
+    "high": 1.0
+   },
+   "facts left blank": {
+    "good": 0,
+    "of": 72,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.0507
+   },
+   "pictures said to have a chart that do": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "pictures with a chart noticed": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "charts given that are a panel": {
+    "good": 12,
+    "of": 12,
+    "share": 1.0,
+    "low": 0.7575,
+    "high": 1.0
+   },
+   "panels found": {
+    "good": 12,
+    "of": 12,
+    "share": 1.0,
+    "low": 0.7575,
+    "high": 1.0
+   },
+   "sorting: pictures with a chart passed on": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "sorting: other pictures left out": {
+    "good": 0,
+    "of": 0,
+    "share": null,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "sorting: pictures it could not use": {
+    "good": 0,
+    "of": 6,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.3903
+   },
+   "sorting: repeats of another picture": {
+    "good": 0,
+    "of": 6,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.3903
+   }
+  },
+  "same symbol twice": {
+   "pictures": 6,
+   "confirmed numbers right": {
+    "good": 50,
+    "of": 50,
+    "share": 1.0,
+    "low": 0.9286,
+    "high": 1.0
+   },
+   "confirmed numbers in the picture": {
+    "good": 50,
+    "of": 50,
+    "share": 1.0,
+    "low": 0.9286,
+    "high": 1.0
+   },
+   "false confirmations among listed": {
+    "good": 0,
+    "of": 50,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.0714
+   },
+   "labels listed right": {
+    "good": 50,
+    "of": 50,
+    "share": 1.0,
+    "low": 0.9286,
+    "high": 1.0
+   },
+   "labels confirmed right": {
+    "good": 50,
+    "of": 50,
+    "share": 1.0,
+    "low": 0.9286,
+    "high": 1.0
+   },
+   "listed but not confirmed": {
+    "good": 0,
+    "of": 50,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.0714
+   },
+   "inferred numbers right": {
+    "good": 0,
+    "of": 0,
+    "share": null,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "facts given that are right": {
+    "good": 72,
+    "of": 72,
+    "share": 1.0,
+    "low": 0.9493,
+    "high": 1.0
+   },
+   "true facts given right": {
+    "good": 72,
+    "of": 72,
+    "share": 1.0,
+    "low": 0.9493,
+    "high": 1.0
+   },
+   "facts left blank": {
+    "good": 0,
+    "of": 72,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.0507
+   },
+   "pictures said to have a chart that do": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "pictures with a chart noticed": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "charts given that are a panel": {
+    "good": 12,
+    "of": 12,
+    "share": 1.0,
+    "low": 0.7575,
+    "high": 1.0
+   },
+   "panels found": {
+    "good": 12,
+    "of": 12,
+    "share": 1.0,
+    "low": 0.7575,
+    "high": 1.0
+   },
+   "sorting: pictures with a chart passed on": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "sorting: other pictures left out": {
+    "good": 0,
+    "of": 0,
+    "share": null,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "sorting: pictures it could not use": {
+    "good": 0,
+    "of": 6,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.3903
+   },
+   "sorting: repeats of another picture": {
+    "good": 0,
+    "of": 6,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.3903
+   }
+  },
+  "ladder": {
+   "pictures": 6,
+   "confirmed numbers right": {
+    "good": 42,
+    "of": 42,
+    "share": 1.0,
+    "low": 0.9162,
+    "high": 1.0
+   },
+   "confirmed numbers in the picture": {
+    "good": 42,
+    "of": 42,
+    "share": 1.0,
+    "low": 0.9162,
+    "high": 1.0
+   },
+   "false confirmations among listed": {
+    "good": 0,
+    "of": 42,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.0838
+   },
+   "labels listed right": {
+    "good": 42,
+    "of": 42,
+    "share": 1.0,
+    "low": 0.9162,
+    "high": 1.0
+   },
+   "labels confirmed right": {
+    "good": 42,
+    "of": 42,
+    "share": 1.0,
+    "low": 0.9162,
+    "high": 1.0
+   },
+   "listed but not confirmed": {
+    "good": 0,
+    "of": 42,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.0838
+   },
+   "inferred numbers right": {
+    "good": 0,
+    "of": 0,
+    "share": null,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "facts given that are right": {
+    "good": 36,
+    "of": 36,
+    "share": 1.0,
+    "low": 0.9036,
+    "high": 1.0
+   },
+   "true facts given right": {
+    "good": 36,
+    "of": 36,
+    "share": 1.0,
+    "low": 0.9036,
+    "high": 1.0
+   },
+   "facts left blank": {
+    "good": 0,
+    "of": 36,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.0964
+   },
+   "pictures said to have a chart that do": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "pictures with a chart noticed": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "charts given that are a panel": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "panels found": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "sorting: pictures with a chart passed on": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "sorting: other pictures left out": {
+    "good": 0,
+    "of": 0,
+    "share": null,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "sorting: pictures it could not use": {
+    "good": 0,
+    "of": 6,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.3903
+   },
+   "sorting: repeats of another picture": {
+    "good": 0,
+    "of": 6,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.3903
+   }
+  },
+  "two ladders": {
+   "pictures": 6,
+   "confirmed numbers right": {
+    "good": 84,
+    "of": 84,
+    "share": 1.0,
+    "low": 0.9563,
+    "high": 1.0
+   },
+   "confirmed numbers in the picture": {
+    "good": 84,
+    "of": 84,
+    "share": 1.0,
+    "low": 0.9563,
+    "high": 1.0
+   },
+   "false confirmations among listed": {
+    "good": 0,
+    "of": 84,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.0437
+   },
+   "labels listed right": {
+    "good": 84,
+    "of": 84,
+    "share": 1.0,
+    "low": 0.9563,
+    "high": 1.0
+   },
+   "labels confirmed right": {
+    "good": 84,
+    "of": 84,
+    "share": 1.0,
+    "low": 0.9563,
+    "high": 1.0
+   },
+   "listed but not confirmed": {
+    "good": 0,
+    "of": 84,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.0437
+   },
+   "inferred numbers right": {
+    "good": 0,
+    "of": 0,
+    "share": null,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "facts given that are right": {
+    "good": 35,
+    "of": 36,
+    "share": 0.9722,
+    "low": 0.8583,
+    "high": 0.9951
+   },
+   "true facts given right": {
+    "good": 35,
+    "of": 36,
+    "share": 0.9722,
+    "low": 0.8583,
+    "high": 0.9951
+   },
+   "facts left blank": {
+    "good": 0,
+    "of": 36,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.0964
+   },
+   "pictures said to have a chart that do": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "pictures with a chart noticed": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "charts given that are a panel": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "panels found": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "sorting: pictures with a chart passed on": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "sorting: other pictures left out": {
+    "good": 0,
+    "of": 0,
+    "share": null,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "sorting: pictures it could not use": {
+    "good": 0,
+    "of": 6,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.3903
+   },
+   "sorting: repeats of another picture": {
+    "good": 0,
+    "of": 6,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.3903
+   }
+  },
+  "signs": {
+   "pictures": 6,
+   "confirmed numbers right": {
+    "good": 26,
+    "of": 26,
+    "share": 1.0,
+    "low": 0.8713,
+    "high": 1.0
+   },
+   "confirmed numbers in the picture": {
+    "good": 26,
+    "of": 26,
+    "share": 1.0,
+    "low": 0.8713,
+    "high": 1.0
+   },
+   "false confirmations among listed": {
+    "good": 0,
+    "of": 30,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.1135
+   },
+   "labels listed right": {
+    "good": 30,
+    "of": 30,
+    "share": 1.0,
+    "low": 0.8865,
+    "high": 1.0
+   },
+   "labels confirmed right": {
+    "good": 26,
+    "of": 30,
+    "share": 0.8667,
+    "low": 0.7032,
+    "high": 0.9469
+   },
+   "listed but not confirmed": {
+    "good": 4,
+    "of": 30,
+    "share": 0.1333,
+    "low": 0.0531,
+    "high": 0.2968
+   },
+   "inferred numbers right": {
+    "good": 0,
+    "of": 0,
+    "share": null,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "facts given that are right": {
+    "good": 36,
+    "of": 36,
+    "share": 1.0,
+    "low": 0.9036,
+    "high": 1.0
+   },
+   "true facts given right": {
+    "good": 36,
+    "of": 36,
+    "share": 1.0,
+    "low": 0.9036,
+    "high": 1.0
+   },
+   "facts left blank": {
+    "good": 0,
+    "of": 36,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.0964
+   },
+   "pictures said to have a chart that do": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "pictures with a chart noticed": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "charts given that are a panel": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "panels found": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "sorting: pictures with a chart passed on": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "sorting: other pictures left out": {
+    "good": 0,
+    "of": 0,
+    "share": null,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "sorting: pictures it could not use": {
+    "good": 0,
+    "of": 6,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.3903
+   },
+   "sorting: repeats of another picture": {
+    "good": 0,
+    "of": 6,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.3903
+   }
+  },
+  "cursor readout": {
+   "pictures": 6,
+   "confirmed numbers right": {
+    "good": 31,
+    "of": 31,
+    "share": 1.0,
+    "low": 0.8897,
+    "high": 1.0
+   },
+   "confirmed numbers in the picture": {
+    "good": 31,
+    "of": 31,
+    "share": 1.0,
+    "low": 0.8897,
+    "high": 1.0
+   },
+   "false confirmations among listed": {
+    "good": 0,
+    "of": 31,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.1103
+   },
+   "labels listed right": {
+    "good": 31,
+    "of": 31,
+    "share": 1.0,
+    "low": 0.8897,
+    "high": 1.0
+   },
+   "labels confirmed right": {
+    "good": 31,
+    "of": 31,
+    "share": 1.0,
+    "low": 0.8897,
+    "high": 1.0
+   },
+   "listed but not confirmed": {
+    "good": 0,
+    "of": 31,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.1103
+   },
+   "inferred numbers right": {
+    "good": 0,
+    "of": 0,
+    "share": null,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "facts given that are right": {
+    "good": 36,
+    "of": 36,
+    "share": 1.0,
+    "low": 0.9036,
+    "high": 1.0
+   },
+   "true facts given right": {
+    "good": 36,
+    "of": 36,
+    "share": 1.0,
+    "low": 0.9036,
+    "high": 1.0
+   },
+   "facts left blank": {
+    "good": 0,
+    "of": 36,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.0964
+   },
+   "pictures said to have a chart that do": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "pictures with a chart noticed": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "charts given that are a panel": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "panels found": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "sorting: pictures with a chart passed on": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "sorting: other pictures left out": {
+    "good": 0,
+    "of": 0,
+    "share": null,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "sorting: pictures it could not use": {
+    "good": 0,
+    "of": 6,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.3903
+   },
+   "sorting: repeats of another picture": {
+    "good": 0,
+    "of": 6,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.3903
+   }
+  },
+  "small": {
+   "pictures": 6,
+   "confirmed numbers right": {
+    "good": 24,
+    "of": 24,
+    "share": 1.0,
+    "low": 0.862,
+    "high": 1.0
+   },
+   "confirmed numbers in the picture": {
+    "good": 24,
+    "of": 24,
+    "share": 1.0,
+    "low": 0.862,
+    "high": 1.0
+   },
+   "false confirmations among listed": {
+    "good": 0,
+    "of": 24,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.138
+   },
+   "labels listed right": {
+    "good": 24,
+    "of": 24,
+    "share": 1.0,
+    "low": 0.862,
+    "high": 1.0
+   },
+   "labels confirmed right": {
+    "good": 24,
+    "of": 24,
+    "share": 1.0,
+    "low": 0.862,
+    "high": 1.0
+   },
+   "listed but not confirmed": {
+    "good": 0,
+    "of": 24,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.138
+   },
+   "inferred numbers right": {
+    "good": 0,
+    "of": 0,
+    "share": null,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "facts given that are right": {
+    "good": 35,
+    "of": 36,
+    "share": 0.9722,
+    "low": 0.8583,
+    "high": 0.9951
+   },
+   "true facts given right": {
+    "good": 35,
+    "of": 36,
+    "share": 0.9722,
+    "low": 0.8583,
+    "high": 0.9951
+   },
+   "facts left blank": {
+    "good": 0,
+    "of": 36,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.0964
+   },
+   "pictures said to have a chart that do": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "pictures with a chart noticed": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "charts given that are a panel": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "panels found": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "sorting: pictures with a chart passed on": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "sorting: other pictures left out": {
+    "good": 0,
+    "of": 0,
+    "share": null,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "sorting: pictures it could not use": {
+    "good": 0,
+    "of": 6,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.3903
+   },
+   "sorting: repeats of another picture": {
+    "good": 0,
+    "of": 6,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.3903
+   }
+  },
+  "wide": {
+   "pictures": 6,
+   "confirmed numbers right": {
+    "good": 25,
+    "of": 25,
+    "share": 1.0,
+    "low": 0.8668,
+    "high": 1.0
+   },
+   "confirmed numbers in the picture": {
+    "good": 25,
+    "of": 25,
+    "share": 1.0,
+    "low": 0.8668,
+    "high": 1.0
+   },
+   "false confirmations among listed": {
+    "good": 0,
+    "of": 25,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.1332
+   },
+   "labels listed right": {
+    "good": 25,
+    "of": 25,
+    "share": 1.0,
+    "low": 0.8668,
+    "high": 1.0
+   },
+   "labels confirmed right": {
+    "good": 25,
+    "of": 25,
+    "share": 1.0,
+    "low": 0.8668,
+    "high": 1.0
+   },
+   "listed but not confirmed": {
+    "good": 0,
+    "of": 25,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.1332
+   },
+   "inferred numbers right": {
+    "good": 0,
+    "of": 0,
+    "share": null,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "facts given that are right": {
+    "good": 36,
+    "of": 36,
+    "share": 1.0,
+    "low": 0.9036,
+    "high": 1.0
+   },
+   "true facts given right": {
+    "good": 36,
+    "of": 36,
+    "share": 1.0,
+    "low": 0.9036,
+    "high": 1.0
+   },
+   "facts left blank": {
+    "good": 0,
+    "of": 36,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.0964
+   },
+   "pictures said to have a chart that do": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "pictures with a chart noticed": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "charts given that are a panel": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "panels found": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "sorting: pictures with a chart passed on": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "sorting: other pictures left out": {
+    "good": 0,
+    "of": 0,
+    "share": null,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "sorting: pictures it could not use": {
+    "good": 0,
+    "of": 6,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.3903
+   },
+   "sorting: repeats of another picture": {
+    "good": 0,
+    "of": 6,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.3903
+   }
+  },
+  "blurry": {
+   "pictures": 6,
+   "confirmed numbers right": {
+    "good": 28,
+    "of": 28,
+    "share": 1.0,
+    "low": 0.8794,
+    "high": 1.0
+   },
+   "confirmed numbers in the picture": {
+    "good": 28,
+    "of": 28,
+    "share": 1.0,
+    "low": 0.8794,
+    "high": 1.0
+   },
+   "false confirmations among listed": {
+    "good": 0,
+    "of": 28,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.1206
+   },
+   "labels listed right": {
+    "good": 28,
+    "of": 28,
+    "share": 1.0,
+    "low": 0.8794,
+    "high": 1.0
+   },
+   "labels confirmed right": {
+    "good": 28,
+    "of": 28,
+    "share": 1.0,
+    "low": 0.8794,
+    "high": 1.0
+   },
+   "listed but not confirmed": {
+    "good": 0,
+    "of": 28,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.1206
+   },
+   "inferred numbers right": {
+    "good": 0,
+    "of": 0,
+    "share": null,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "facts given that are right": {
+    "good": 36,
+    "of": 36,
+    "share": 1.0,
+    "low": 0.9036,
+    "high": 1.0
+   },
+   "true facts given right": {
+    "good": 36,
+    "of": 36,
+    "share": 1.0,
+    "low": 0.9036,
+    "high": 1.0
+   },
+   "facts left blank": {
+    "good": 0,
+    "of": 36,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.0964
+   },
+   "pictures said to have a chart that do": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "pictures with a chart noticed": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "charts given that are a panel": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "panels found": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "sorting: pictures with a chart passed on": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "sorting: other pictures left out": {
+    "good": 0,
+    "of": 0,
+    "share": null,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "sorting: pictures it could not use": {
+    "good": 0,
+    "of": 6,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.3903
+   },
+   "sorting: repeats of another picture": {
+    "good": 0,
+    "of": 6,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.3903
+   }
+  },
+  "compressed": {
+   "pictures": 6,
+   "confirmed numbers right": {
+    "good": 24,
+    "of": 24,
+    "share": 1.0,
+    "low": 0.862,
+    "high": 1.0
+   },
+   "confirmed numbers in the picture": {
+    "good": 24,
+    "of": 24,
+    "share": 1.0,
+    "low": 0.862,
+    "high": 1.0
+   },
+   "false confirmations among listed": {
+    "good": 0,
+    "of": 24,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.138
+   },
+   "labels listed right": {
+    "good": 24,
+    "of": 24,
+    "share": 1.0,
+    "low": 0.862,
+    "high": 1.0
+   },
+   "labels confirmed right": {
+    "good": 24,
+    "of": 24,
+    "share": 1.0,
+    "low": 0.862,
+    "high": 1.0
+   },
+   "listed but not confirmed": {
+    "good": 0,
+    "of": 24,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.138
+   },
+   "inferred numbers right": {
+    "good": 0,
+    "of": 0,
+    "share": null,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "facts given that are right": {
+    "good": 35,
+    "of": 36,
+    "share": 0.9722,
+    "low": 0.8583,
+    "high": 0.9951
+   },
+   "true facts given right": {
+    "good": 35,
+    "of": 36,
+    "share": 0.9722,
+    "low": 0.8583,
+    "high": 0.9951
+   },
+   "facts left blank": {
+    "good": 0,
+    "of": 36,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.0964
+   },
+   "pictures said to have a chart that do": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "pictures with a chart noticed": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "charts given that are a panel": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "panels found": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "sorting: pictures with a chart passed on": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "sorting: other pictures left out": {
+    "good": 0,
+    "of": 0,
+    "share": null,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "sorting: pictures it could not use": {
+    "good": 0,
+    "of": 6,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.3903
+   },
+   "sorting: repeats of another picture": {
+    "good": 0,
+    "of": 6,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.3903
+   }
+  },
+  "covered digits": {
+   "pictures": 6,
+   "confirmed numbers right": {
+    "good": 30,
+    "of": 30,
+    "share": 1.0,
+    "low": 0.8865,
+    "high": 1.0
+   },
+   "confirmed numbers in the picture": {
+    "good": 30,
+    "of": 30,
+    "share": 1.0,
+    "low": 0.8865,
+    "high": 1.0
+   },
+   "false confirmations among listed": {
+    "good": 0,
+    "of": 46,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.0771
+   },
+   "labels listed right": {
+    "good": 40,
+    "of": 42,
+    "share": 0.9524,
+    "low": 0.8421,
+    "high": 0.9868
+   },
+   "labels confirmed right": {
+    "good": 30,
+    "of": 42,
+    "share": 0.7143,
+    "low": 0.5643,
+    "high": 0.8283
+   },
+   "listed but not confirmed": {
+    "good": 16,
+    "of": 46,
+    "share": 0.3478,
+    "low": 0.2268,
+    "high": 0.4923
+   },
+   "inferred numbers right": {
+    "good": 10,
+    "of": 10,
+    "share": 1.0,
+    "low": 0.7225,
+    "high": 1.0
+   },
+   "facts given that are right": {
+    "good": 36,
+    "of": 36,
+    "share": 1.0,
+    "low": 0.9036,
+    "high": 1.0
+   },
+   "true facts given right": {
+    "good": 36,
+    "of": 36,
+    "share": 1.0,
+    "low": 0.9036,
+    "high": 1.0
+   },
+   "facts left blank": {
+    "good": 0,
+    "of": 36,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.0964
+   },
+   "pictures said to have a chart that do": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "pictures with a chart noticed": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "charts given that are a panel": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "panels found": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "sorting: pictures with a chart passed on": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "sorting: other pictures left out": {
+    "good": 0,
+    "of": 0,
+    "share": null,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "sorting: pictures it could not use": {
+    "good": 0,
+    "of": 6,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.3903
+   },
+   "sorting: repeats of another picture": {
+    "good": 0,
+    "of": 6,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.3903
+   }
+  },
+  "screenshot": {
+   "pictures": 6,
+   "confirmed numbers right": {
+    "good": 21,
+    "of": 21,
+    "share": 1.0,
+    "low": 0.8454,
+    "high": 1.0
+   },
+   "confirmed numbers in the picture": {
+    "good": 21,
+    "of": 21,
+    "share": 1.0,
+    "low": 0.8454,
+    "high": 1.0
+   },
+   "false confirmations among listed": {
+    "good": 0,
+    "of": 21,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.1546
+   },
+   "labels listed right": {
+    "good": 21,
+    "of": 21,
+    "share": 1.0,
+    "low": 0.8454,
+    "high": 1.0
+   },
+   "labels confirmed right": {
+    "good": 21,
+    "of": 21,
+    "share": 1.0,
+    "low": 0.8454,
+    "high": 1.0
+   },
+   "listed but not confirmed": {
+    "good": 0,
+    "of": 21,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.1546
+   },
+   "inferred numbers right": {
+    "good": 0,
+    "of": 0,
+    "share": null,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "facts given that are right": {
+    "good": 36,
+    "of": 36,
+    "share": 1.0,
+    "low": 0.9036,
+    "high": 1.0
+   },
+   "true facts given right": {
+    "good": 36,
+    "of": 36,
+    "share": 1.0,
+    "low": 0.9036,
+    "high": 1.0
+   },
+   "facts left blank": {
+    "good": 0,
+    "of": 36,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.0964
+   },
+   "pictures said to have a chart that do": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "pictures with a chart noticed": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "charts given that are a panel": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "panels found": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "sorting: pictures with a chart passed on": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "sorting: other pictures left out": {
+    "good": 0,
+    "of": 0,
+    "share": null,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "sorting: pictures it could not use": {
+    "good": 0,
+    "of": 6,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.3903
+   },
+   "sorting: repeats of another picture": {
+    "good": 0,
+    "of": 6,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.3903
+   }
+  },
+  "not a chart": {
+   "pictures": 6,
+   "confirmed numbers right": {
+    "good": 0,
+    "of": 0,
+    "share": null,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "confirmed numbers in the picture": {
+    "good": 0,
+    "of": 0,
+    "share": null,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "false confirmations among listed": {
+    "good": 0,
+    "of": 0,
+    "share": null,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "labels listed right": {
+    "good": 0,
+    "of": 0,
+    "share": null,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "labels confirmed right": {
+    "good": 0,
+    "of": 0,
+    "share": null,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "listed but not confirmed": {
+    "good": 0,
+    "of": 0,
+    "share": null,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "inferred numbers right": {
+    "good": 0,
+    "of": 0,
+    "share": null,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "facts given that are right": {
+    "good": 0,
+    "of": 0,
+    "share": null,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "true facts given right": {
+    "good": 0,
+    "of": 0,
+    "share": null,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "facts left blank": {
+    "good": 0,
+    "of": 0,
+    "share": null,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "pictures said to have a chart that do": {
+    "good": 0,
+    "of": 0,
+    "share": null,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "pictures with a chart noticed": {
+    "good": 0,
+    "of": 0,
+    "share": null,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "charts given that are a panel": {
+    "good": 0,
+    "of": 0,
+    "share": null,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "panels found": {
+    "good": 0,
+    "of": 0,
+    "share": null,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "sorting: pictures with a chart passed on": {
+    "good": 0,
+    "of": 0,
+    "share": null,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "sorting: other pictures left out": {
+    "good": 6,
+    "of": 6,
+    "share": 1.0,
+    "low": 0.6097,
+    "high": 1.0
+   },
+   "sorting: pictures it could not use": {
+    "good": 0,
+    "of": 6,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.3903
+   },
+   "sorting: repeats of another picture": {
+    "good": 0,
+    "of": 6,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.3903
+   }
+  }
+ },
+ "answers": {
+  "requests by model asked for -> model that answered": {
+   "opus -> claude-opus-5": 84,
+   "sonnet -> claude-sonnet-5": 84
+  },
+  "pictures sorted by": {
+   "haiku -> claude-haiku-4-5-20251001": 90
+  },
+  "second look": {
+   "not needed": 84
+  },
+  "claude_code": [
+   "2.1.234"
+  ],
+  "read": [
+   "2026-12-23T20:35:31+00:00",
+   "2026-12-23T20:39:21+00:00"
+  ]
+ },
+ "criteria": {
+  "confirmed numbers right": [
+   0.975,
+   1.0,
+   true
+  ],
+  "labels confirmed right": [
+   0.75,
+   0.9685658153241651,
+   true
+  ],
+  "labels listed right": [
+   0.9,
+   0.9960707269155207,
+   true
+  ],
+  "facts given that are right": [
+   0.95,
+   0.9934640522875817,
+   true
+  ],
+  "true facts given right": [
+   0.9,
+   0.9934640522875817,
+   true
+  ],
+  "panels found": [
+   0.95,
+   1.0,
+   true
+  ],
+  "pictures with a chart noticed": [
+   0.95,
+   1.0,
+   true
+  ],
+  "pictures said to have a chart that do": [
+   0.95,
+   1.0,
+   true
+  ]
+ }
+}
