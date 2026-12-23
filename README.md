@@ -2,14 +2,14 @@
 
 Some newsletters and people send their best information as pictures of charts, which you can't search. This tool goes through the emails you choose, finds the charts, and writes down what each one says as Markdown (for you) and JSON (for programs). The next run only handles new email.
 
-**Status: early version.** It has run on one real Gmail inbox: a second run fetched only the new emails, and none of the 17 images it set aside was a chart. For reading, 740 of 749 confirmed numbers were right (98.8%) on 74 charts it had not seen. About 27% of the numbers it finds are listed as unconfirmed, and those need checking against the picture. See [how accuracy was tested](#how-accuracy-was-tested).
+**Status: early version.** It has run on one real Gmail inbox: a second run fetched only the new emails, and none of the 17 images it set aside was a chart. For reading, 196 of 197 confirmed numbers were right (99.5%) on 52 charts it had not seen; an earlier version scored 96.2% on a harder set. About 21% of the numbers it finds are listed as unconfirmed, and those need checking against the picture. See [how accuracy was tested](#how-accuracy-was-tested).
 
 ## How it works
 
 1. **Fetch** new emails from the senders you list. Gmail access is read-only.
 2. **Skip repeats**: images with exactly the same pixels are read once. Any difference, even one digit, counts as new.
 3. **Sort** charts from logos, photos and memes, using small thumbnails, 20 at a time.
-4. **Read** each chart twice, separately: symbol, timeframe, date, marked numbers, notes, and what the sender said about it. Digits the two readings disagree on become `?`, and arithmetic fills in hidden numbers on percentage ladders where it can. The report lists numbers both readings agree on as marked numbers, and the rest as unconfirmed.
+4. **Read** each chart twice, separately: symbol, timeframe, date, marked numbers, notes, and what the sender said about it. Digits the two readings disagree on become `?`, and arithmetic fills in hidden numbers on percentage ladders where it can. Numbers only one reading listed get a second look: both models see each one mixed with altered copies, and it counts only if both pick the real one and reject the fakes. The report lists the numbers that pass as marked numbers, and the rest as unconfirmed. If the two readings clash on a third or more of a picture's numbers, none is confirmed.
 5. **Report**: one Markdown file per month, `SUMMARY.md`, and `charts.jsonl`.
 
 Steps 3 and 4 send images, and step 4 also sends the email's subject and text, to Claude through [Claude Code](https://claude.com/claude-code), using your own account. Everything else stays on your computer.
@@ -45,22 +45,27 @@ The first run opens a Google page asking for read-only access. While your Google
 
 ## How accuracy was tested
 
-A set of charts was read by the tool, then graded by separate AI checkers. They listed the marked numbers they could see before opening the tool's answer, then graded every number and fact against the picture. The target was 97.5%.
+Each version read charts it had not seen. Separate AI checkers then listed the marked numbers they could see before opening the tool's answer, and graded every number and fact against the picture. The target was 97.5%.
 
-| Test | Charts | What was graded | Result |
+| Version | New charts | What was graded | Result |
 |---|---|---|---|
-| First version, one reading | 40 | every number and fact, right or flagged as unclear | 776 of 890 (87.2%): **failed** |
-| Two readings, fresh charts | 74 | numbers marked as confirmed | 740 of 749 (98.8%): **passed** |
+| 1. One reading | 40 | every number and fact, right or flagged as unclear | 776 of 890 (87.2%): **failed** |
+| 2. Two readings | 74 | confirmed numbers | 740 of 749 (98.8%): passed |
+| 3. Second look added | 48 | confirmed numbers | 558 of 580 (96.2%): **failed** |
+| 4. Small pictures enlarged, unclear ones set aside | 52 | confirmed numbers | 196 of 197 (99.5%): **passed** |
 
-The first test led to the main design change: read each chart twice with different models, and call a number confirmed only when both agree or arithmetic proves it. The two rows count different things, so they aren't a like-for-like comparison.
+What the failures taught:
 
-In the second test:
+- **Version 1** made mistakes with nothing to show which numbers to doubt. So each chart is now read by two models, and a number is confirmed only when they agree, both pick it out on a second look, or arithmetic proves it.
+- **Version 3** failed mostly on small, blurry pictures: 21 of its 22 errors. Version 2's method would have failed on the same charts too (96.8%), so its earlier pass was partly luck. Small pictures are now enlarged, and nothing is confirmed on a picture where the two readings clash too often.
 
-- **Unconfirmed numbers:** 282 of 1,031 (27%). Of these, 156 were right, 83 were right but had unclear digits, and 43 were wrong. Keeping them out of the confirmed list is what makes that list reliable.
-- **Missed numbers:** 10 clearly legible numbers were not recorded at all.
-- **Descriptions** (symbol, dates, what is plotted): 312 of 329 right (94.8%), below the target.
+In the last test:
 
-The test charts came from private email, so they aren't included here. The checkers were AI too, so they may share some blind spots with the readers.
+- **Second look:** all 43 numbers it confirmed were right.
+- **Unconfirmed numbers:** 52 of 249 (21%), against 27% in version 2. Of these, 27 were right, 16 were right but had unclear digits, and 9 were wrong.
+- **Descriptions** (symbol, dates, what is plotted): 242 of 256 right (94.5%), below the target. Most errors were a first or last year, or a date, off by a little.
+
+Reasons for caution: the sets differ in difficulty, and the last one had fewer numbers and only one picture too unclear to use. Expect lower accuracy on blurry pictures. The checkers were AI too, so they may share some blind spots with the readers. The test charts came from private email, so they aren't included here.
 
 ## Limits
 

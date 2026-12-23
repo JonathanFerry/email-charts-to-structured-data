@@ -6,6 +6,6 @@ workspace = "workspace"         # emails, images and results go here; keep it pr
 [reader]                        # uses the Claude Code app you are signed in to
 sort_model = "haiku"            # looks at small thumbnails, 20 at a time
 read_model = "opus"             # reads each chart
-second_model = "sonnet"         # reads it again, separately (another model makes other mistakes). "" = read once, about half the cost
+second_model = "sonnet"         # reads it again, separately (another model makes other mistakes). "" = read once, less than half the cost
 max_reads = 25                  # most charts to read in one run
 parallel = 3
