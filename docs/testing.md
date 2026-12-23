@@ -33,7 +33,7 @@ How well Claude reads charts ([validation](validation.md)), and changes at Googl
 
 ## Review
 
-Before release, separate reviewers (AI, working only from the code and the requirements) tried to break the new version. Three rounds reproduced 50 findings: values that only look alike (`1.5M` and `1.5B`), different series with a shared word (`CPI (US)` and `PPI (US)`), second looks on charts whose identity was in doubt, digits that rounding leaves open, blocked runs, and gaps in the tests, shown by breaking the code on purpose. All were fixed, with tests: see `test_robustness.py`, `test_merge.Names`, `test_values_that_only_look_alike` and `test_crosscheck.WhichChart`.
+Before release, separate reviewers (AI, working only from the code and the requirements) tried to break the new version. Four rounds reproduced 58 findings: values that only look alike (`1.5M` and `1.5B`), different series with a shared word (`CPI (US)` and `PPI (US)`), second looks on charts whose identity was in doubt, digits that rounding leaves open, blocked runs, and gaps in the tests, shown by breaking the code on purpose. All were fixed, with tests: see `test_robustness.py`, `test_merge.Names`, `test_values_that_only_look_alike` and `test_crosscheck.WhichChart`.
 
 ## Defects found in 0.1
 

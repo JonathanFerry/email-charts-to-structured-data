@@ -128,7 +128,7 @@ A result looks like this (from the demo):
 
 ## Tests
 
-260 tests cover 98% of the code, branches included. They need no account and no network. CI runs them on Linux (Python 3.11 to 3.14), macOS and Windows, along with lint, type, package, dependency and private-data checks. [Testing strategy and defects found](docs/testing.md)
+262 tests cover 98% of the code, branches included. They need no account and no network. CI runs them on Linux (Python 3.11 to 3.14), macOS and Windows, along with lint, type, package, dependency and private-data checks. [Testing strategy and defects found](docs/testing.md)
 
 ## More
 

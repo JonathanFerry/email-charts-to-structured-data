@@ -58,7 +58,7 @@ Read this with care. It covers the first comparison and the arithmetic, not the 
 
 `benchmark/simulate.py` makes two readings from the truth with made-up mistakes: misread digits, missed labels, numbers put on the wrong chart, the wrong kind of label, charts that aren't there, and mistakes both readers share. The rates were chosen by hand and are pessimistic. **This measures the rules, not Claude.**
 
-Holdout set, run once on the final rules:
+Holdout set. It was run once on rules that were meant to be final. A last review, which had not seen the results, then found mistakes in the code; after fixing them it was run again, with exactly the same numbers:
 
 | Measure (95% interval) | 0.1 | 0.2 |
 |---|---|---|
