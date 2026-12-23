@@ -24,9 +24,7 @@ class Commands(Case):
             mock.patch.object(fetch, "service", lambda: self.gmail),
             mock.patch.object(fetch, "CONF", self.dir),
             mock.patch.object(reader, "preflight", lambda m: "9.9"),
-            mock.patch.object(pipeline.sort, "__defaults__", (self.answer,)),
-            mock.patch.object(pipeline.read, "__defaults__", (None, self.answer)),
-            mock.patch.object(pipeline.check, "__defaults__", (10, self.answer, None)),
+            mock.patch.object(reader, "ask", self.answer),
         ):
             p.start()
             self.addCleanup(p.stop)
@@ -71,11 +69,7 @@ class Commands(Case):
     def test_images_only(self):
         self.gmail.mails["1"] = mail("SUBJECT WORDS", png(picture(1)), text="BODY WORDS")
         for text, sent in (("false", False), ("true", True)):
-            self.configure(
-                extra=f"send_email_text = {text}\nworkspace_x = 1\n".replace(
-                    "workspace_x = 1\n", ""
-                )
-            )
+            self.configure(extra=f"send_email_text = {text}\n")
             seen = []
             real = self.ai
 

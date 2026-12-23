@@ -1,0 +1,196 @@
+"""End to end: the demo, the benchmark and the leak guard do what the documentation says."""
+
+import importlib.util
+import io
+import os
+import re
+import subprocess
+import sys
+import unittest
+from collections import Counter
+from contextlib import redirect_stderr, redirect_stdout
+from unittest import mock
+
+from PIL import Image
+
+from benchmark import charts, roles, run, score, simulate
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def program(*args):
+    p = subprocess.run(
+        [sys.executable, *args],
+        capture_output=True,
+        cwd=HERE,
+        env={**os.environ, "PYTHONUTF8": "1"},
+    )
+    return p.returncode, p.stdout.decode("utf-8").replace("\r\n", "\n"), p.stderr.decode("utf-8")
+
+
+class Demo(unittest.TestCase):
+    def test_its_output_is_the_one_in_the_documentation(self):
+        code, out, err = program(os.path.join("examples", "demo.py"))
+        self.assertEqual((code, err), (0, ""))
+        with open(os.path.join(HERE, "docs", "demo.txt"), encoding="utf-8") as fh:
+            want = fh.read()
+        # Fonts are drawn a little differently by other Pillow versions, which changes image names.
+        self.assertEqual(
+            re.sub(r"\b[0-9a-f]{12,16}\b", "#", out), re.sub(r"\b[0-9a-f]{12,16}\b", "#", want)
+        )
+
+
+class Charts(unittest.TestCase):
+    def test_the_holdout_set_is_the_locked_one(self):
+        self.assertEqual(charts.checksum("holdout"), charts.locked())
+
+    def test_the_two_sets_share_nothing(self):
+        dev, hold = (
+            {p.symbol for i in charts.items(s) for p in i.panels} for s in ("dev", "holdout")
+        )
+        self.assertFalse(dev & hold)
+
+    def test_every_category_can_be_drawn(self):
+        for c in charts.CATEGORIES:
+            data = charts.render(charts.item("dev", c, 0))
+            self.assertEqual(data, charts.render(charts.item("dev", c, 0)))
+            with Image.open(io.BytesIO(data)) as im:
+                self.assertGreater(min(im.size), 100)
+
+
+class Scoring(unittest.TestCase):
+    def setUp(self):
+        def panel(symbol, *labels):
+            return charts.Panel(
+                symbol,
+                "Daily",
+                "2026-01-01",
+                "2024",
+                "2026",
+                "up",
+                [charts.Label(*x) for x in labels],
+            )
+
+        self.it = charts.Item("x", "two panels", True, [
+            panel("AAAA", ("1,234.50", "line", 0.5)), panel("BBBB", ("7.25", "cursor", 0.5))])  # fmt: skip
+
+    def grade(self, *entries, **facts):
+        by = {}
+        for symbol, value, what, sure in entries:
+            by.setdefault(symbol, []).append({"value": value, "what": what, "sure": sure})
+        r = {"charts": [{"symbol": s, "levels": v, **facts} for s, v in by.items()]}
+        return score.grade(self.it, r, roles.role)
+
+    def test_right_misplaced_and_wrong(self):
+        c = self.grade(("AAAA", "1234.50", "tag", True), ("BBBB", "7.25", "cursor readout", True))
+        self.assertEqual(c["confirmed right"], 2)
+        c = self.grade(("BBBB", "1,234.50", "line", True), ("AAAA", "9.99", "line", True))
+        self.assertEqual((c["confirmed misplaced"], c["confirmed wrong"]), (1, 1))
+        self.assertEqual(self.grade(("BBBB", "7.25", "last price", True))["confirmed misplaced"], 1)
+
+    def test_a_label_counts_once_and_confirmed_entries_come_first(self):
+        c = self.grade(("AAAA", "1234.50", "line", False), ("AAAA", "1234.50", "line", True))
+        self.assertEqual((c["confirmed right"], c["open misplaced"]), (1, 1))
+
+    def test_every_listed_number_is_in_a_denominator(self):
+        c = self.grade(("AAAA", "1", "line", True), ("AAAA", "2", "line", False))
+        m = score.metrics(c)
+        self.assertEqual(m["confirmed numbers right"]["of"], 1)
+        self.assertEqual(m["listed but not confirmed"]["of"], 2)
+        self.assertEqual(m["labels listed right"]["of"], 2)
+
+    def test_facts_and_pictures(self):
+        c = self.grade(
+            ("AAAA", "1", "line", True), timeframe="Weekly", chart_date="2026-01-01", direction=""
+        )
+        self.assertEqual((c["facts"], c["facts right"], c["facts left blank"]), (3, 2, 3))
+        nothing = charts.Item("y", "not a chart", False, [])
+        self.assertEqual(score.grade(nothing, {"charts": []}, roles.role)["no chart"], 1)
+        self.assertEqual(score.grade(self.it, {"charts": []}, roles.role)["chart missed"], 1)
+
+    def test_intervals(self):
+        low, high = score.wilson(196, 197)
+        self.assertAlmostEqual(low, 0.972, 3)
+        self.assertAlmostEqual(high, 0.999, 3)
+        self.assertEqual(score.wilson(0, 0), (0.0, 1.0))
+
+
+class Benchmark(unittest.TestCase):
+    def test_the_rules_keep_false_confirmations_down_without_giving_up(self):
+        """A floor under both, so neither can be bought with the other."""
+        m = run.run("dev", run.simulated)["all"]
+        self.assertGreaterEqual(m["confirmed numbers right"]["share"], 0.97)
+        self.assertGreaterEqual(m["labels confirmed right"]["share"], 0.75)
+
+    def test_simulated_readers_repeat_themselves(self):
+        it = charts.item("dev", "two panels", 1)
+        self.assertEqual(simulate.read(it, "opus"), simulate.read(it, "opus"))
+        self.assertNotEqual(simulate.read(it, "opus"), simulate.read(it, "sonnet"))
+
+    def test_nothing_live_without_a_clear_yes(self):
+        out = io.StringIO()
+        with (
+            mock.patch.object(sys, "argv", ["x", "--live"]),
+            mock.patch("subprocess.run", side_effect=AssertionError("a request was made")),
+            redirect_stdout(out),
+        ):
+            self.assertEqual(run.main(), 2)
+        self.assertIn("uses your Claude plan", out.getvalue())
+
+    def test_a_changed_holdout_set_is_refused(self):
+        with (
+            mock.patch.object(sys, "argv", ["x"]),
+            mock.patch.object(charts, "locked", lambda: "other"),
+            redirect_stderr(io.StringIO()),
+        ):
+            self.assertEqual(run.main(), 1)
+
+    def test_metrics_of_nothing(self):
+        self.assertIsNone(score.metrics(Counter())["confirmed numbers right"]["share"])
+
+
+class LeakGuard(unittest.TestCase):
+    def setUp(self):
+        spec = importlib.util.spec_from_file_location(
+            "leak_guard", os.path.join(HERE, "scripts", "leak_guard.py")
+        )
+        self.guard = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.guard)
+
+    def kinds(self, text, words=()):
+        return [k for _, k in self.guard.problems(text.encode(), list(words))]
+
+    def test_it_finds_what_it_should(self):
+        # Put together here so that this file does not trip the guard itself.
+        for text, kind in (
+            ("GOCSPX" + "-" + "a" * 24, "Google client secret"),
+            ("ya29" + "." + "a" * 30, "Google sign-in token"),
+            ("sk" + "-" + "a" * 30, "API key"),
+            ("ghp" + "_" + "a" * 36, "GitHub token"),
+            ("/Us" + "ers/somebody/x", "home folder"),
+            ("someone" + "@" + "gmail.com", "email address"),
+            ("18" + "c0ffee" * 2 + "ab", "Gmail message id"),
+        ):
+            self.assertIn(kind, self.kinds(text), kind)
+        self.assertEqual(self.kinds("The Fund says", ["fund"]), ["private word"])
+        self.assertEqual(self.kinds("a\0b"), ["binary file"])
+
+    def test_it_lets_examples_through(self):
+        self.assertEqual(self.kinds("news@example.com and 1,234.50 at https://example.com"), [])
+
+    def test_private_kinds_of_files(self):
+        for name in (
+            "config.toml",
+            "a/token.json",
+            "workspace/x",
+            "x/chart.PNG",
+            "reads.jsonl",
+            ".env",
+        ):
+            self.assertTrue(self.guard.NAMES.search(name), name)
+        for name in ("config.example.toml", "email_charts/workspace.py", "README.md"):
+            self.assertFalse(self.guard.NAMES.search(name), name)
+
+
+if __name__ == "__main__":
+    unittest.main()

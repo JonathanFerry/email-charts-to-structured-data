@@ -37,6 +37,11 @@ class Inference(unittest.TestCase):
             self.assertEqual(rows[-1]["evidence"][-1]["read_as"], seen)
             self.assertEqual(len(notes), 1)
 
+    def test_rounding_never_overrides_a_digit_that_was_read(self):
+        # Computed 1,381.97; printed one unit away, with another digit hidden.
+        base = ["0.00% (2,000.00)", "25.00% (1,749.99)", "50.00% (1,499.97)", "100.00% (999.95)"]
+        self.assertEqual(run(base, ["61.80% (1,3?1.98)"])[0][-1], ("61.80% (1,381.98)", INFERRED))
+
     def test_leaves_ambiguous_labels_alone(self):
         self.assertEqual(run(OK, ["??.?0% (1,???.00)"])[0][-1], ("??.?0% (1,???.00)", UNCONFIRMED))
 

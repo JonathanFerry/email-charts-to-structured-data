@@ -135,8 +135,9 @@ def triage(cfg: Config, s: workspace.State) -> Iterator[Batchable]:
         yield Batchable("", name, pixels)
 
 
-def sort(cfg: Config, ask: Ask = reader.ask) -> int:
+def sort(cfg: Config, ask: Ask | None = None) -> int:
     """Give every new image a label. Returns how many images still have none because of a failure."""
+    ask = ask or reader.ask
     s = workspace.state(cfg)
     queue: list[Batchable] = []
     for t in triage(cfg, s):
@@ -282,8 +283,9 @@ def _saved_parts(cfg: Config) -> dict[Any, Json]:
     }
 
 
-def read(cfg: Config, limit: int | None = None, ask: Ask = reader.ask) -> tuple[int, int]:
+def read(cfg: Config, limit: int | None = None, ask: Ask | None = None) -> tuple[int, int]:
     """Read waiting images, at most `limit`. Returns how many were read and how many failed."""
+    ask = ask or reader.ask
     s = workspace.state(cfg)
     todo = s.unread()[: cfg.max_reads if limit is None else limit]
     saved, run = _saved_parts(cfg), Runner(cfg.parallel)
@@ -396,9 +398,10 @@ class CheckResult:
 
 
 def check(
-    cfg: Config, sample: int = 10, ask: Ask = reader.ask, seed: int | None = None
+    cfg: Config, sample: int = 10, ask: Ask | None = None, seed: int | None = None
 ) -> CheckResult:
     """Read a random sample again from scratch and compare. Each image is checked once."""
+    ask = ask or reader.ask
     s = workspace.state(cfg)
     old = workspace.rows(cfg, "checks.jsonl")
     seen = {r["file"] for r in old if r.get("schema")}

@@ -138,11 +138,16 @@ def _candidates(label: Label, found: list[Line]) -> set[tuple[str, str]]:
         for share in shares:
             if Decimal(share) in line.shares:
                 continue  # the ladder already has this label
-            price = f"{line.price(Decimal(share)):.{label.places}f}"
-            if "?" not in label.price and line.fits(Label(share, label.pct, label.price)):
-                price = label.price
-            a, b = _misread(label.share, share), _misread(label.price, price)
-            if a is not None and b is not None and a + b <= 1:
+            a = _misread(label.share, share)
+            # Rounding can shift the last digit, so prices next to the computed one count too. The one that
+            # keeps the most digits as they were read wins, then the nearest.
+            unit = Decimal(1) / 10**label.places
+            near = [f"{line.price(Decimal(share)) + k * unit:.{label.places}f}" for k in (0, 1, -1)]
+            tried = [(b, p) for p in near if (b := _misread(label.price, p)) is not None]
+            if a is None or not tried:
+                continue
+            b, price = min(tried, key=lambda bp: bp[0])
+            if a + b <= 1:
                 options.setdefault(a + b, set()).add((share, price))
     return options[min(options)] if options else set()
 
