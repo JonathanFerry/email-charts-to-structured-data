@@ -1,0 +1,60 @@
+DEMO: made-up emails and scripted answers. No Gmail, no Claude, no accuracy claim.
+
+--- 1. First run: 4 emails, one picture sent twice, and Claude fails on one chart
+Emails: 4 new, 0 failed
+Sorting: done
+  image 53d648c23a71 failed and will be tried again: Claude Code reported a problem: overloaded
+Images: 1 read, 1 failed
+exit code 1 (some items failed), 8 requests
+
+--- 2. Second run: only the failed chart is read again
+Emails: 0 new, 0 failed
+Sorting: done
+Images: 1 read, 0 failed
+exit code 0 (done), 2 requests
+
+--- 3. How sure each number is, and why
+0.00% (480.00)    corroborated  two models read the same
+23.60% (432.80)   corroborated  two models read the same
+38.20% (403.60)   corroborated  two models read the same
+50.00% (380.00)   corroborated  two models read the same
+100.00% (280.00)  corroborated  two models read the same
+61.80% (356.40)   inferred      worked out from the other levels
+455.10            disputed      the readings call it different things
+311.75            second_look   both models picked it out from altered copies
+
+--- 4. The evidence behind one second look: altered copies that had to be rejected
+opus    371.75  altered  no
+opus    311.76  altered  no
+opus    311.75  real     yes
+sonnet  311.75  real     yes
+sonnet  311.76  altered  no
+sonnet  371.75  altered  no
+
+--- 5. The same chart in a later email keeps that email's own words
+Reminder: Same chart as before. I now think it breaks out instead.
+same chart ID: True
+
+--- 6. Where a number came from
+observation f913ad163e78dabe-1.1, email 1
+models mock-opus-1, mock-sonnet-1; pipeline 0.2.0; settings b8aaa293a369
+
+--- 7. Validation summary (run.json)
+images: total: 3; chart, read: 2; sorted as not a chart: 1
+numbers: corroborated: 7; second_look: 1; inferred: 1; disputed: 1
+unfinished: 0; files with checksums: 3
+
+--- 8. The Markdown report (first chart)
+### DEMO (Daily)
+
+- **Shows:** Price.
+- **Covers:** 2024–2026
+- **Direction:** ends higher than it starts
+- **Chart date:** 2026-01-05
+- **Sender says:** The sender expects a pullback to the 38.2% level.
+- **Confirmed numbers:** 0.00% (480.00) (ladder level); 23.60% (432.80) (ladder level); 38.20% (403.60) (ladder level); 50.00% (380.00) (ladder level); 100.00% (280.00) (ladder level); 311.75 (line)
+- **Worked out by arithmetic, not read:** 61.80% (356.40) (ladder level)
+- **Disputed numbers:** 455.10 (last price)
+- **Unclear:** 455.10: read as last price and cursor readout
+- **Arithmetic:** 61.80% (356.40) worked out from the other levels; read as 61.80% (3?6.40)
+- **Chart ID:** f913ad163e78dabe-1

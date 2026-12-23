@@ -1,87 +1,140 @@
 # email-charts
 
-Some newsletters and people send their best information as pictures of charts, which you can't search. This tool goes through the emails you choose, finds the charts, and writes down what each one says as Markdown (for you) and JSON (for programs). The next run only handles new email.
+[![tests](https://github.com/JonathanFerry/email-charts-to-structured-data/actions/workflows/tests.yml/badge.svg)](https://github.com/JonathanFerry/email-charts-to-structured-data/actions/workflows/tests.yml)
+[![python](https://img.shields.io/badge/python-3.11%20to%203.14-blue)](.github/workflows/tests.yml)
+[![license](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
-**Status: early version.** It has run on one real Gmail inbox: a second run fetched only the new emails, and none of the 17 images it set aside was a chart. For reading, 196 of 197 confirmed numbers were right (99.5%) on 52 charts it had not seen; an earlier version scored 96.2% on a harder set. About 21% of the numbers it finds are listed as unconfirmed, and those need checking against the picture. See [how accuracy was tested](#how-accuracy-was-tested).
+Some newsletters and people send their best information as pictures of charts, which you can't search. This command-line tool goes through the emails you choose, finds the charts, and writes down what each one says as Markdown (for you) and JSON (for programs).
 
-## How it works
+AI misreads numbers, and a wrong number looks just like a right one. So most of this project is about knowing which numbers to trust: two models read each chart separately, a set of rules compares them, and every number carries a status and the evidence behind it.
 
-1. **Fetch** new emails from the senders you list. Gmail access is read-only.
-2. **Skip repeats**: images with exactly the same pixels are read once. Any difference, even one digit, counts as new.
-3. **Sort** charts from logos, photos and memes, using small thumbnails, 20 at a time.
-4. **Read** each chart twice, separately: symbol, timeframe, date, marked numbers, notes, and what the sender said about it. Digits the two readings disagree on become `?`, and arithmetic fills in hidden numbers on percentage ladders where it can. Numbers only one reading listed get a second look: both models see each one mixed with altered copies, and it counts only if both pick the real one and reject the fakes. The report lists the numbers that pass as marked numbers, and the rest as unconfirmed. If the two readings clash on a third or more of a picture's numbers, none is confirmed.
-5. **Report**: one Markdown file per month, `SUMMARY.md`, and `charts.jsonl`.
-
-Steps 3 and 4 send images, and step 4 also sends the email's subject and text, to Claude through [Claude Code](https://claude.com/claude-code), using your own account. Everything else stays on your computer.
-
-## Set up
-
-Needs Python 3.11 or newer and Claude Code, signed in.
-
-```bash
-python3 -m venv .venv && .venv/bin/pip install -e .
-cp config.example.toml config.toml      # then list your senders
+```mermaid
+flowchart LR
+    G[Gmail<br>read-only] --> F[Fetch new emails] --> S[Sort charts from<br>other pictures]
+    S --> A[Model 1 reads] --> M[Compare by chart,<br>label and number]
+    S --> B[Model 2 reads] --> M
+    M --> L[Arithmetic check] --> X[Second look among<br>altered copies] --> R[Markdown and JSON<br>with evidence]
 ```
 
-### Set up Gmail
+Jonathan Ferry designed, directed and verified this project. [Claude Code](https://claude.com/claude-code) (Anthropic's Claude) wrote most of the code as co-author.
 
-1. In [Google Cloud Console](https://console.cloud.google.com/), create a project and turn on the Gmail API.
-2. Create an OAuth client of type "Desktop app" and download its JSON file.
-3. Save it as `~/.config/email-charts/client.json`.
+## Try it offline
 
-The first run opens a Google page asking for read-only access. While your Google project is in testing mode, Google ends that access after 7 days, and the next run opens the page again.
-
-## Use
+No Gmail, Claude account or network needed:
 
 ```bash
-.venv/bin/email-charts                  # fetch, sort, read, report
-.venv/bin/email-charts read --limit 5   # read five more charts
-.venv/bin/email-charts check --limit 20 # read 20 charts again and compare the two readings
+git clone https://github.com/JonathanFerry/email-charts-to-structured-data.git && cd email-charts-to-structured-data
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e .
+python examples/demo.py
 ```
 
-`max_reads` caps how many charts one run reads, so a large backlog can't use up your plan. Stopping at any point is safe.
+The demo runs the real pipeline on made-up emails, with scripted stand-ins for Gmail and Claude. It shows how the software behaves, not how accurately Claude reads. Part of its [output](docs/demo.txt):
 
-`check` measures agreement between two readings. That's a useful warning sign, but not proof: both can make the same mistake.
+```text
+--- 3. How sure each number is, and why
+0.00% (480.00)    corroborated  two models read the same
+23.60% (432.80)   corroborated  two models read the same
+38.20% (403.60)   corroborated  two models read the same
+50.00% (380.00)   corroborated  two models read the same
+100.00% (280.00)  corroborated  two models read the same
+61.80% (356.40)   inferred      worked out from the other levels
+455.10            disputed      the readings call it different things
+311.75            second_look   both models picked it out from altered copies
 
-## How accuracy was tested
+--- 4. The evidence behind one second look: altered copies that had to be rejected
+opus    371.75  altered  no
+opus    311.76  altered  no
+opus    311.75  real     yes
+sonnet  311.75  real     yes
+sonnet  311.76  altered  no
+sonnet  371.75  altered  no
+```
 
-Each version read charts it had not seen. Separate AI checkers then listed the marked numbers they could see before opening the tool's answer, and graded every number and fact against the picture. The target was 97.5%.
+## What it does
 
-| Version | New charts | What was graded | Result |
+- **Reads only new things.** Emails, pictures and finished readings are saved as it goes. A picture sent twice is read once, and each email keeps its own entry.
+- **Says how sure it is.** A number is confirmed if both models agree on it (`corroborated`) or if both find it in a second look (`second_look`). Otherwise it is worked out by arithmetic (`inferred`), contradicted (`disputed`), seen once or hard to read (`unconfirmed`), or not compared (`observed`). [Details](docs/output.md#how-sure-a-number-is)
+- **Compares facts, not just digits.** The same number on another chart, or on another kind of label, doesn't count as agreement.
+- **Tests its own second look.** Both models must pick the real number out from copies with one digit changed.
+- **Can be traced.** Each number links to the email, the picture's checksum, both original readings, the exact models and the settings.
+- **Survives trouble.** Stopping, crashes, usage limits and bad answers lose at most the requests under way. Damaged files are reported, never skipped silently.
+- **Asks first.** Nothing goes to Claude until you allow it, and `email-charts plan` shows what would be sent.
+
+## How accurate is it?
+
+The target, set before the first test, is that 97.5% of confirmed numbers are right. Four versions were tested, each on charts it had not seen:
+
+| Test | New charts | What was graded | Result |
 |---|---|---|---|
-| 1. One reading | 40 | every number and fact, right or flagged as unclear | 776 of 890 (87.2%): **failed** |
+| 1. One reading | 40 | every number and fact | 776 of 890 (87.2%): failed |
 | 2. Two readings | 74 | confirmed numbers | 740 of 749 (98.8%): passed |
 | 3. Second look added | 48 | confirmed numbers | 558 of 580 (96.2%): **failed** |
-| 4. Small pictures enlarged, unclear ones set aside | 52 | confirmed numbers | 196 of 197 (99.5%): **passed** |
+| 4. Small pictures enlarged | 52 | confirmed numbers | 196 of 197 (99.5%): passed |
 
-What the failures taught:
+In test 4, 52 of 249 numbers (21%) were left unconfirmed, and 242 of 256 facts such as symbols and dates (94.5%) were right.
 
-- **Version 1** made mistakes with nothing to show which numbers to doubt. So each chart is now read by two models, and a number is confirmed only when they agree, both pick it out on a second look, or arithmetic proves it.
-- **Version 3** failed mostly on small, blurry pictures: 21 of its 22 errors. Version 2's method would have failed on the same charts too (96.8%), so its earlier pass was partly luck. Small pictures are now enlarged, and nothing is confirmed on a picture where the two readings clash too often.
+**Those results are for version 0.1.** Don't compare the rows with each other: the sets differ in difficulty, and row 1 counts something else. The graders were AI too, checked against the pictures, and the charts are private, so nobody else can repeat these four tests.
 
-In the last test:
+Version 0.2 has stricter rules for what counts as confirmed. It has been tested on drawn charts, whose right answers are known, but **not yet on new real ones**:
 
-- **Second look:** all 43 numbers it confirmed were right.
-- **Unconfirmed numbers:** 52 of 249 (21%), against 27% in version 2. Of these, 27 were right, 16 were right but had unclear digits, and 9 were wrong.
-- **Descriptions** (symbol, dates, what is plotted): 242 of 256 right (94.5%), below the target. Most errors were a first or last year, or a date, off by a little.
+- **Claude reading 300 new drawn pictures, 280 of them with charts:** all 1655 confirmed numbers were right (95% interval: 99.8 to 100.0%), and they cover 96.7% of the 1712 labels. All eight criteria, fixed beforehand, were met. These charts are clean, so expect worse on real email. The rules of 0.1 do nearly as well on them (1702 of 1704 right). [Every answer is published](benchmark/results/README.md).
+- **Old and new rules on the same readings:**
 
-Reasons for caution: the sets differ in difficulty, and the last one had fewer numbers and only one picture too unclear to use. Expect lower accuracy on blurry pictures. The checkers were AI too, so they may share some blind spots with the readers. The test charts came from private email, so they aren't included here.
+| Same readings, old and new rules | 0.1: confirmed numbers right | 0.2: confirmed numbers right | Share of all numbers confirmed right |
+|---|---|---|---|
+| Saved AI readings of 95 private pictures, before the second look | 1195 of 1221 (97.9%) | 988 of 1001 (98.7%) | 69.4% → 57.3% |
+| Simulated readings of 300 drawn pictures (a test of the rules, not of Claude) | 1433 of 1556 (92.1%) | 1249 of 1258 (99.3%) | 83.7% → 73.0% |
 
-## Limits
+On real readings the new rules let half as many wrong numbers through (13 instead of 26), but they also confirm 17% fewer right ones. Those are still listed, just not as confirmed. The gain in accuracy itself is small, this comparison was not blind, and it counts a number as right on whichever chart of the picture it was put.
 
-- Only images attached to or embedded in an email are read. Linked web images are counted in `SUMMARY.md` but not downloaded, because loading them can tell the sender you opened the email.
-- Text in emails is never trusted: Claude gets no tools, and the report strips links and HTML.
+[How this was tested, with all numbers](docs/validation.md)
+
+## Use it on your own email
+
+You need Claude Code, signed in, and a free Google project of your own ([setup](docs/setup.md), about 10 minutes).
+
+```bash
+cp config.example.toml config.toml      # list your senders
+email-charts fetch                      # stays on your computer
+email-charts plan                       # what would be sent to Claude?
+email-charts                            # after setting send_to_claude = true
+```
+
+`max_reads` caps how many pictures one run reads, so a backlog can't use up your plan. [Commands, settings, exit codes and recovery](docs/usage.md)
+
+A result looks like this (from the demo):
+
+```markdown
+### DEMO (Daily)
+
+- **Shows:** Price.
+- **Covers:** 2024–2026
+- **Direction:** ends higher than it starts
+- **Chart date:** 2026-01-05
+- **Sender says:** The sender expects a pullback to the 38.2% level.
+- **Confirmed numbers:** 0.00% (480.00) (ladder level); 23.60% (432.80) (ladder level); 38.20% (403.60) (ladder level); 50.00% (380.00) (ladder level); 100.00% (280.00) (ladder level); 311.75 (line)
+- **Worked out by arithmetic, not read:** 61.80% (356.40) (ladder level)
+- **Disputed numbers:** 455.10 (last price)
+- **Unclear:** 455.10: read as last price and cursor readout
+- **Arithmetic:** 61.80% (356.40) worked out from the other levels; read as 61.80% (3?6.40)
+- **Chart ID:** df14609b4cc400b0-1
+```
+
+## Privacy and limits
+
+- Gmail access is read-only. The pictures, and unless you turn it off the email's subject and text, go to Claude under your own account. Everything else stays on your computer. [Details](docs/security.md)
+- Text and pictures in emails are treated as hostile: Claude is started without any tools, and its start-up report is checked for that before every run.
+- Confirmed means that two AI models agree under strict rules. They come from the same company and see the same picture, so both can be wrong in the same way, most likely on small or blurry pictures.
+- Only pictures attached to or embedded in an email are read. Linked web pictures are counted, not loaded.
+- It is a personal research tool, not validated for regulated use, and not financial advice.
 
 ## Tests
 
-```bash
-.venv/bin/python -m unittest discover -s tests
-```
+347 tests cover 99% of the code, branches included. They need no account and no network. CI runs them on Linux (Python 3.11 to 3.14), macOS and Windows, along with lint, type, package, dependency and private-data checks. [Testing strategy and defects found](docs/testing.md)
 
-Tests use made-up emails and need no account.
+## More
 
-## License and credit
+[Architecture and design decisions](docs/architecture.md) · [Output format](docs/output.md) · [Validation](docs/validation.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [How to cite](CITATION.cff)
 
-Jonathan Ferry designed, directed and verified this project. [Claude Code](https://claude.com/claude-code) (Anthropic's Claude) wrote most of the code as his co-author.
-
-[Apache 2.0](LICENSE)
+[Apache 2.0](LICENSE). Please keep the [NOTICE](NOTICE) if you pass it on.

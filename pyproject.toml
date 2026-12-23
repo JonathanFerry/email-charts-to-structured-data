@@ -4,16 +4,92 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "email-charts"
-version = "0.1.0"
-description = "Find the charts in your email and write down what they say, as Markdown and JSON."
+dynamic = ["version"]
+description = "Read-only Gmail chart extraction pipeline with dual-model reconciliation, uncertainty tracking, data provenance, and Markdown/JSON export."
 readme = "README.md"
 license = "Apache-2.0"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.11"
-dependencies = ["pillow>=10", "google-api-python-client>=2", "google-auth-oauthlib>=1"]
+authors = [{ name = "Jonathan Ferry" }]
+keywords = ["gmail", "charts", "data-extraction", "data-quality", "validation", "provenance", "claude"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Communications :: Email",
+    "Topic :: Scientific/Engineering :: Image Recognition",
+]
+dependencies = [
+    "pillow>=10.1",
+    "google-api-python-client>=2.100",
+    "google-auth>=2.23",
+    "google-auth-oauthlib>=1.1",
+]
+
+[project.optional-dependencies]
+# Exact versions of the checkers, so a new release cannot fail an unchanged commit.
+dev = [
+    "build>=1.2",
+    "coverage[toml]>=7.6",
+    "linkify-it-py>=2",
+    "markdown-it-py>=3",
+    "mypy==2.5.0",
+    "ruff==0.17.7",
+]
+
+[project.urls]
+Homepage = "https://github.com/JonathanFerry/email-charts-to-structured-data"
+Changelog = "https://github.com/JonathanFerry/email-charts-to-structured-data/blob/main/CHANGELOG.md"
 
 [project.scripts]
 email-charts = "email_charts.__main__:main"
 
 [tool.setuptools]
 packages = ["email_charts"]
+
+[tool.setuptools.dynamic]
+version = { attr = "email_charts.__version__" }
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "RUF100"]
+ignore = [
+    "E501", # the formatter keeps code within 100; the prompts and some comments are longer
+    "S311", # random picks samples and waiting times here, never secrets
+    "S603", # the one subprocess gets a fixed argument list and no shell
+    "S607", # "claude" is looked up on the user's PATH on purpose
+    "UP017", # datetime.timezone.utc says the same as datetime.UTC
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S", "E731"]
+"scripts/*" = ["S"]
+"examples/*" = ["S"]
+
+[tool.mypy]
+packages = ["email_charts"]
+strict = true
+untyped_calls_exclude = ["google", "google_auth_oauthlib"]
+
+[[tool.mypy.overrides]]
+module = ["googleapiclient.*", "google_auth_oauthlib.*", "google.*"]
+ignore_missing_imports = true
+follow_untyped_imports = true
+
+[tool.coverage.run]
+branch = true
+source = ["email_charts"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true

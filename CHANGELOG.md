@@ -1,0 +1,47 @@
+# Changelog
+
+Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, a new middle number can change behaviour.
+
+## [Unreleased] 0.2.0
+
+A review of version 0.1 found that it could call a number confirmed on too little evidence. This version fixes that and hardens everything around it. [Each defect and its test](docs/testing.md#defects-found-in-01)
+
+### Changed: what counts as confirmed
+- A number is confirmed only on the same chart and a compatible kind of label, one entry for one entry.
+- Single readings, estimates, words and values worked out by arithmetic are never confirmed.
+- Every number has a status and its evidence. `sure` is still there and is true only for confirmed ones.
+- `check` compares chart by chart, reports this run and all runs separately, and has `--seed`. Older checks are not counted.
+
+- Two answers count as two models only if each answer names its model and the names differ. Otherwise nothing is confirmed.
+- Numbers on the scale, grid and quote lines are listed but never confirmed. Pairs such as `EUR/USD` keep their order, and descriptions that name different things are different charts.
+
+### Changed: you need to do something
+- Set `send_to_claude = true` in `config.toml`. Until then nothing is sent, and the tool stops with exit code 3.
+- `second_model` must differ from `read_model`.
+
+### Added
+- `plan`, `repair`, `--seed` and `--version`; `send_email_text`; documented exit codes.
+- `run.json` with counts that add up, settings and checksums; IDs and provenance for every number.
+- A workspace lock, a check that the Gmail account is the same, retries with growing waits.
+- An offline demo and a benchmark of drawn charts with known answers and a locked holdout set, and the results of the final live test.
+- Tests on Windows.
+
+### Fixed
+- Wide, low charts were thrown away as too small.
+- A damaged line in a workspace file was skipped silently, and one cut off inside a character stopped every later run.
+- Claude Code's automatic memory was still on, although the README said otherwise.
+- One malformed email, one hostile picture or one very long text could block every later run.
+- An attachment that only claimed to be a picture could start another program (Ghostscript).
+- Links and addresses written in unusual ways were sent to Claude, or became links in the Markdown.
+- Missing or cut-off picture files are downloaded again.
+- Different series that share a word, such as `CPI (US)` and `PPI (US)`, are told apart. Names are compared by word rules, which can't know every series.
+- A second look at 17 or more numbers, or an email with an endless picture type, could never finish.
+- Every field of every saved record is checked before use. `sort` reports pictures it could not sort in its exit code.
+- The benchmark gives each true chart, label and fact credit once, and scores pictures, panels and sorting separately.
+- Older workspaces keep working, also those of unfinished versions of 0.2. Numbers they had confirmed are listed as `legacy`, unless the record names the models that answered. New records have format 3.
+- Time spans are compared with their unit: "2-day returns" is not "2-year returns", and 12 months are 1 year.
+- The benchmark no longer credits sorting for a chart that was left out because of its size, or for a picture it could not use.
+
+## 0.1.0 - 2026-12-23
+
+First version: fetch, sort, read twice, second look, report. Not released publicly.

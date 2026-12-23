@@ -1,11 +1,13 @@
 # Copy to config.toml and edit. config.toml and workspace/ are never committed.
-senders = ["newsletter@example.com"]
-after = "2026/01/01"            # ignore older emails
-workspace = "workspace"         # emails, images and results go here; keep it private
+senders = ["newsletter@example.com"]    # addresses or whole domains
+after = "2026/01/01"                    # ignore older emails
+workspace = "workspace"                 # emails, images and results go here; keep it private
 
 [reader]                        # uses the Claude Code app you are signed in to
+send_to_claude = false          # true = allow sending these emails' images to Claude. `email-charts plan` shows what
+send_email_text = true          # also send the email's subject and text; false = images only
 sort_model = "haiku"            # looks at small thumbnails, 20 at a time
 read_model = "opus"             # reads each chart
-second_model = "sonnet"         # reads it again, separately (another model makes other mistakes). "" = read once, less than half the cost
-max_reads = 25                  # most charts to read in one run
-parallel = 3
+second_model = "sonnet"         # reads it again, separately; must be another model. "" = read once, nothing confirmed
+max_reads = 25                  # most images to read in one run
+parallel = 3                    # requests at the same time, up to 8
