@@ -1,6 +1,6 @@
 import random, re
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from . import images, ladder, merge, reader, store
+from . import crosscheck, images, ladder, merge, reader, store
 
 SHEET = 20
 STOP = (reader.SignInError, reader.LimitError)
@@ -85,7 +85,13 @@ def _read(cfg, name, e, ask):
     one, used = reader.read_chart(cfg.read_model, v, e['subject'], text, ask)
     if cfg.second_model:
         two, more = reader.read_chart(cfg.second_model, v, e['subject'], text, ask)     # never shown the first answer
-        return combine(one, two), {'first': used, 'second': more}, [one, two]
+        both = combine(one, two)
+        try:
+            again = crosscheck.settle(both, (cfg.read_model, cfg.second_model), v, ask)
+        except reader.ReaderError as e:
+            print('  second look failed, those numbers stay unconfirmed:', e)
+            again = []
+        return both, {'first': used, 'second': more, 'again': again}, [one, two]
     return combine(one), used, [one]
 
 

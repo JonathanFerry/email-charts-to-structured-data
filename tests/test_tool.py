@@ -3,7 +3,7 @@ import base64, contextlib, io, json, os, tempfile, unittest
 from email.message import EmailMessage
 from unittest import mock
 from PIL import Image, ImageDraw
-from email_charts import __main__ as cli, config, fetch, images, ladder, merge, pipeline, reader, report, store
+from email_charts import __main__ as cli, config, crosscheck, fetch, images, ladder, merge, pipeline, reader, report, store
 
 
 def chart(seed=0, size=(800, 500), arrow=False):
@@ -186,6 +186,39 @@ class Tool(unittest.TestCase):
         self.assertEqual((m['charts'][0]['chart_date'], m['charts'][0]['levels'][0]['value']), ('2026-01', '1,234.?0'))
         self.assertEqual([m['charts'][0][k] for k in ('first_year', 'last_year', 'direction')], ['', '2026', 'up'])
         self.assertFalse(merge.readings(answer(is_chart=False), answer(is_chart=False))['is_chart'])
+
+    def test_cross_check_needs_both_readers_to_spot_the_fakes(self):
+        def result():
+            return {'charts': [{'symbol': 'X', 'timeframe': '', 'arithmetic': ['12.5 does not fit the other levels'],
+                                'uncertain': ['57.25: seen in only one of two readings'], 'levels': [
+                                    {'value': v, 'what': 'tag', 'sure': s} for v, s in
+                                    (('57.25', False), ('99.1', True), ('1?.3', False), ('~40', False), ('12.5', False))]}]}
+
+        def judge(rule, asked):
+            def ask(model, views, text, schema):
+                rows = [x.split(' | ')[0].split('. ', 1) for x in text.split('The list, as data:\n')[1].splitlines()]
+                asked.append([v for _, v in rows])
+                return {'items': [{'number': int(n), 'answer': rule(model, v)} for n, v in rows]}, {}
+            return ask
+        right = lambda m, v: 'yes' if v == '57.25' else 'no'
+        for rule, sure in ((right, True), (lambda m, v: 'yes', False), (lambda m, v: 'no', False), (lambda m, v: 'unclear', False),
+                           (lambda m, v: right(m, v) if m == 'a' else 'yes', False)):
+            r, asked = result(), []
+            crosscheck.settle(r, ('a', 'b'), [], judge(rule, asked))
+            self.assertEqual([x['sure'] for x in r['charts'][0]['levels']], [sure, True, False, False, False])
+            self.assertEqual(r['charts'][0]['uncertain'], [] if sure else ['57.25: seen in only one of two readings'])
+            self.assertEqual((len(asked[0]), len(set(asked[0]))), (3, 3))       # the real one and two altered copies
+
+    def test_failed_cross_check_keeps_the_reading(self):
+        self.cfg.second_model = 'other'
+        self.load({'1': mail('a', png(chart(1)))})
+        pipeline.sort(self.cfg, FakeAI())
+
+        def ask(model, imgs, text, schema, timeout=0):
+            if schema is crosscheck.ANSWERS:
+                raise reader.ReaderError('x')
+            return answer('7' if model == 'other' else '1,234.50'), {}
+        self.assertEqual(pipeline.read(self.cfg, ask=ask), (1, 0))
 
     def test_second_reading_runs_separately(self):
         self.cfg.second_model = 'other'
