@@ -33,10 +33,22 @@ The demo runs the real pipeline on made-up emails, with scripted stand-ins for G
 
 ```text
 --- 3. How sure each number is, and why
-@@DEMO3@@
+0.00% (480.00)    corroborated  two models read the same
+23.60% (432.80)   corroborated  two models read the same
+38.20% (403.60)   corroborated  two models read the same
+50.00% (380.00)   corroborated  two models read the same
+100.00% (280.00)  corroborated  two models read the same
+61.80% (356.40)   inferred      worked out from the other levels
+455.10            disputed      the readings call it different things
+311.75            second_look   both models picked it out from altered copies
 
 --- 4. The evidence behind one second look: altered copies that had to be rejected
-@@DEMO4@@
+opus    371.75  altered  no
+opus    311.76  altered  no
+opus    311.75  real     yes
+sonnet  311.75  real     yes
+sonnet  311.76  altered  no
+sonnet  371.75  altered  no
 ```
 
 ## What it does
@@ -66,7 +78,12 @@ In test 4, 52 of 249 numbers (21%) were left unconfirmed, and 242 of 256 facts s
 
 What could be measured without new readings:
 
-@@MEASURED@@
+| Same readings, old and new rules | 0.1: confirmed numbers right | 0.2: confirmed numbers right | Share of all numbers confirmed right |
+|---|---|---|---|
+| Saved AI readings of 95 private charts, before the second look | 1195 of 1221 (97.9%) | 1003 of 1016 (98.7%) | 69.4% → 58.2% |
+| Simulated readings of 280 drawn charts (a test of the rules, not of Claude) | 1292 of 1405 (92.0%) | 1127 of 1143 (98.6%) | 83.1% → 72.5% |
+
+On real readings the new rules let half as many wrong numbers through (13 instead of 26), but they also confirm 16% fewer right ones. Those are still listed, just not as confirmed. The gain in accuracy itself is small, and this comparison was not blind.
 
 [How this was tested, with all numbers](docs/validation.md)
 
@@ -86,7 +103,19 @@ email-charts                            # after setting send_to_claude = true
 A result looks like this (from the demo):
 
 ```markdown
-@@DEMO8@@
+### DEMO (Daily)
+
+- **Shows:** Price.
+- **Covers:** 2024–2026
+- **Direction:** ends higher than it starts
+- **Chart date:** 2026-01-05
+- **Sender says:** The sender expects a pullback to the 38.2% level.
+- **Confirmed numbers:** 0.00% (480.00) (ladder level); 23.60% (432.80) (ladder level); 38.20% (403.60) (ladder level); 50.00% (380.00) (ladder level); 100.00% (280.00) (ladder level); 311.75 (line)
+- **Worked out by arithmetic, not read:** 61.80% (356.40) (ladder level)
+- **Disputed numbers:** 455.10 (last price)
+- **Unclear:** 455.10: read as last price and cursor readout
+- **Arithmetic:** 61.80% (356.40) worked out from the other levels; read as 61.80% (3?6.40)
+- **Chart ID:** df14609b4cc400b0-1
 ```
 
 ## Privacy and limits
@@ -99,7 +128,7 @@ A result looks like this (from the demo):
 
 ## Tests
 
-@@TESTS@@ They need no account and no network. CI runs them on Linux (Python 3.11 to 3.14), macOS and Windows, along with lint, type, package, dependency and private-data checks. [Testing strategy and defects found](docs/testing.md)
+260 tests cover 98% of the code, branches included. They need no account and no network. CI runs them on Linux (Python 3.11 to 3.14), macOS and Windows, along with lint, type, package, dependency and private-data checks. [Testing strategy and defects found](docs/testing.md)
 
 ## More
 

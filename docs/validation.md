@@ -16,10 +16,10 @@ The target of 97.5% was fixed first. Each version read charts that it had not se
 
 | Test | Charts | Graded | Right | 95% interval |
 |---|---|---|---|---|
-| 1. One reading | 40 | numbers and facts, right or flagged as unclear | 776 of 890 (87.2%) | @@W1@@ |
-| 2. Two readings | 74 | confirmed numbers | 740 of 749 (98.8%) | @@W2@@ |
-| 3. Second look | 48 | confirmed numbers | 558 of 580 (96.2%) | @@W3@@ |
-| 4. Enlarged small pictures | 52 | confirmed numbers | 196 of 197 (99.5%) | @@W4@@ |
+| 1. One reading | 40 | numbers and facts, right or flagged as unclear | 776 of 890 (87.2%) | 84.8 to 89.2% |
+| 2. Two readings | 74 | confirmed numbers | 740 of 749 (98.8%) | 97.7 to 99.4% |
+| 3. Second look | 48 | confirmed numbers | 558 of 580 (96.2%) | 94.3 to 97.5% |
+| 4. Enlarged small pictures | 52 | confirmed numbers | 196 of 197 (99.5%) | 97.2 to 99.9% |
 
 Test 4 also: facts such as symbol, dates and what is plotted, 242 of 256 (94.5%), below the target. Unconfirmed, 52 of 249 numbers (21%): 27 were right, 16 right but with unclear digits, 9 wrong. All 43 numbers that the second look confirmed were right.
 
@@ -29,9 +29,16 @@ Test 4 also: facts such as symbol, dates and what is plotted, 242 of 256 (94.5%)
 
 ## 2. Old and new rules on the same saved readings
 
-The original answers of both models from earlier tests were saved. Version 0.1 and 0.2 were run on the same ones and scored against the same gradings. No new AI calls. Only pictures with a graded report are included: @@RFILES@@.
+The original answers of both models from earlier tests were saved. Version 0.1 and 0.2 were run on the same ones and scored against the same gradings. No new AI calls. Only pictures with a graded report are included: 95 pictures, 1723 graded numbers.
 
-@@RETRO@@
+| Pictures from | Pictures | Graded numbers | 0.1: confirmed and right | 0.2: confirmed and right | 0.1: share confirmed right | 0.2: share confirmed right |
+|---|---|---|---|---|---|---|
+| Test 2 sample | 27 | 745 | 534 of 542 (98.5%) | 455 of 460 (98.9%) | 71.7% | 61.1% |
+| Test 3 set | 34 | 729 | 488 of 504 (96.8%) | 421 of 428 (98.4%) | 66.9% | 57.8% |
+| Test 4 set | 34 | 249 | 173 of 175 (98.9%) | 127 of 128 (99.2%) | 69.5% | 51.0% |
+| **All** | **95** | **1723** | **1195 of 1221 (97.9%)** | **1003 of 1016 (98.7%)** | **69.4%** | **58.2%** |
+
+Wrong confirmations fell from 26 to 13. The price is that fewer numbers are confirmed: 69.4% of all graded numbers before, 58.2% now, not counting the second look. The rest are still listed, marked as unconfirmed or disputed.
 
 Read this with care. It covers the first comparison and the arithmetic, not the second look, which would need new calls. It is not a blind test: these charts had been seen, and while the wording rules were being written (which names mean the same timeframe, index or label), the number of refused matches in these sets was looked at. A number counts as right if it is in the picture, whatever chart it was put on, because the gradings don't record more.
 
@@ -51,9 +58,37 @@ Read this with care. It covers the first comparison and the arithmetic, not the 
 
 Holdout set, run once on the final rules:
 
-@@HOLDOUT@@
+| Measure (95% interval) | 0.1 | 0.2 |
+|---|---|---|
+| Confirmed numbers right | 1292 of 1405 (92.0%; 90.4 to 93.3%) | 1127 of 1143 (98.6%; 97.7 to 99.1%) |
+| Wrong confirmations, of all listed numbers | 113 of 1549 (7.3%; 6.1 to 8.7%) | 16 of 1574 (1.0%; 0.6 to 1.6%) |
+| True labels confirmed right | 1292 of 1555 (83.1%; 81.1 to 84.9%) | 1127 of 1555 (72.5%; 70.2 to 74.6%) |
+| True labels listed right, any status | 1316 of 1555 (84.6%; 82.8 to 86.3%) | 1318 of 1555 (84.8%; 82.9 to 86.5%) |
+| Listed but not confirmed | 144 of 1549 (9.3%; 7.9 to 10.8%) | 431 of 1574 (27.4%; 25.2 to 29.6%) |
+| Worked-out numbers right | none | 35 of 37 (94.6%; 82.3 to 98.5%) |
+| Facts given that are right | 1660 of 1754 (94.6%; 93.5 to 95.6%) | 1654 of 1754 (94.3%; 93.1 to 95.3%) |
+| True facts given right | 1660 of 1800 (92.2%; 90.9 to 93.4%) | 1654 of 1800 (91.9%; 90.5 to 93.1%) |
+| Facts left blank | 46 of 1800 (2.6%; 1.9 to 3.4%) | 58 of 1812 (3.2%; 2.5 to 4.1%) |
+| Charts found that are charts | 260 of 260 (100.0%; 98.5 to 100.0%) | 260 of 260 (100.0%; 98.5 to 100.0%) |
+| Charts found, of all | 260 of 260 (100.0%; 98.5 to 100.0%) | 260 of 260 (100.0%; 98.5 to 100.0%) |
 
-@@REMAIN@@
+| Kind of picture | 0.1: confirmed and right | 0.2: confirmed and right | 0.1: labels confirmed | 0.2: labels confirmed |
+|---|---|---|---|---|
+| plain | 71 of 84 | 64 of 65 | 71 of 89 | 64 of 89 |
+| two panels | 143 of 154 | 124 of 129 | 143 of 162 | 124 of 162 |
+| same number twice | 134 of 143 | 125 of 125 | 134 of 153 | 125 of 153 |
+| ladder | 135 of 139 | 119 of 119 | 135 of 140 | 119 of 140 |
+| two ladders | 237 of 258 | 216 of 216 | 237 of 280 | 216 of 280 |
+| signs | 93 of 96 | 77 of 77 | 93 of 100 | 77 of 100 |
+| cursor readout | 75 of 89 | 63 of 69 | 75 of 97 | 63 of 97 |
+| small | 51 of 56 | 50 of 51 | 51 of 78 | 50 of 78 |
+| wide | 76 of 80 | 65 of 66 | 76 of 85 | 65 of 85 |
+| blurry | 45 of 52 | 41 of 41 | 45 of 79 | 41 of 79 |
+| compressed | 52 of 54 | 45 of 46 | 52 of 75 | 45 of 75 |
+| covered digits | 111 of 126 | 78 of 78 | 111 of 140 | 78 of 140 |
+| screenshot | 69 of 74 | 60 of 61 | 69 of 77 | 60 of 77 |
+
+Of the 16 confirmations that are still wrong, 14 are numbers that are in the picture but on another chart or kind of label, and 2 are numbers that are not in it. The simulator was written with 0.1's known weak spots in mind, so it favours 0.2; the size of the improvement on real charts is unknown.
 
 The first version of the simulator had a mistake: it made both readers see a chart in every page without one, which lowered the scores of both versions. That was fixed before this run.
 
