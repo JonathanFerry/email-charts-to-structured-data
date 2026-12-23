@@ -2,7 +2,7 @@
 
 Some newsletters and people send their best information as pictures of charts, which you can't search. This tool goes through the emails you choose, finds the charts, and writes down what each one says as Markdown (for you) and JSON (for programs). The next run only handles new email.
 
-**Status: early version.** In independent checks of 74 charts it had not seen, 740 of 749 confirmed numbers were right (98.8%). About 27% of the numbers it finds are listed as unconfirmed, and those need checking against the picture.
+**Status: early version.** The Gmail step has only been tested with made-up emails, not yet on a real inbox. For reading, separate AI checkers compared the results with 74 charts it had not seen: 740 of 749 confirmed numbers were right (98.8%). About 27% of the numbers it finds are listed as unconfirmed, and those need checking against the picture.
 
 ## How it works
 
@@ -56,6 +56,8 @@ The first run opens a Google page asking for read-only access.
 
 Tests use made-up emails and need no account.
 
-## License
+## License and credit
+
+Jonathan Ferry designed, directed and verified this project. [Claude Code](https://claude.com/claude-code) (Anthropic's Claude) wrote most of the code as his co-author.
 
 [Apache 2.0](LICENSE)
