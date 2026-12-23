@@ -196,7 +196,7 @@ class HostileEmails(Case):
         for bad in (
             "example.com/u?id=SECRET", "me&#64;example.com", "me&amp;#64;example.com", "https&#58;//x.example/S",
             "https&amp;#58;//x.example/S", "//x.example/SECRET", "me\uff20example.com", "HTTPS://X.EXAMPLE/S",
-            "(www.x.example/S)", "x.Example/S", "1.2.3.4/u?id=S", "Site.Com:80/S", "example\u3002com/S", "Site.COM", "\u043f\u0440\u0438\u043c\u0435\u0440.\u0440\u0444",
+            "(www.x.example/S)", "x.Example/S", "1.2.3.4/u?id=S", "Site.Com:80/S", "example\u3002com/S", "Site.COM", "shop.Example.Info", "\u043f\u0440\u0438\u043c\u0435\u0440.\u0440\u0444",
         ):  # fmt: skip
             self.assertIn(mailtext.slim(bad, 99), ("[link]", "[address]"), bad)
         text = "Up 3.5% to 1,234.50, e.g. in the U.S. market.Then down @ 12 & flat"
@@ -302,12 +302,13 @@ class SecondLookAgain(Case):
 
     def test_a_check_with_a_failed_second_look_is_not_recorded(self):
         self.process({"1": mail("a", png(picture(1)))}, Claude(ONE_SIDED))
+        before = len(self.rows("partial.jsonl"))
         for error in (ReaderError("x"), LimitError("x")):
             try:
                 pipeline.check(self.cfg, 1, ask=Claude(ONE_SIDED, fail={"look": error}))
             except LimitError:
                 pass
-        self.assertEqual((self.rows("checks.jsonl"), len(self.rows("partial.jsonl"))), ([], 2))
+        self.assertEqual((self.rows("checks.jsonl"), len(self.rows("partial.jsonl"))), ([], before))
 
 
 class Killed(BaseException):
@@ -326,6 +327,15 @@ class FinishedReadingsAreSafe(Case):
         ai = Claude(ONE_SIDED)
         self.assertEqual(pipeline.read(self.cfg, ask=ai), (1, 0))
         self.assertEqual(ai.count("read"), 0)
+
+    def test_one_models_second_look_is_not_asked_for_again(self):
+        bad = Claude(ONE_SIDED, real=["57.25"], fail={("look", "sonnet"): ReaderError("x")})
+        self.process({"1": mail("a", png(picture(1)))}, bad)
+        self.assertEqual(sum(c == ("look", "opus") for c in bad.calls), 1)
+        ai = Claude(ONE_SIDED, real=["57.25"])
+        self.assertEqual(pipeline.read(self.cfg, ask=ai), (1, 0))
+        self.assertEqual(ai.calls, [("look", "sonnet")])
+        self.assertEqual(report.build(self.cfg)["numbers"][SECOND_LOOK], 1)
 
     def test_one_reading_never_replaces_two(self):
         self.process(

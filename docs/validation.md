@@ -29,7 +29,7 @@ Test 4 also: facts such as symbol, dates and what is plotted, 242 of 256 (94.5%)
 
 ## 2. Old and new rules on the same saved readings
 
-The original answers of both models from earlier tests were saved. Version 0.1 and 0.2 were run on the same ones and scored against the same gradings. No new AI calls. Only pictures with a graded report are included: 95 pictures, 1723 graded numbers.
+The original answers of both models from earlier tests were saved. Version 0.1 and 0.2 were run on the same ones and scored against the same gradings. No new AI calls. Only pictures with graded numbers are included (34 of the 52 in test 4: the others show none): 95 pictures, 1723 graded numbers.
 
 | Pictures from | Pictures | Graded numbers | 0.1: confirmed and right | 0.2: confirmed and right | 0.1: share confirmed right | 0.2: share confirmed right |
 |---|---|---|---|---|---|---|
@@ -39,6 +39,8 @@ The original answers of both models from earlier tests were saved. Version 0.1 a
 | **All** | **95** | **1723** | **1195 of 1221 (97.9%)** | **1003 of 1016 (98.7%)** | **69.4%** | **58.2%** |
 
 Wrong confirmations fell from 26 to 13. The price is that fewer numbers are confirmed: 69.4% of all graded numbers before, 58.2% now, not counting the second look. The rest are still listed, marked as unconfirmed or disputed.
+
+For test 4, 0.1 confirms 175 here but confirmed 154 at this step during the test (197 less 43 by the second look). The readings are the same: 0.1's rules were loosened between that test and its release.
 
 Read this with care. It covers the first comparison and the arithmetic, not the second look, which would need new calls. It is not a blind test: these charts had been seen, and while the wording rules were being written (which names mean the same timeframe, index or label), the number of refused matches in these sets was looked at. A number counts as right if it is in the picture, whatever chart it was put on, because the gradings don't record more.
 
@@ -99,4 +101,4 @@ python -m benchmark.run --split holdout --compare bdb8981    # this table
 
 ### Live readings: not run
 
-`python -m benchmark.run --split holdout --live` sends the drawn pictures through the real pipeline (sorting, two readings, second look) and grades them automatically. It needs `--yes-use-my-claude-account`, because it uses up to 1,120 requests, plus about 14 for sorting. Answers are saved as they come, so it can be stopped and continued, and it gives no score until every picture is done. **It has not been run, so there are no live results for version 0.2.** When it is, drawn charts will still be cleaner than real ones: expect a better score than on real email.
+`python -m benchmark.run --split holdout --live` sends the drawn pictures through the real pipeline (sorting, two readings, second look) and grades them automatically. It needs `--yes-use-my-claude-account`, because it uses 560 to 1,120 requests, plus about 14 for sorting and any retries. A folder with answers from other pictures, models or code is refused. Answers are saved as they come, so it can be stopped and continued, and it gives no score until every picture is done. **It has not been run, so there are no live results for version 0.2.** When it is, drawn charts will still be cleaner than real ones: expect a better score than on real email.

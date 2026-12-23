@@ -58,7 +58,7 @@ def pictures_elsewhere(source: str) -> int:
 _DOMAIN = re.compile(r"[^\W_]\.[^\W\d_]{2,}")
 
 _SITE = re.compile(
-    r"[^\W_]\.[^\W\d_]{2,}[/?#:]|\b[0-9]{1,3}(\.[0-9]{1,3}){3}\b|\.(com|net|org|io|co)\b|\blocalhost\b",
+    r"[^\W_]\.[^\W\d_]{2,}[/?#:]|\b[0-9]{1,3}(\.[0-9]{1,3}){3}\b|\.(com|net|org|info|biz|io|co|app|dev|ai)\b|\blocalhost\b",
     re.I,
 )
 

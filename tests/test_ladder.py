@@ -164,6 +164,14 @@ class Rounding(unittest.TestCase):
         ladder.lines(many)
         self.assertLess(time.process_time() - start, 15)
 
+    def test_a_wide_range_of_prices(self):
+        for low, high in ((1000, 7000), (15000, 25000), (60000, 108000)):
+            step = Decimal(high - low) / 100
+            sure = [f"{s:.2f}% ({low + s * step:,.2f})" for s in (0, 25, 50, 75, 100)]
+            price = f"{low + Decimal('61.8') * step:,.2f}"
+            r, _, _ = run(sure, [f"61.80% ({price[:-5]}?{price[-4:]})"])
+            self.assertEqual(r[-1], (f"61.80% ({price})", INFERRED))
+
     def test_other_text_is_not_a_ladder(self):
         for v in ("100", "5 (Jan)", "15 (200)", "abc", "61.8%"):
             self.assertIsNone(ladder.parse(v), v)

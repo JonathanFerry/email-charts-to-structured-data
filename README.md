@@ -80,10 +80,10 @@ What could be measured without new readings:
 
 | Same readings, old and new rules | 0.1: confirmed numbers right | 0.2: confirmed numbers right | Share of all numbers confirmed right |
 |---|---|---|---|
-| Saved AI readings of 95 private charts, before the second look | 1195 of 1221 (97.9%) | 1003 of 1016 (98.7%) | 69.4% → 58.2% |
+| Saved AI readings of 95 private pictures, before the second look | 1195 of 1221 (97.9%) | 1003 of 1016 (98.7%) | 69.4% → 58.2% |
 | Simulated readings of 280 drawn charts (a test of the rules, not of Claude) | 1292 of 1405 (92.0%) | 1127 of 1143 (98.6%) | 83.1% → 72.5% |
 
-On real readings the new rules let half as many wrong numbers through (13 instead of 26), but they also confirm 16% fewer right ones. Those are still listed, just not as confirmed. The gain in accuracy itself is small, and this comparison was not blind.
+On real readings the new rules let half as many wrong numbers through (13 instead of 26), but they also confirm 16% fewer right ones. Those are still listed, just not as confirmed. The gain in accuracy itself is small, this comparison was not blind, and it counts a number as right on whichever chart of the picture it was put.
 
 [How this was tested, with all numbers](docs/validation.md)
 

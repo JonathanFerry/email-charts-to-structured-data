@@ -40,18 +40,41 @@ def simulated(it: charts.Item) -> dict[str, Any]:
     return dict(result)
 
 
+def _code() -> str:
+    """A checksum of the whole program, prompts and rules included."""
+    from email_charts import pipeline
+
+    here = os.path.dirname(pipeline.__file__)
+    h = hashlib.sha256()
+    for name in sorted(n for n in os.listdir(here) if n.endswith(".py")):
+        with open(os.path.join(here, name), "rb") as fh:
+            h.update(name.encode() + b"\0" + fh.read().replace(b"\r\n", b"\n"))
+    return h.hexdigest()
+
+
 def live(todo: list[charts.Item], folder: str, ask: Any = None) -> list[dict[str, Any]] | None:
     """Send the pictures through the real pipeline: sorting, two readings, second look.
 
     Every answer is saved in `folder` as it comes, so a stopped run goes on where it was. None until every
     picture is done: leaving out the ones that failed would flatter the result.
     """
-    from email_charts import config, pipeline, workspace
+    from email_charts import config, pipeline, store, workspace
 
     cfg = config.Config(
         [], "", folder, read_model=MODELS[0], second_model=MODELS[1], send_to_claude=True
     )
     workspace.prepare(cfg)
+    made = {"pictures": [i.id for i in todo], "models": MODELS, "code": _code()}
+    note = cfg.path("benchmark.json")
+    if os.path.exists(note):
+        with open(note, encoding="utf-8") as fh:
+            if json.load(fh) != json.loads(json.dumps(made)):
+                raise SystemExit(
+                    f"{folder} holds a run with other pictures, models or code. Use another --folder: "
+                    "old answers must not count as a result of this version."
+                )
+    else:
+        store.write(note, json.dumps(made))
     names = {}
     have = {e["id"] for e in workspace.rows(cfg, "emails.jsonl")}
     for n, it in enumerate(todo):
@@ -151,8 +174,8 @@ def main() -> int:
     out: dict[str, Any] = {"split": a.split, "holdout": charts.locked()}
     if a.live:
         print(
-            f"Live: {n} made-up pictures: up to {4 * n} requests to {' and '.join(MODELS)}, and about "
-            f"{-(-n // 20)} small ones to sort them."
+            f"Live: {n} made-up pictures: {2 * n} to {4 * n} requests to {' and '.join(MODELS)}, and about "
+            f"{-(-n // 20)} small ones to sort them. Failed ones are tried again."
         )
         if not a.agreed:
             print("This uses your Claude plan. Add --yes-use-my-claude-account to go ahead.")

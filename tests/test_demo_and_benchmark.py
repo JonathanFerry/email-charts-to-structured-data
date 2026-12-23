@@ -162,6 +162,14 @@ class Benchmark(unittest.TestCase):
             self.assertIsNone(run.live(todo[:3], d, broken))
             again = Claude()
             results = run.live(todo[:3], d, again)
+            with self.assertRaisesRegex(SystemExit, "another --folder"):
+                run.live(todo[:2], d, again)
+            with mock.patch.object(run, "MODELS", ("opus", "haiku")):
+                with self.assertRaisesRegex(SystemExit, "another --folder"):
+                    run.live(todo[:3], d, again)
+            with mock.patch.object(run, "_code", lambda: "changed"):
+                with self.assertRaisesRegex(SystemExit, "another --folder"):
+                    run.live(todo[:3], d, again)
         self.assertIn("not finished", out.getvalue())
         self.assertEqual(
             {m for k, m in again.calls if k == "read"}, {"sonnet"}

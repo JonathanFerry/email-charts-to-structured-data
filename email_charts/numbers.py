@@ -8,10 +8,11 @@ _DASH = "\u2212\u2013\u2014\u2012\ufe63\uff0d"  # minus signs and dashes used as
 _THOUSANDS = re.compile(r"(?<![0-9?.,])(?!0)[0-9?]{1,3}(?:,[0-9?]{3})+(?![0-9?,])")
 _NUMBER = re.compile(r"(?:(?<![\w.%)])-)?(?:[0-9?]+(?:\.[0-9?]+)?|\.[0-9?]+)(?:e[+-]?[0-9?]+\b)?")
 _ESTIMATE = re.compile(
-    r"[~\u2248\u2243\u223c\u2245\u2252\u301c\uff5e\u00b1]|\+/-|[0-9]\s*-?ish\b|\bca?\.\s*[0-9]|"
-    r"\b(about|approx\w*|around|roughly|nearly|almost|circa|est|estimated?|estimation|eyeballed|"
+    r"[~\u2248\u2243\u223c\u2245\u2252\u301c\uff5e\u00b1]|\+/-|[0-9]\s*-?ish\b|\bca?\.\s*[0-9]|(?<!am )(?<!pm )(?<![0-9] )\best\b|"
+    r"\b(about|approx\w*|around|roughly|nearly|almost|circa|estimated?|estimation|eyeballed|"
     r"interpolated|extrapolated|unlabel\w*|no printed|"
-    r"(judged|read|taken|measured|inferred|derived) (from|off|against) (the |an? )?(\w+[- ])?(axis|scale|grid\w*))\b",
+    r"(judged|read|taken|measured|inferred|derived) (from|off|against) (the |an? )?([\w-]+[- ]){0,3}(axis|scale|grid\w*))\b|"
+    r"\bnear [$0-9]|[0-9] or so\b",
     re.I,
 )
 SHARE = re.compile(r"^-?[0-9?]+(?:\.[0-9?]+)?%?\(-?[0-9?][0-9?]*(?:\.[0-9?]+)?\)$")
@@ -142,9 +143,7 @@ def timeframe(text: str) -> str:
 
 
 # Words that don't change which series a name means.
-_FILLER = frozenset(
-    "the index indx inc corp corporation co company ltd plc nyse nasdaq amex".split()
-)
+_FILLER = frozenset("the index indx inc corp corporation co company ltd plc".split())
 
 # Names and tickers of the best-known indexes, which readers use for one another.
 _ALIASES = (
@@ -154,6 +153,54 @@ _ALIASES = (
     ("rut", "russell 2000"),
     ("vix", "cboe volatility"),
 )
+
+_CURRENCIES = "usd|eur|gbp|jpy|cny|chf|cad|aud"
+# Beside a name, these say where. If two names give different ones, they are different series.
+_PLACES = frozenset(
+    "us usa uk eu euro eurozone europe japan china germany france canada australia india brazil global "
+    "world".split()
+) | frozenset(_CURRENCIES.split("|"))
+_EXCHANGES = "nasdaq|nyse|amex|arca|cboe|cme|comex|nymex|otc|tsx|lse"
+# Beside a name, these say how it is drawn, not what it is.
+_CONTEXT = (
+    _PLACES
+    | frozenset(_EXCHANGES.split("|"))
+    | frozenset(
+        "index indx daily weekly monthly quarterly hourly intraday day week month hour minute min price "
+        "close closing open stock chart log linear line candles candlestick".split()
+    )
+)
+_BAR = re.compile(r"[0-9]+(m|min|h|hr|d|w|wk|mo|y|yr)?")
+# These make another series out of a name, so both readings must have them.
+_KINDS = frozenset(
+    "futures future etf fund volume equal weight weighted inverse short ultra leveraged ex excluding real "
+    "core breadth advance decline yield spread earnings revenue sales margin eps pe dividend sector miners "
+    "growth value small mid mega option options implied realized relative strength".split()
+)
+# Of these, a ticker's own description never excuses the difference: "AAPL Volume" is not AAPL.
+_MEASURES = frozenset(
+    "volume breadth advance decline earnings revenue sales margin eps pe dividend option options implied "
+    "realized relative strength".split()
+)
+# And these too, if both have one and they differ.
+_CHANGES = frozenset("yoy mom qoq sa nsa".split())
+_TERM = re.compile(r"\b([0-9]+)\s*-?\s*(?:y|yrs?|years?)\b", re.I)
+# Names of whole families of series: what follows them decides which one it is.
+_FAMILIES = frozenset("cpi ppi pce gdp pmi ism nfp hpi".split())
+
+
+def _tidy(text: str) -> str:
+    """Common spellings of one name in one form."""
+    text = re.sub(rf"^\s*({_EXCHANGES})\s*:\s*", "", text, flags=re.I)  # "NASDAQ:AAPL"
+    text = re.sub(
+        rf"^(\s*[$@^/]*[A-Z.]{{1,5}})\s+(?i:{_EXCHANGES})(\s+(?i:gs|gm|cm))?\s*$",
+        r"\1",
+        text,
+        flags=re.A,
+    )
+    text = re.sub(r"\bU\.\s?S\.?(\s?A\b\.?)?", "US", text)
+    text = re.sub(r"\bS\s?&\s?P\s?(?=[0-9])", "S&P ", text, flags=re.I)
+    return re.sub(rf"\b({_CURRENCIES})\s?/\s?({_CURRENCIES})\b", r"\1\2", text, flags=re.I)
 
 
 def _tokens(text: str) -> frozenset[str]:
@@ -175,23 +222,6 @@ def _ticker(words: frozenset[str]) -> str:
     return ""
 
 
-# Words beside a name that say where or how, not which series. Two charts can share all of these.
-_PLACES = frozenset(
-    "us usa uk eu euro eurozone europe japan china germany france canada australia india brazil global world "
-    "usd eur gbp jpy cny chf cad aud".split()
-)
-_CONTEXT = _PLACES | frozenset(
-    "nasdaq nyse amex arca cboe cme comex nymex otc tsx lse gs gm cm index indx indices daily weekly monthly "
-    "quarterly yearly annual hourly intraday day week month year hour minute min price close closing open "
-    "volume futures future spot etf stock stocks equity equities fund chart yoy mom qoq sa nsa adjusted "
-    "change percent log linear line candles candlestick".split()
-)
-_BAR = re.compile(r"[0-9]+(m|min|h|hr|d|w|wk|mo|y|yr)?")
-# Names of whole families of series: what follows them decides which one it is.
-_FAMILIES = frozenset("cpi ppi pce gdp pmi ism nfp ip hpi m1 m2 eps pe".split())
-_EXCHANGE = re.compile(r"^\s*(nasdaq|nyse|amex|arca|cboe|tsx|lse)\s*:\s*", re.I)
-
-
 def _pieces(text: str) -> tuple[set[frozenset[str] | str], set[str]]:
     """The names in a symbol text, and the countries and currencies beside them.
 
@@ -206,16 +236,44 @@ def _pieces(text: str) -> tuple[set[frozenset[str] | str], set[str]]:
     names: set[frozenset[str] | str] = set()
     places: set[str] = set()
     for words in map(symbol, parts):
-        if all(w in _CONTEXT or _BAR.fullmatch(w) for w in words):
+        if not _ticker(words) and all(w in _CONTEXT | _CHANGES or _BAR.fullmatch(w) for w in words):
             places |= words & _PLACES
         else:
             names.add(_ticker(words) or words)
     return names, places
 
 
+def _described(a: str, b: str) -> bool:
+    """Is one a bare ticker, and the other that ticker with its full name? "SI" and "SI Silver Futures" are;
+    "VIX" and "VIX Futures" are not: there the word is all that is added."""
+    short, long = sorted((a.strip(" $@^/"), b.strip(" $@^/")), key=len)
+    if not re.fullmatch(r"[A-Z]{1,5}", short) or not re.match(rf"{short}\b", long):
+        return False
+    rest = symbol(long) - _KINDS - _CONTEXT - {short.lower()}
+    return not _ticker(frozenset({short.lower()})) and any(w.isalpha() for w in rest)
+
+
+def _differ(a: str, b: str, places_a: set[str], places_b: set[str]) -> bool:
+    """Do the words beside the name say that these are two series?"""
+    x, y = _tokens(a), _tokens(b)
+    if (odd := (x ^ y) & _KINDS) and (odd & _MEASURES or not _described(a, b)):
+        return True
+    return any(
+        p and q and not p & q
+        for p, q in (
+            (places_a, places_b),
+            (set(x & _CHANGES), set(y & _CHANGES)),
+            (set(_TERM.findall(a)), set(_TERM.findall(b))),
+        )
+    )
+
+
 def same_symbol(a: str, b: str) -> bool:
-    """ "S&P 500" and "S&P 500 Index (SPX)" are one series; "Gold" and "Gold Miners" are not."""
-    a, b = _EXCHANGE.sub("", a), _EXCHANGE.sub("", b)
+    """ "S&P 500" and "S&P 500 Index (SPX)" are one series; "Gold" and "Gold Miners" are not.
+
+    Word rules can't know every name. In doubt the answer is no: then nothing is confirmed.
+    """
+    a, b = _tidy(a), _tidy(b)
     if not symbol(a) or not symbol(b):
         return False
     # A ratio of two series contains each of their names but is neither.
@@ -229,7 +287,7 @@ def same_symbol(a: str, b: str) -> bool:
     if x == y:
         return True
     (names_a, places_a), (names_b, places_b) = _pieces(a), _pieces(b)
-    if places_a and places_b and not places_a & places_b:
+    if _differ(a, b, places_a, places_b):
         return False
     # A whole title instead of a name: one may be cut short.
     if min(len(x), len(y)) >= 4 and (x <= y or y <= x):

@@ -90,6 +90,9 @@ def _charts_ok(charts: list[Json], current: bool) -> bool:
 
 
 def _partial_ok(r: Json) -> bool:
+    if "answer" in r:  # one model's second look
+        named = _named(r) and all(isinstance(r[k], str) for k in ("asked", "prompt", "email"))
+        return named and isinstance(r["answer"], dict) and isinstance(r["call"], dict)
     got = r["reading"]
     return (
         _named(r)

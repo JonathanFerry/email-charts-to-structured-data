@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime
+import hashlib
 import random
 import threading
 from collections import Counter
@@ -243,6 +244,24 @@ def _read(
             workspace.add(cfg, "partial.jsonl", row)
         return part
 
+    def look(model: str, imgs: list[str], prompt: str, schema_: Json, timeout: int = 0) -> Any:
+        """One model's second look: retried by itself and saved, like a reading."""
+        key = (name, model, hashlib.sha256(prompt.encode()).hexdigest()[:16], "second look")
+        if saved and (old := saved.get(key)):
+            return old["answer"], old["call"]
+
+        def request() -> tuple[Json, Json]:
+            got, facts = ask(model, imgs, prompt, schema_)
+            schema.verdicts(got, 0)  # raises if the answer is not usable at all
+            return got, facts
+
+        got, facts = run.call(request)
+        if saved is not None:
+            saved[key] = kept = {"answer": got, "call": facts}
+            row = {"file": name, "asked": model, "prompt": key[2], "email": key[3], **kept}
+            workspace.add(cfg, "partial.jsonl", row)
+        return got, facts
+
     parts = [ask_one(cfg.read_model)]
     if cfg.second_model:
         parts.append(ask_one(cfg.second_model))  # never shown the first answer
@@ -261,7 +280,7 @@ def _read(
     else:
         try:
             asked = (cfg.read_model, cfg.second_model)
-            more = run.call(lambda: crosscheck.settle(result, asked, views, ask))
+            more = crosscheck.settle(result, asked, views, look)
             calls += more
             second_look = "done" if more else second_look
         except (ReaderError, StopRun) as err:  # both readings count; only this step is repeated

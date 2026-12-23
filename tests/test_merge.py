@@ -308,10 +308,13 @@ class Estimates(unittest.TestCase):
         for value, what in (
             ("nearly 40", "label"), ("almost 40", "label"), ("40", "value read from axis"),
             ("40", "read off the y-axis"), ("40", "measured against price scale"), ("40", "interpolated"),
+            ("40", "read off left hand axis"), ("40", "read from right-hand axis"), ("near 40", "label"),
+            ("40 or so", "label"),
         ):  # fmt: skip
             r = combine(*[reading(chart("AAA", (value, what))) for _ in range(2)])
             self.assertEqual([s for _, _, s in statuses(r)], [UNCONFIRMED], (value, what))
-        self.assertEqual(numbers.why_not_a_number("40", "price tag on the axis"), "")
+        for what in ("price tag on the axis", "last price at 4:00 PM EST", "label near the top"):
+            self.assertEqual(numbers.why_not_a_number("40", what), "", what)
 
 
 class Names(unittest.TestCase):
@@ -342,10 +345,31 @@ class Names(unittest.TestCase):
             ("Apple Inc. (AAPL)", "AAPL Apple Computer Inc."),
             ("SPX (Daily)", "S&P 500 (1D)"),
             ("Gold | USD", "Gold"),
+            ("GM", "General Motors (GM)"),
+            ("GS", "Goldman Sachs Group (GS)"),
+            ("IP", "International Paper (IP)"),
+            ("NDX", "Nasdaq 100"),
+            ("S&P500", "SPX"),
+            ("U.S. CPI", "US CPI"),
+            ("EUR/USD", "EURUSD"),
+            ("AAPL NASDAQ", "AAPL"),
+            ("/SI Silver Futures", "SI"),
+            ("$TNX CBOE 10-Year US Treasury Yield INDX", "$TNX"),
         )
         different = (
             ("CPI (US)", "PPI (US)"),
             ("CPI (US)", "CPI (UK)"),
+            ("CPI (YoY)", "CPI (MoM)"),
+            ("NYSE Composite", "Nasdaq Composite"),
+            ("NYSE Advance-Decline Line", "Nasdaq Advance-Decline Line"),
+            ("Nasdaq 100", "NYSE 100"),
+            ("Treasury Yield (10Y)", "Treasury Yield (2Y)"),
+            ("S&P 500 (Equal Weight)", "S&P 500"),
+            ("VIX Futures", "VIX"),
+            ("MSCI World ex USA", "MSCI World"),
+            ("AAPL Volume", "AAPL"),
+            ("AAPL Services Revenue", "AAPL"),
+            ("SPX S&P 500 Equal Weight", "SPX"),
             ("CPI, Shelter", "CPI"),
             ("CPI Core Goods", "CPI Shelter"),
             ("AAPL, NASDAQ", "MSFT, NASDAQ"),
@@ -364,8 +388,10 @@ class Names(unittest.TestCase):
             ("", ""),
             ("AAA", ""),
         )
-        self.assertTrue(all(numbers.same_symbol(*p) for p in same))
-        self.assertFalse(any(numbers.same_symbol(*p) for p in different))
+        for a, b in same:
+            self.assertTrue(numbers.same_symbol(a, b) and numbers.same_symbol(b, a), (a, b))
+        for a, b in different:
+            self.assertFalse(numbers.same_symbol(a, b) or numbers.same_symbol(b, a), (a, b))
 
 
 if __name__ == "__main__":

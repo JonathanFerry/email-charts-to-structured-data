@@ -34,7 +34,7 @@ USUAL = tuple(
     )
 )
 ANCHORS = 4
-MOST = 10_000
+MOST_PRICES = 10_000
 
 
 @dataclass
@@ -75,7 +75,7 @@ class Line(NamedTuple):
         unit, exact = Decimal(1) / 10**places, self.price(Decimal(share))
         low = ((exact - self.reach(places)) / unit).to_integral_value(ROUND_CEILING)
         high = ((exact + self.reach(places)) / unit).to_integral_value(ROUND_FLOOR)
-        if high - low > MOST:
+        if high - low > MOST_PRICES:
             return []
         return [f"{(low + k) * unit:.{places}f}" for k in range(int(high - low) + 1)]
 
@@ -102,13 +102,13 @@ def _through(p: Label, q: Label) -> Line | None:
     )
 
 
-MOST = 80  # labels compared pair by pair; no real chart has more, and a hostile one could take for ever
+MOST_LABELS = 80  # labels compared pair by pair; no real chart has more, and a hostile one could take for ever
 
 
 def lines(anchors: list[tuple[int, Label]]) -> list[Line]:
     """Ladders that at least four confirmed labels support, best supported first. A label is used once."""
     found: list[Line] = []
-    left = list(anchors[:MOST])
+    left = list(anchors[:MOST_LABELS])
     while len(left) >= ANCHORS:
         best: tuple[int, list[tuple[int, Label]]] | None = None
         for n, (_, p) in enumerate(left):
