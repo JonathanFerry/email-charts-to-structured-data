@@ -12,6 +12,9 @@ A review of version 0.1 found that it could call a number confirmed on too littl
 - Every number has a status and its evidence. `sure` is still there and is true only for confirmed ones.
 - `check` compares chart by chart, reports this run and all runs separately, and has `--seed`. Older checks are not counted.
 
+- Two answers count as two models only if each answer names its model and the names differ. Otherwise nothing is confirmed.
+- Numbers on the scale, grid and quote lines are listed but never confirmed. Pairs such as `EUR/USD` keep their order, and descriptions that name different things are different charts.
+
 ### Changed: you need to do something
 - Set `send_to_claude = true` in `config.toml`. Until then nothing is sent, and the tool stops with exit code 3.
 - `second_model` must differ from `read_model`.
@@ -32,6 +35,9 @@ A review of version 0.1 found that it could call a number confirmed on too littl
 - Links and addresses written in unusual ways were sent to Claude, or became links in the Markdown.
 - Missing or cut-off picture files are downloaded again.
 - Different series that share a word, such as `CPI (US)` and `PPI (US)`, are told apart. Names are compared by word rules, which can't know every series.
+- A second look at 17 or more numbers, or an email with an endless picture type, could never finish.
+- Every field of every saved record is checked before use. `sort` reports pictures it could not sort in its exit code.
+- The benchmark gives each true chart, label and fact credit once, and scores pictures, panels and sorting separately.
 - Older workspaces keep working. Numbers they had confirmed are listed as `legacy`.
 
 ## 0.1.0 - 2026-12-23

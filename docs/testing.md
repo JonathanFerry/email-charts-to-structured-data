@@ -26,6 +26,7 @@ CI also checks lint, types, the lowest supported dependency versions, known vuln
 | Whole steps, with stand-ins for Gmail and Claude | `test_fetch`, `test_reader`, `test_pipeline`, `test_report`, `test_cli` |
 | Hostile input, damage and recovery | `test_robustness` |
 | Demo, benchmark and leak guard | `test_demo_and_benchmark` |
+| One test or more for every finding of the second audit | `test_audit_regressions` |
 
 ## What the tests can't show
 
@@ -34,6 +35,29 @@ How well Claude reads charts ([validation](validation.md)), and changes at Googl
 ## Review
 
 Before release, separate reviewers (AI, working only from the code and the requirements) tried to break the new version. Four rounds reproduced 58 findings: values that only look alike (`1.5M` and `1.5B`), different series with a shared word (`CPI (US)` and `PPI (US)`), second looks on charts whose identity was in doubt, digits that rounding leaves open, blocked runs, and gaps in the tests, shown by breaking the code on purpose. All were fixed, with tests: see `test_robustness.py`, `test_merge.Names`, `test_values_that_only_look_alike` and `test_crosscheck.WhichChart`.
+
+A second audit then looked at the result, and three more reviewers at the repairs. Those findings are in the first table below.
+
+## Defects found by the second audit
+
+Each was reproduced first. All tests are in `test_audit_regressions.py`.
+
+| Defect | Cause | Tests |
+|---|---|---|
+| One model could confirm itself: under two names, or when the answer didn't say which model it was | the name that was asked for stood in for the one that answered | `ModelIdentity` |
+| `check` counted numbers of charts not known to be the same as agreement | it matched less strictly than the reading step | `Repeatability` |
+| A repeated chart earned credit twice, up to 12 right facts of 6 | charts were not paired one to one | `Scoring` |
+| The simulated second look ignored chart and label | it searched the whole picture | `test_the_simulated_second_look_asks_where_the_number_is` |
+| `EUR USD` matched `USD EUR`, and `S&P 500 (SPX)` matched `S&P 500 (SPY)` | names were compared as sets of words | `Matching` |
+| Numbers on the scale and lines of quotes were confirmed as marks | the reader's description was not checked for them | `Matching` |
+| "Cursor and last price" matched either one | a mixed description counted as unknown | `Matching` |
+| Charts without a name were matched on almost nothing, and price matched a price ratio | descriptions were not compared for what they show | `Matching` |
+| Badly blurred pictures were not flagged when all numbers differed | only numbers at matching places were compared | `Matching` |
+| A second look could mean another panel in the same picture | the question names only symbol and bar size | `SecondLook` |
+| A second look at 17 or more numbers never finished | the limit for an answer didn't grow with the question | `LongAndOdd` |
+| An email with an endless picture type stopped every run | it became part of a file name | `LongAndOdd` |
+| Damaged records were accepted and crashed a later step, or claimed more than their evidence | only some fields were checked | `Records` |
+| `sort` ended with 0 when pictures could not be sorted, and the summary could disagree with the exit code | not counted as failures | `ExitCodes` |
 
 ## Defects found in 0.1
 

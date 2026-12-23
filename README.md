@@ -74,16 +74,19 @@ The target, set before the first test, is that 97.5% of confirmed numbers are ri
 
 In test 4, 52 of 249 numbers (21%) were left unconfirmed, and 242 of 256 facts such as symbols and dates (94.5%) were right.
 
-**These results are for version 0.1.** Version 0.2 has stricter rules for what counts as confirmed, and they have not yet been tested with new live readings. Don't compare the rows with each other either: the sets differ in difficulty, and row 1 counts something else. The graders were AI too, checked against the pictures, and the charts are private, so nobody else can repeat these four tests.
+**Those results are for version 0.1.** Don't compare the rows with each other: the sets differ in difficulty, and row 1 counts something else. The graders were AI too, checked against the pictures, and the charts are private, so nobody else can repeat these four tests.
 
-What could be measured without new readings:
+Version 0.2 has stricter rules for what counts as confirmed. It has been tested on drawn charts, whose right answers are known, but **not yet on new real ones**:
+
+- **Claude reading 280 drawn charts:** all 1459 confirmed numbers were right, and they cover 93.8% of the 1555 labels. These charts are clean, so expect worse on real email. The rules of 0.1 do nearly as well on them (99.6% right). A few rules have changed since, so a repeat on new charts is planned.
+- **Old and new rules on the same readings:**
 
 | Same readings, old and new rules | 0.1: confirmed numbers right | 0.2: confirmed numbers right | Share of all numbers confirmed right |
 |---|---|---|---|
-| Saved AI readings of 95 private pictures, before the second look | 1195 of 1221 (97.9%) | 1003 of 1016 (98.7%) | 69.4% → 58.2% |
-| Simulated readings of 280 drawn charts (a test of the rules, not of Claude) | 1292 of 1405 (92.0%) | 1127 of 1143 (98.6%) | 83.1% → 72.5% |
+| Saved AI readings of 95 private pictures, before the second look | 1195 of 1221 (97.9%) | 988 of 1001 (98.7%) | 69.4% → 57.3% |
+| Simulated readings of 300 drawn pictures (a test of the rules, not of Claude) | 1433 of 1556 (92.1%) | 1249 of 1258 (99.3%) | 83.7% → 73.0% |
 
-On real readings the new rules let half as many wrong numbers through (13 instead of 26), but they also confirm 16% fewer right ones. Those are still listed, just not as confirmed. The gain in accuracy itself is small, this comparison was not blind, and it counts a number as right on whichever chart of the picture it was put.
+On real readings the new rules let half as many wrong numbers through (13 instead of 26), but they also confirm 17% fewer right ones. Those are still listed, just not as confirmed. The gain in accuracy itself is small, this comparison was not blind, and it counts a number as right on whichever chart of the picture it was put.
 
 [How this was tested, with all numbers](docs/validation.md)
 
@@ -121,14 +124,14 @@ A result looks like this (from the demo):
 ## Privacy and limits
 
 - Gmail access is read-only. The pictures, and unless you turn it off the email's subject and text, go to Claude under your own account. Everything else stays on your computer. [Details](docs/security.md)
-- Text and pictures in emails are treated as hostile: Claude gets no tools, and that is checked before every run.
-- Confirmed means that two AI models agree under strict rules. Both can still be wrong in the same way, most likely on small or blurry pictures.
+- Text and pictures in emails are treated as hostile: Claude is started without any tools, and its start-up report is checked for that before every run.
+- Confirmed means that two AI models agree under strict rules. They come from the same company and see the same picture, so both can be wrong in the same way, most likely on small or blurry pictures.
 - Only pictures attached to or embedded in an email are read. Linked web pictures are counted, not loaded.
 - It is a personal research tool, not validated for regulated use, and not financial advice.
 
 ## Tests
 
-262 tests cover 98% of the code, branches included. They need no account and no network. CI runs them on Linux (Python 3.11 to 3.14), macOS and Windows, along with lint, type, package, dependency and private-data checks. [Testing strategy and defects found](docs/testing.md)
+322 tests cover 99% of the code, branches included. They need no account and no network. CI runs them on Linux (Python 3.11 to 3.14), macOS and Windows, along with lint, type, package, dependency and private-data checks. [Testing strategy and defects found](docs/testing.md)
 
 ## More
 
