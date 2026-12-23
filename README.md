@@ -2,7 +2,7 @@
 
 Some newsletters and people send their best information as pictures of charts, which you can't search. This tool goes through the emails you choose, finds the charts, and writes down what each one says as Markdown (for you) and JSON (for programs). The next run only handles new email.
 
-**Status: early version.** The Gmail step has only been tested with made-up emails, not yet on a real inbox. For reading, 740 of 749 confirmed numbers were right (98.8%) on 74 charts it had not seen. About 27% of the numbers it finds are listed as unconfirmed, and those need checking against the picture. See [how accuracy was tested](#how-accuracy-was-tested).
+**Status: early version.** It has run on one real Gmail inbox: a second run fetched only the new emails, and none of the 17 images it set aside was a chart. For reading, 740 of 749 confirmed numbers were right (98.8%) on 74 charts it had not seen. About 27% of the numbers it finds are listed as unconfirmed, and those need checking against the picture. See [how accuracy was tested](#how-accuracy-was-tested).
 
 ## How it works
 
@@ -29,7 +29,7 @@ cp config.example.toml config.toml      # then list your senders
 2. Create an OAuth client of type "Desktop app" and download its JSON file.
 3. Save it as `~/.config/email-charts/client.json`.
 
-The first run opens a Google page asking for read-only access.
+The first run opens a Google page asking for read-only access. While your Google project is in testing mode, Google ends that access after 7 days, and the next run opens the page again.
 
 ## Use
 
