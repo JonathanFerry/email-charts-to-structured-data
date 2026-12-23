@@ -110,6 +110,9 @@ class ModelIdentity(Case):
         self.assertEqual(
             reader.model_id("anthropic/claude-opus-5.6"), reader.model_id("claude-opus-5-6")
         )
+        self.assertEqual(
+            reader.model_id("claude-4-5-sonnet"), reader.model_id("claude-sonnet-4-5-20250929")
+        )
         self.assertFalse(reader.different(list(same[:2])))
         self.assertTrue(reader.different(["claude-opus-5", "claude-opus-5-1"]))
         for unknown in (
@@ -251,9 +254,10 @@ class Scoring(unittest.TestCase):
 
     def test_ways_to_write_a_label(self):
         last, cursor = charts.Label("882.56", "last price", 0), charts.Label("7.5", "cursor", 0)
-        for label, value, right in ((last, "Last: 882.56", True), (last, "8 82.56", False), (cursor, "Cursor 7.5", True),
+        for label, value, right in ((last, "Last: 882.56", True), (last, "882.56 last", True), (last, "Last Price 882.56", True), (last, "8 82.56", False), (cursor, "Cursor 7.5", True),
                                     (cursor, "7.50", False)):  # fmt: skip
             self.assertEqual(score.matches(label, value), right, value)
+        self.assertTrue(score.matches(charts.Label("-45.20", "line", 0), "\u201345.20"))
         self.assertEqual({roles.role(w, "") for w in ("hover readout", "cross-hair")}, {"cursor"})
 
     def test_as_many_labels_as_possible_are_paired(self):
@@ -322,6 +326,11 @@ class Matching(unittest.TestCase):
             ("EUR USD", "EUR/USD", True), ("EUR USD", "EURUSD", True), ("EUR-USD", "EUR/USD", True),
             ("AUD NZD", "NZD AUD", False), ("AAA BBB", "BBB AAA", False),
             ("Asset class returns 2025", "2025 asset class returns", True),
+            ("Consumer Price Index: All Items", "Consumer Price Index: All Items Less Food and Energy", False),
+            ("Dow Jones Industrial Average", "Dow Jones Industrial Average Drawdown", False), ("BTC", "BTC Dominance (BTC.D)", False),
+            ("S&P 500 (SPX)", "S&P 500 (SPY)", False), ("Nasdaq 100 (NDX)", "Nasdaq 100 (QQQ)", False),
+            ("SP:SPX", "SPX", True), ("BINANCE:BTCUSDT", "BTCUSDT", True), ("US10Y", "US 10Y", True), ("US 2Y", "US 10Y", False),
+            ("AAPL 1D", "AAPL", True), ("AAPL 1D", "AAPL Daily", True), ("AAPL 1D", "AAPL 4H", False),
             ("Dollar Yen", "Yen Dollar", False), ("Euro to Dollar", "Dollar to Euro", False), ("USDTRY", "USD/TRY", True),
             ("Apple (Weekly)", "Apple (Daily)", False), ("EUR/USD", "EUR/USD Daily", True), ("BTCUSD", "BTCUSD Bitcoin", True),
             ("IWM", "iShares Russell 2000 ETF (IWM)", True), ("GDX", "VanEck Gold Miners ETF (GDX)", True),
@@ -336,14 +345,15 @@ class Matching(unittest.TestCase):
             both = [chart("AAA", ("5", what))]
             self.assertEqual(statuses(combine(both, both)), [UNCONFIRMED], what)
         for what in ("tag on the price axis", "last price", "line", "highlighted axis label", "arrow at the high", "trend line",
-                     "price tag on right axis", "last price on the axis", "fib fan level", "price level"):  # fmt: skip
+                     "price tag on right axis", "last price on the axis", "fib fan level", "price level",
+                     "ladder level on right axis", "support level on the price axis"):  # fmt: skip
             both = [chart("AAA", ("5", what))]
             self.assertEqual(statuses(combine(both, both)), [CORROBORATED], what)
 
     def test_two_kinds_of_label_at_once_is_no_kind(self):
         mixed, last = "last price cursor readout", "last price"
         for a, b in ((mixed, mixed), (mixed, last), (mixed, "tag"), ("cursor/last price tag", "line"),
-                     ("last price ladder level", "arrow"), ("cursor readout", "tag")):  # fmt: skip
+                     ("last price ladder level", "arrow"), ("ladder level at high", "last price"), ("last price, arrow", "ladder level"), ("cursor readout", "tag")):  # fmt: skip
             r = combine([chart("AAA", ("5", a))], [chart("AAA", ("5", b))])
             self.assertFalse(CONFIRMED & set(statuses(r)), (a, b))
 
@@ -353,6 +363,10 @@ class Matching(unittest.TestCase):
         self.assertNotIn(CORROBORATED, [f["status"] for f in r["charts"][0]["metadata"].values()])
         r = combine([chart("", "5")], [chart("AAA", "5")])
         self.assertEqual(statuses(r), [UNCONFIRMED])
+        for x, y in (("Unemployment rate, percent, monthly", "Inflation rate, percent, monthly"),
+                     ("Germany unemployment claims rate", "France unemployment claims rate")):  # fmt: skip
+            r = combine([chart("", "5", shows=x)], [chart("", "5", shows=y)])
+            self.assertEqual(statuses(r), [UNCONFIRMED], (x, y))
         told = [chart("", "5", shows="Copper to gold ratio since 1990")]
         again = [chart("", "5", shows="Ratio of copper to gold")]
         self.assertEqual(statuses(combine(told, again)), [CORROBORATED])
@@ -364,12 +378,16 @@ class Matching(unittest.TestCase):
             ("Closing price", "RSI"),
             ("Closing price", "Market capitalization"),
             ("Closing price", "Price-to-earnings ratio"),
+            ("10-year yield", "2-year yield"),
+            ("Percent of stocks above 50-day average", "Percent of stocks above 200-day average"),
         ):
             r = combine([chart("AAA", "5", shows=x)], [chart("AAA", "5", shows=y)])
             self.assertEqual(statuses(r), [DISPUTED], (x, y))
         for x, y in (("Price", "Candlesticks with volume"), ("", "Price"), ("Index level", "Daily closes and moving average"),
                      ("10-year Treasury yield", "Candlestick price chart"), ("Stock price", "Stock performance since 2020"),
-                     ("Bullish engulfing pattern", "Price candles"), ("Breakout with profit target", "Price with resistance")):  # fmt: skip
+                     ("Bullish engulfing pattern", "Price candles"), ("Forward P/E ratio", "Forward earnings multiple"),
+                     ("Consumer confidence survey", "Consumer confidence index"), ("Export volume", "Export levels"),
+                     ("Price with 50-day average", "Price with 200-day average"), ("Breakout with profit target", "Price with resistance")):  # fmt: skip
             r = combine([chart("AAA", "5", shows=x)], [chart("AAA", "5", shows=y)])
             self.assertEqual(statuses(r), [CORROBORATED], (x, y))
 
@@ -405,7 +423,7 @@ class Matching(unittest.TestCase):
 
     def test_other_ways_to_write_a_bar_size(self):
         for a, b, same in (("H4", "4h", True), ("D1", "Daily", True), ("M15", "15 min", True), ("Daily chart", "Daily", True),
-                           ("15 Min Bars", "15 min", True), ("M1", "1M", False), ("MN", "1M", True)):  # fmt: skip
+                           ("15 Min Bars", "15 min", True), ("M1", "1M", False), ("15", "15 min", True), ("MN", "1M", True)):  # fmt: skip
             self.assertEqual(numbers.timeframe(a) == numbers.timeframe(b), same, (a, b))
 
 
@@ -526,6 +544,10 @@ class Records(Case):
 
             return broken
 
+        def no_copies(r):
+            step = r["result"]["charts"][0]["levels"][1]["evidence"][-1]
+            step["votes"] = [v for v in step["votes"] if v["real"]]
+
         def only_presence(r):  # everything else is as it would be with one model
             r.update(models=["m-1", "m-1"], second_look="not needed")
             c = r["result"]["charts"][0]
@@ -542,7 +564,10 @@ class Records(Case):
             said([("1", "line"), ("2", "cursor")]), said([("11.25", "line"), ("11.25", "cursor")]), vote(False, answer="yes"),
             vote(True, shown="999"), lambda r: r["calls"][0].update(claude_code=["x"]), lambda r: r.update(calls="x"),
             lambda r: [got.update(charts=[], is_chart=False) for got in r["raw"]], lambda r: r["raw"][0]["charts"][0].pop("levels"),
-            only_presence, lambda r: r["result"]["charts"][0].update(arithmetic=-1), lambda r: r["result"].update(sender_says_readings=[1]),
+            only_presence, no_copies, lambda r: r["result"].update(unclear=True), lambda r: r["result"].pop("unclear"),
+            lambda r: r["result"]["charts"][0]["match"].update(status=DISPUTED), lambda r: r["result"]["charts"][0].pop("match"),
+            lambda r: r["raw"][0]["charts"][0]["levels"][0].update(value="8"), lambda r: r["calls"][1].update(model="opus-1"),
+            level(0, what="~ line"), lambda r: r["result"]["charts"][0].update(arithmetic=-1), lambda r: r["result"].update(sender_says_readings=[1]),
             lambda r: r.update(models=["opus-1", "opus-1"]), lambda r: r.update(models=["opus", "sonnet"]),
             lambda r: r.update(models=["opus-1"]), lambda r: r.update(second_look="not needed"), lambda r: r.update(second_look="?"),
             lambda r: r["result"].update(is_chart=False), lambda r: r["result"]["presence"].update(status="x"),

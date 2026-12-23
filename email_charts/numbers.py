@@ -87,7 +87,8 @@ _SCALE = re.compile(
     re.I,
 )
 _MARKED = re.compile(
-    r"\b(tag|box|flag|highlight\w*|marker|arrow|last|current|latest|cursor|colou?red|lines?)\b",
+    r"\b(tag|box|flag|highlight\w*|marker|arrow|last|current|latest|cursor|colou?red|lines?|ladder|fib\w*|retrace\w*|fan|"
+    r"support|resistance|target|stop|pivot)\b",
     re.I,
 )
 
@@ -121,9 +122,6 @@ _SPECIFIC = (
 
 
 MIXED = "mixed"
-# An arrow can point at a high, a ladder can start at one, and the last price is the last point. But a cursor
-# readout is never also something else, and the last price is not a step of a ladder.
-_TOGETHER = ({"arrow", "point", "last price"}, {"arrow", "point", "ladder", "fan"})
 
 
 def is_printed(value: str, what: str) -> bool:
@@ -132,13 +130,18 @@ def is_printed(value: str, what: str) -> bool:
 
 
 def role(what: str, value: str = "") -> str:
-    """Which kind of label this is, or "" when the reader's words don't say, or say two things."""
+    """Which kind of label this is: "" when the reader's words don't say, MIXED when they contradict."""
     found = [name for name, words in _SPECIFIC if re.search(words, what, re.I)]
-    if len(found) > 1:
-        return "" if any(set(found) <= kinds for kinds in _TOGETHER) else MIXED
-    # "61.80% (138.20)" says itself that it belongs to a ladder or fan, whatever the words.
-    if not found and SHARE.match(plain(value)):
+    # "61.80% (138.20)" says itself that it belongs to a ladder or fan, also if an arrow points to it.
+    if SHARE.match(plain(value)) and set(found) <= {"arrow", "point"}:
         return "ladder"
+    if len(found) > 1:
+        # A ladder can start at a high and the last price is the last point: those say where, not what. But a
+        # cursor readout is never also something else, and the last price is not a step of a ladder.
+        kinds = [k for k in found if k not in ("arrow", "point")]
+        if kinds == ["fan", "ladder"]:  # "fib fan"
+            return "fan"
+        return MIXED if len(kinds) > 1 or "cursor" in kinds else kinds[0] if kinds else ""
     if found:
         return found[0]
     if re.search(r"\btags?\b|\blabel|\bbox\b|\bflag\b", what, re.I):
@@ -163,6 +166,20 @@ def timeframe(text: str) -> str:
     if m := re.fullmatch(r"([0-9]*) ?M", text):
         return f"{int(m[1] or 1)}mo"
     t = re.sub(r"[^\w.]|_", "", text.lower()).strip(".")
+    if t in (
+        "1",
+        "3",
+        "5",
+        "10",
+        "15",
+        "30",
+        "45",
+        "60",
+        "120",
+        "180",
+        "240",
+    ):  # as TradingView shows it
+        t += "m"
     words = {"daily": "1d", "weekly": "1w", "monthly": "1mo", "hourly": "60m", "quarterly": "3mo"}
     if t in words:
         return words[t]
@@ -198,14 +215,15 @@ _PAIRED = (
     + "|nzd|sek|nok|dkk|pln|mxn|brl|zar|inr|krw|hkd|sgd|cnh|xau|xag|btc|eth|try|usdt|thb|idr|php|czk|huf|ils"
 )
 # Beside a name, these say where. If two names give different ones, they are different series.
-_PLACES = frozenset(
+PLACES = frozenset(
     "us usa uk eu euro eurozone europe japan china germany france canada australia india brazil global "
     "world".split()
 ) | frozenset(_CURRENCIES.split("|"))
 _EXCHANGES = "nasdaq|nyse|amex|arca|cboe|cme|comex|nymex|otc|tsx|lse"
+_FEEDS = "sp|dj|tvc|binance|coinbase|bitstamp|kraken|oanda|forexcom|fx|cbot|nse|xetr|euronext"
 # Beside a name, these say how it is drawn, not what it is.
 _CONTEXT = (
-    _PLACES
+    PLACES
     | frozenset(_EXCHANGES.split("|"))
     | frozenset(
         "index indx daily weekly monthly quarterly hourly intraday day week month hour minute min price "
@@ -217,12 +235,12 @@ _BAR = re.compile(r"[0-9]+(m|min|h|hr|d|w|wk|mo|y|yr)?")
 _KINDS = frozenset(
     "futures future etf fund volume equal weight weighted inverse short ultra leveraged ex excluding real "
     "core breadth advance decline yield spread earnings revenue sales margin eps pe dividend sector miners "
-    "growth value small mid mega option options implied realized relative strength".split()
+    "growth value small mid mega option options implied realized relative strength less drawdown dominance call put".split()
 )
 # Of these, a ticker's own description never excuses the difference: "AAPL Volume" is not AAPL.
 _MEASURES = frozenset(
     "volume breadth advance decline earnings revenue sales margin eps pe dividend option options implied "
-    "realized relative strength".split()
+    "realized relative strength less drawdown dominance call put".split()
 )
 # And these too, if both have one and they differ.
 _CHANGES = frozenset("yoy mom qoq sa nsa".split())
@@ -235,7 +253,8 @@ _FAMILIES = frozenset("cpi ppi pce gdp pmi ism nfp hpi".split())
 
 def _tidy(text: str) -> str:
     """Common spellings of one name in one form."""
-    text = re.sub(rf"^\s*({_EXCHANGES})\s*:\s*", "", text, flags=re.I)  # "NASDAQ:AAPL"
+    text = re.sub(rf"^\s*({_EXCHANGES}|{_FEEDS})\s*:\s*", "", text, flags=re.I)  # "NASDAQ:AAPL"
+    text = re.sub(r"\bUS (?=[0-9]{1,2}Y\b)", "US", text)  # US10Y
     text = re.sub(
         rf"^(\s*[$@^/]*[A-Z.]{{1,5}})\s+(?i:{_EXCHANGES})(\s+(?i:gs|gm|cm))?\s*$",
         r"\1",
@@ -286,7 +305,7 @@ def _pieces(text: str) -> tuple[set[frozenset[str] | str], set[str]]:
     places: set[str] = set()
     for words in map(symbol, parts):
         if not _ticker(words) and all(w in _CONTEXT | _CHANGES or _BAR.fullmatch(w) for w in words):
-            places |= words & _PLACES
+            places |= words & PLACES
         else:
             names.add(_ticker(words) or words)
     return names, places
@@ -341,6 +360,12 @@ def same_symbol(a: str, b: str) -> bool:
     Word rules can't know every name. In doubt the answer is no: then nothing is confirmed.
     """
     a, b = _tidy(a), _tidy(b)
+    ends = [
+        re.search(r"(?<=[A-Z]{2}) ([0-9]{1,3} ?(?:m|min|h|H|D|W)|1M)$", s) for s in (a, b)
+    ]  # "AAPL 1D"
+    if ends[0] and ends[1] and timeframe(ends[0][1]) != timeframe(ends[1][1]):
+        return False
+    a, b = (s[: m.start()] if m else s for s, m in zip((a, b), ends, strict=True))
     bars = [set(re.findall(_BARS, s.lower())) for s in (a, b)]
     if all(bars) and bars[0] != bars[1]:
         return False
@@ -354,6 +379,15 @@ def same_symbol(a: str, b: str) -> bool:
     ]
     if any(ratio):  # the order matters: A/B is not B/A
         return re.findall(r"[^\W_]+", a.lower()) == re.findall(r"[^\W_]+", b.lower())
+    codes = [re.search(r"\(([A-Z]{2,5})\)$", s.strip()) for s in (a, b)]
+    if codes[0] and codes[1]:  # "S&P 500 (SPX)" is the index, "S&P 500 (SPY)" a fund
+        p, q = (m[1].lower() for m in codes if m)
+        if (
+            p != q
+            and not {p, q} & (_CONTEXT | _CHANGES)
+            and (_ticker(symbol(p)) or p) != (_ticker(symbol(q)) or q)
+        ):
+            return False
     x, y = symbol(a), symbol(b)
     if x == y:
         return _same_order(a, b)
@@ -382,7 +416,7 @@ def same_symbol(a: str, b: str) -> bool:
 
 # What a description says is plotted. Two descriptions that name different ones are two charts.
 _PLOTTED = (
-    ("valuation", r"\b(valuations?|p/?e|cape|price[- ]to[- ]\w+)\b"),
+    ("valuation", r"\b(valuations?|p/?e|cape|price[- ]to[- ]\w+|earnings multiples?)\b"),
     ("volume", r"\b(volumes?|turnover)\b"),
     ("breadth", r"\b(breadth|advance[- /]decline|percent(age)? of (stocks|members)|new highs)\b"),
     (
@@ -392,12 +426,12 @@ _PLOTTED = (
     ("oscillator", r"\b(rsi|macd|stochastics?|oscillator|relative strength index)\b"),
     ("size", r"\b(market cap\w*|shares outstanding)\b"),
     ("positions", r"\b(open interest|short interest|positioning|inflows?|outflows?|fund flows?)\b"),
-    ("sentiment", r"\b(sentiment|survey)\b"),
+    ("sentiment", r"\bsentiment\b"),
     ("drawdown", r"\bdrawdowns?\b"),
     # Last and loosest: people also call the line of a yield, an index or a return its price.
     (
         "price",
-        r"\b(clos(e|ing)|prices?|candles?|candlesticks?|ohlc|yields?|index|levels?|returns?|performance|volatility)\b",
+        r"\b(clos(e|ing)|prices?|candles?|candlesticks?|ohlc|yields?|returns?|performance|volatility)\b",
     ),
 )
 
@@ -411,3 +445,15 @@ def measured(text: str) -> frozenset[str]:
                 words, " ", text, flags=re.I
             )  # "price-to-sales" is neither price nor sales
     return frozenset(out)
+
+
+_SPAN = re.compile(r"\b([0-9]+)[- ]?(?:d|days?|w|weeks?|months?|y|yrs?|years?)\b", re.I)
+
+
+def other_spans(a: str, b: str) -> bool:
+    """Do the descriptions name different spans, as in "2-year yield" and "10-year yield"? Not if both show a
+    price: then each may have picked another of the averages drawn over it."""
+    price = r"\b(prices?|candles?|candlesticks?|clos(e|es|ing))\b"
+    x, y = (set(_SPAN.findall(s)) for s in (a, b))
+    both = re.search(price, a, re.I) and re.search(price, b, re.I)
+    return bool(x - y and y - x and not both)

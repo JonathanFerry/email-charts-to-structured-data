@@ -138,12 +138,33 @@ def _read_ok(r: Json) -> bool:
         and _texts(r, "pipeline", "config", "prompt", "at", "second_look")
         and bool(_SECOND_LOOK.fullmatch(r["second_look"]))
         and all(_chart_ok(c, reader.different(r["models"])) for c in res["charts"])
+        and [(c["requested"], c["model"]) for c in r["calls"][: len(r["models"])]]
+        == list(zip(r["requested"], r["models"], strict=True))
+        and all(_backed(x, c, r) for c in res["charts"] for x in c["levels"] if x["sure"])
         and (r["second_look"] == "done" or not _uses(res, schema.SECOND_LOOK))
     )
 
 
 def _call_ok(c: Json) -> bool:
     return _texts({"claude_code": "", **c}, "requested", "model", "claude_code")
+
+
+def _backed(x: Json, c: Json, r: Json) -> bool:
+    """Does the rest of the row allow this confirmed number? It needs a chart both readings describe, a clear
+    picture, and the number in the original readings."""
+    raw = [[_pair(lv) for g in got["charts"] for lv in g["levels"]] for got in r["raw"]]
+    if x["status"] == schema.CORROBORATED:
+        found = all(
+            _pair(s) in own for s, own in zip(x["evidence"][-1]["readings"], raw, strict=True)
+        )
+    else:
+        found = any(_pair(x) in own for own in raw)
+    clear = not r["result"]["unclear"] and not numbers.why_not_a_number(x["value"], x["what"])
+    return found and clear and bool(c["match"]["status"] == schema.CORROBORATED)
+
+
+def _pair(x: Json) -> tuple[str, str]:
+    return x["value"], x["what"]
 
 
 def _uses(result: Json, status: str) -> bool:
@@ -222,7 +243,7 @@ def _level_ok(x: Json, distinct: bool) -> bool:
             distinct
             and len(yes) == len(real)
             and reader.different(yes)
-            and bool(copies)
+            and all(sum(v["model"] == m for v in copies) >= 2 for m in yes)
             and all(v["answer"] == "no" for v in copies)
         )
     return True

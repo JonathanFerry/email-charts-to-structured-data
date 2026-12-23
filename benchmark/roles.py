@@ -5,7 +5,7 @@ def role(what: str, value: str) -> str:
     w = what.lower()
     for name, words in (
         ("cursor", ("cursor", "crosshair", "cross-hair", "hover")),
-        ("last price", ("last",)),
+        ("last price", ("last", "latest", "current", "closing")),
         ("fan", ("fan",)),
         ("ladder", ("ladder", "fib", "retrace")),
         ("tag", ("tag", "label", "box")),

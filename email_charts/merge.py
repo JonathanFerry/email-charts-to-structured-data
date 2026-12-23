@@ -80,7 +80,14 @@ def conflict(x: Json, y: Json) -> str:
     if a and b and a != b:
         return "timeframe"
     p, q = numbers.measured(x["shows"]), numbers.measured(y["shows"])
-    return "shows" if p and q and not p & q else ""
+    return "shows" if (p and q and not p & q) or numbers.other_spans(x["shows"], y["shows"]) else ""
+
+
+# Found in the description of almost any series, so sharing them shows nothing.
+_GENERAL = frozenset(
+    "rate rates percent percentage index level levels line lines bar bars daily weekly monthly quarterly annual "
+    "yearly year month change over time series data value values from since showing".split()
+)
 
 
 def identified(x: Json, y: Json) -> bool:
@@ -88,8 +95,11 @@ def identified(x: Json, y: Json) -> bool:
     That a picture has only one chart is not enough: each reading may have picked something else in it."""
     if x["symbol"] and y["symbol"]:
         return numbers.same_symbol(x["symbol"], y["symbol"])
-    shared = _words(x["shows"]) & _words(y["shows"])
-    return len(shared) >= 2 and _alike(x["shows"], y["shows"]) > 0.5
+    p, q = (_words(c["shows"]) - _GENERAL for c in (x, y))
+    here, there = p & numbers.PLACES, q & numbers.PLACES
+    if here and there and not here & there:
+        return False
+    return len(p & q) >= 2 and len(p & q) > 0.5 * min(len(p), len(q))
 
 
 def _likeness(x: Json, y: Json) -> float:

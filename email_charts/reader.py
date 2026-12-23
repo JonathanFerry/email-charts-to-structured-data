@@ -190,7 +190,8 @@ def model_id(name: Any) -> str:
     while t != (shorter := re.sub(ending, "", t)):
         t = shorter
     t = re.sub(r"(-[0-9]{1,2})-0$", r"\1", t)  # 4.0 is 4
-    known = r"[a-z]+(-[a-z]+)*-[0-9]{1,2}(-[0-9]{1,2})?|[0-9](-[0-9])?-[a-z]+"
+    t = re.sub(r"^([0-9](?:-[0-9])?)-([a-z]+)$", r"\2-\1", t)  # older names put the number first
+    known = r"[a-z]+(-[a-z]+)*-[0-9]{1,2}(-[0-9]{1,2})?"
     return t if re.fullmatch(known, t) else ""
 
 

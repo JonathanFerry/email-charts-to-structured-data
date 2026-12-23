@@ -19,19 +19,20 @@ ROLES = {
 }
 
 
+DASHES = {ord(d): "-" for d in "\u2212\u2013\u2014"}  # used for a minus
 SPLIT = re.compile(r"[0-9.] +[0-9.]")  # "8 82.56" is not 882.56
 
 
 def plain(value: str) -> str:
     """Commas go only where they separate thousands. Written apart from the code being scored."""
-    return re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", value).replace("$", "")
+    return re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", value).replace("$", "").translate(DASHES)
 
 
 def matches(label: Label, value: str) -> bool:
     """The number, with or without the word printed in front of it: "Last 882.56" is what the picture says."""
     said = plain(value).lower().strip()
     if word := PREFIX.get(label.role, "").strip(" :").lower():
-        said = said.removeprefix(word).lstrip(" :")
+        said = re.sub(rf"^{word}( price)?[ :]+|[ :]+{word}( price)?$", "", said)
     return "".join(said.split(" ")) == plain(label.value).replace(" ", "") and not SPLIT.search(
         said
     )
