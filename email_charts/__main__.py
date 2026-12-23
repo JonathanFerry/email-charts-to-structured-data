@@ -143,6 +143,11 @@ def _show_check(r: pipeline.CheckResult) -> None:
         print(f"  image {f[:12]}")
     if r.checked:
         print(f"  This time: {r.now}")
+    if r.old_readings:
+        print(
+            f"  {r.old_readings} of these were first read by a version before 0.2, so confirmed numbers are "
+            "not compared for them."
+        )
     if r.ever_checked:
         print(f"  All {r.ever_checked} checks so far: {r.ever}")
     if r.older:

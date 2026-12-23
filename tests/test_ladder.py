@@ -1,5 +1,6 @@
 """Unit: arithmetic may infer or contradict a label, but never pass for reading it."""
 
+import time
 import unittest
 from decimal import Decimal
 
@@ -154,6 +155,14 @@ class Rounding(unittest.TestCase):
         base = ["0% (100.0)", "25% (125.0)", "50% (150.0)", "100% (200.0)"]
         self.assertEqual(run([*base, "75% (175.1)"])[0][-1][1], CORROBORATED)
         self.assertEqual(run([*base, "75% (175.3)"])[0][-1][1], DISPUTED)
+
+    def test_very_many_labels_take_no_time(self):
+        many = [
+            (n, ladder.parse(f"{n / 7:.2f}% ({(n * 37) % 101 + n / 9:.2f})")) for n in range(1, 400)
+        ]
+        start = time.process_time()
+        ladder.lines(many)
+        self.assertLess(time.process_time() - start, 15)
 
     def test_other_text_is_not_a_ladder(self):
         for v in ("100", "5 (Jan)", "15 (200)", "abc", "61.8%"):

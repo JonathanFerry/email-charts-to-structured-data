@@ -10,6 +10,7 @@ Live runs send only the made-up pictures. They are never part of the tests or CI
 from __future__ import annotations
 
 import argparse
+import hashlib
 import io
 import json
 import os
@@ -17,8 +18,6 @@ import subprocess
 import sys
 import tarfile
 import tempfile
-from collections import Counter
-from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from . import charts, score, simulate
@@ -41,19 +40,39 @@ def simulated(it: charts.Item) -> dict[str, Any]:
     return dict(result)
 
 
-def live(it: charts.Item) -> dict[str, Any]:
-    from email_charts import config, pipeline
+def live(todo: list[charts.Item], folder: str, ask: Any = None) -> list[dict[str, Any]] | None:
+    """Send the pictures through the real pipeline: sorting, two readings, second look.
 
-    with tempfile.TemporaryDirectory() as d:
-        os.makedirs(os.path.join(d, "images"))
-        with open(os.path.join(d, "images", "x.png"), "wb") as fh:
-            fh.write(charts.render(it))
-        cfg = config.Config([], "", d, read_model=MODELS[0], second_model=MODELS[1])
-        email = {"id": "benchmark", "subject": "", "text": "", "html": ""}
-        got = pipeline._read(cfg, pipeline.Runner(1), "x.png", email, pipeline.reader.ask, {})
-        if got.stop:
-            raise got.stop
-        return dict(got.row["result"])
+    Every answer is saved in `folder` as it comes, so a stopped run goes on where it was. None until every
+    picture is done: leaving out the ones that failed would flatter the result.
+    """
+    from email_charts import config, pipeline, workspace
+
+    cfg = config.Config(
+        [], "", folder, read_model=MODELS[0], second_model=MODELS[1], send_to_claude=True
+    )
+    workspace.prepare(cfg)
+    names = {}
+    have = {e["id"] for e in workspace.rows(cfg, "emails.jsonl")}
+    for n, it in enumerate(todo):
+        data = charts.render(it)
+        digest = hashlib.sha256(data).hexdigest()
+        names[it.id] = f"{digest}.png"
+        if it.id in have:
+            continue
+        with open(cfg.path("images", names[it.id]), "wb") as fh:
+            fh.write(data)
+        image = {"file": names[it.id], "sha256": digest, "name": "", "type": "image/png"}
+        blank = dict.fromkeys(("from", "subject", "text", "html"), "")
+        workspace.add(cfg, "emails.jsonl", {"id": it.id, "date_ms": n, **blank, "images": [image]})
+    pipeline.sort(cfg, ask)
+    pipeline.read(cfg, limit=len(todo), ask=ask)
+    s = workspace.state(cfg)
+    if waiting := sum(s.of(f) in workspace.OPEN for f in names.values()):
+        print(f"{waiting} pictures are not finished. Run the same command again to go on.")
+        return None
+    nothing: dict[str, Any] = {"is_chart": False, "charts": []}
+    return [s.reads[f]["result"] if f in s.reads else nothing for f in names.values()]
 
 
 def _role_of(what: str, value: str) -> str:
@@ -62,16 +81,20 @@ def _role_of(what: str, value: str) -> str:
     return roles.role(what, value)
 
 
-def run(split: str, reader: Any, parallel: int = 1, limit: int | None = None) -> dict[str, Any]:
-    todo = charts.items(split)
-    if limit:  # the same share of every category
-        todo = [i for i in todo if int(i.id.rsplit("-", 1)[1]) < limit]
-    with ThreadPoolExecutor(parallel) as pool:
-        results = list(pool.map(reader, todo))
-    graded: list[tuple[charts.Item, Counter[str]]] = [
-        (i, score.grade(i, r, _role_of)) for i, r in zip(todo, results, strict=True)
-    ]
-    return score.summarise(graded)
+def chosen(split: str, limit: int | None = None) -> list[charts.Item]:
+    """The set, or the same share of every category."""
+    return [i for i in charts.items(split) if not limit or int(i.id.rsplit("-", 1)[1]) < limit]
+
+
+def graded(todo: list[charts.Item], results: list[dict[str, Any]]) -> dict[str, Any]:
+    return score.summarise(
+        [(i, score.grade(i, r, _role_of)) for i, r in zip(todo, results, strict=True)]
+    )
+
+
+def run(split: str, limit: int | None = None) -> dict[str, Any]:
+    todo = chosen(split, limit)
+    return graded(todo, [simulated(i) for i in todo])
 
 
 def older(ref: str, split: str) -> dict[str, Any]:
@@ -86,7 +109,7 @@ def older(ref: str, split: str) -> dict[str, Any]:
         code = (
             "import sys, json; sys.path[:0] = sys.argv[1:3]; from benchmark import run; "
             "import email_charts; assert email_charts.__file__.startswith(sys.argv[1]); "
-            "print(json.dumps(run.run(sys.argv[3], run.simulated)))"
+            "print(json.dumps(run.run(sys.argv[3])))"
         )
         p = subprocess.run(
             [sys.executable, "-c", code, os.path.realpath(d), ROOT, split],
@@ -116,6 +139,9 @@ def main() -> int:
     ap.add_argument("--live", action="store_true", help="real readings through Claude Code")
     ap.add_argument("--yes-use-my-claude-account", action="store_true", dest="agreed")
     ap.add_argument("--limit", type=int, help="pictures per category")
+    ap.add_argument(
+        "--folder", default="workspace-benchmark", help="where a live run saves its answers"
+    )
     ap.add_argument("--json", metavar="FILE", help="also save the numbers")
     a = ap.parse_args()
     if charts.checksum("holdout") != charts.locked():
@@ -124,7 +150,10 @@ def main() -> int:
     n = len(charts.CATEGORIES) * min(a.limit or 10**6, charts.PER_CATEGORY[a.split])
     out: dict[str, Any] = {"split": a.split, "holdout": charts.locked()}
     if a.live:
-        print(f"Live: {n} made-up pictures, 2 to 4 requests each to {' and '.join(MODELS)}.")
+        print(
+            f"Live: {n} made-up pictures: up to {4 * n} requests to {' and '.join(MODELS)}, and about "
+            f"{-(-n // 20)} small ones to sort them."
+        )
         if not a.agreed:
             print("This uses your Claude plan. Add --yes-use-my-claude-account to go ahead.")
             return 2
@@ -132,13 +161,17 @@ def main() -> int:
 
         reader.preflight(MODELS[0])
         out["kind"] = "live readings, automatic grading against the drawing instructions"
-        out["this version"] = run(a.split, live, 3, a.limit)
+        todo = chosen(a.split, a.limit)
+        results = live(todo, os.path.abspath(a.folder))
+        if results is None:
+            return 1
+        out["this version"] = graded(todo, results)
     else:
         print(
             "SIMULATED readers with made-up mistakes. This is not a measure of how well Claude reads."
         )
         out["kind"] = "simulation"
-        out["this version"] = run(a.split, simulated, 1, a.limit)
+        out["this version"] = run(a.split, a.limit)
         if a.compare:
             out[a.compare] = older(a.compare, a.split)
             show(f"Version {a.compare}, {a.split} set", out[a.compare])

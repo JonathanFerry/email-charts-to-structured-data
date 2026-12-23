@@ -138,7 +138,7 @@ def settle(
             break
         rng.shuffle(now)
         lines = "\n".join(
-            f"{n}. {v} | {_line(qs[k].level['what'])} | chart: {_line(qs[k].chart['symbol'])} "
+            f"{n}. {_line(v)} | {_line(qs[k].level['what'])} | chart: {_line(qs[k].chart['symbol'])} "
             f"{_line(qs[k].chart['timeframe'])}"
             for n, (k, v) in enumerate(now, 1)
         )

@@ -13,7 +13,7 @@
 | `report` | writes the results again from saved records | no |
 | `repair` | moves damaged lines out of the workspace files | no |
 
-Options: `--config FILE`; `--limit N` (emails to fetch, or images to read or check); `--seed N` (with `check`, to repeat the choice of a sample); `--version`.
+Options: `--config FILE`; `--limit N` (emails to fetch, or images to read or check); `--seed N` (with `check`: the same seed picks the same sample, as long as the same images are waiting to be checked); `--version`.
 
 ## Settings
 
@@ -46,7 +46,7 @@ Reading an image takes two requests, plus up to two for a second look. A passing
 
 ## When something goes wrong
 
-**A run was cut off.** Run it again. Every reading is saved the moment it is finished, including the first of two readings, so at most the requests under way are repeated.
+**A run was cut off.** Run it again. Every reading is saved the moment it is finished, each of the two on its own, so at most the requests under way are repeated.
 
 **"damaged at line N".** A line in the middle of a workspace file can't be read. The tool never causes this itself, and it stops rather than skip the line silently. Restore the file from a backup, or run `email-charts repair`: it moves such lines to a `.recovered` file next to it, and the next run does their work again. A damaged `workspace.json` is set aside too, and the next fetch checks the account against the saved emails. A last line cut off by a crash is handled on its own, in the same way.
 
@@ -60,4 +60,4 @@ Reading an image takes two requests, plus up to two for a second look. A passing
 
 ## Checking repeatability
 
-`check` reads images again from scratch and compares chart by chart. It prints this run and all runs so far separately, with the sample and its seed. Agreement shows how repeatable the readings are. It is not accuracy: two readings can make the same mistake.
+`check` reads images again from scratch and compares chart by chart. It prints this run and all runs so far separately, with the sample and its seed. Each image is checked once. For images first read by a version before 0.2 it compares the numbers but not which were confirmed, because that word meant less then. Agreement shows how repeatable the readings are. It is not accuracy: two readings can make the same mistake.

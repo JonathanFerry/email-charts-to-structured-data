@@ -31,6 +31,7 @@ A review of version 0.1 found that it could call a number confirmed on too littl
 - An attachment that only claimed to be a picture could start another program (Ghostscript).
 - Links and addresses written in unusual ways were sent to Claude, or became links in the Markdown.
 - Missing or cut-off picture files are downloaded again.
+- Different series that share a word, such as `CPI (US)` and `PPI (US)`, no longer count as one chart.
 - Older workspaces keep working. Numbers they had confirmed are listed as `legacy`.
 
 ## 0.1.0 - 2026-12-23

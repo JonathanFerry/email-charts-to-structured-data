@@ -57,6 +57,11 @@ def pictures_elsewhere(source: str) -> int:
 
 _DOMAIN = re.compile(r"[^\W_]\.[^\W\d_]{2,}")
 
+_SITE = re.compile(
+    r"[^\W_]\.[^\W\d_]{2,}[/?#:]|\b[0-9]{1,3}(\.[0-9]{1,3}){3}\b|\.(com|net|org|io|co)\b|\blocalhost\b",
+    re.I,
+)
+
 
 def slim(text: str, limit: int) -> str:
     """Only what helps describe a chart: no web links (they often identify you) or email addresses.
@@ -65,7 +70,8 @@ def slim(text: str, limit: int) -> str:
     a full stop ("up.Then") can look like one, unless the next word has a capital.
     """
     text = html.unescape(html.unescape(text[:LONGEST]))
-    text = text.replace("\uff20", "@").replace("\uff0e", ".").replace("\uff1a", ":")
+    for wide, usual in zip("\uff20\uff0e\u3002\uff61\uff1a\uff0f", "@...:/", strict=True):
+        text = text.replace(wide, usual)
     out, size = [], 0
     for word in text.split():
         if "@" in word and re.search(r"[^\s@]@[^\s@]", word):
@@ -74,7 +80,7 @@ def slim(text: str, limit: int) -> str:
             word = "[link]"
         elif (m := _DOMAIN.search(word)) and not m[0][2].isupper():
             word = "[link]"
-        elif re.search(r"\.[A-Za-z]{2,}[/?#]", word):
+        elif _SITE.search(word):
             word = "[link]"
         out.append(word)
         size += len(word) + 1

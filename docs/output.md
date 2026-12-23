@@ -49,7 +49,7 @@ Each entry of `levels` has `id`, `value`, `what` (the reader's words), `role` (t
 
 ## Workspace files
 
-`emails.jsonl`, `sorted.jsonl`, `reads.jsonl`, `partial.jsonl` (first readings waiting for a second), `problems.jsonl`, `checks.jsonl` and `runs.jsonl` only ever grow; the last line about an image counts. `workspace.json` holds a salted code of the Gmail address and the search used. A `.gitignore` keeps the folder out of any repository around it.
+`emails.jsonl`, `sorted.jsonl`, `reads.jsonl`, `partial.jsonl` (each single reading, saved the moment it is finished), `problems.jsonl`, `checks.jsonl` and `runs.jsonl` only ever grow; the last line about an image counts. `workspace.json` holds a salted code of the Gmail address and the search used. A `.gitignore` keeps the folder out of any repository around it.
 
 ## Older workspaces
 

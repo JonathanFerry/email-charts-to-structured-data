@@ -253,7 +253,9 @@ class NeverConfirmed(unittest.TestCase):
             ("1.5M", "1.5B"), ("1.5K", "1.5"), ("1.5 million", "1.5"), ("5%", "5"), ("- 5.00", "5.00"),
             ("\u20135.00", "5.00"), ("\u22125.00", "5.00"), ("(5.00)", "5.00"), ("50", ".50"), ("1,50", "150"),
             ("10 20", "1020"), ("5 to 10", "5, 10"), (">40", "<40"), (">40", "40"), ("\u20ac5", "$5"),
-            ("1.2E+05", "1.2E-05"), ("High 5", "Low 5"), ("\u223c40", "40"), ("40ish", "40"), ("\u00b140", "40"),
+            ("1.2E+05", "1.2E-05"), ("High 5", "Low 5"), ("\u223c40", "40"), ("40ish", "40"),
+            ("minus 5.25", "5.25"), ("5.25 mln", "5.25"), ("5.25 bln", "5.25"), ("5 cents", "5"),
+            ("5 per cent", "5"), ("5 basis points", "5"), ("5 below zero", "5"), ("\u00b140", "40"),
         ):  # fmt: skip
             for p, q in ((x, y), (y, x)):
                 r = combine(reading(chart("AAA", p)), reading(chart("AAA", q)))
@@ -301,6 +303,17 @@ class Digits(unittest.TestCase):
         self.assertEqual([x["value"] for x in said], ["15", "16"])
 
 
+class Estimates(unittest.TestCase):
+    def test_estimates_in_words(self):
+        for value, what in (
+            ("nearly 40", "label"), ("almost 40", "label"), ("40", "value read from axis"),
+            ("40", "read off the y-axis"), ("40", "measured against price scale"), ("40", "interpolated"),
+        ):  # fmt: skip
+            r = combine(*[reading(chart("AAA", (value, what))) for _ in range(2)])
+            self.assertEqual([s for _, _, s in statuses(r)], [UNCONFIRMED], (value, what))
+        self.assertEqual(numbers.why_not_a_number("40", "price tag on the axis"), "")
+
+
 class Names(unittest.TestCase):
     def test_timeframes(self):
         for group in (("Daily", "1D", "1 day", "D", "1D (Daily)"), ("1 hour", "60 min", "Hourly"),
@@ -323,8 +336,24 @@ class Names(unittest.TestCase):
             ("2025 returns by asset class", "Asset class returns 2025 (by region)"),
             ("VIX", "CBOE Volatility Index (VIX)"),
             ("\u65e5\u7d4c", "\u65e5\u7d4c"),
+            ("CPI (US)", "CPI"),
+            ("AAPL, NASDAQ", "AAPL"),
+            ("NASDAQ:AAPL", "AAPL"),
+            ("Apple Inc. (AAPL)", "AAPL Apple Computer Inc."),
+            ("SPX (Daily)", "S&P 500 (1D)"),
+            ("Gold | USD", "Gold"),
         )
         different = (
+            ("CPI (US)", "PPI (US)"),
+            ("CPI (US)", "CPI (UK)"),
+            ("CPI, Shelter", "CPI"),
+            ("CPI Core Goods", "CPI Shelter"),
+            ("AAPL, NASDAQ", "MSFT, NASDAQ"),
+            ("SPX (Daily)", "NDX (Daily)"),
+            ("Gold | USD", "Silver | USD"),
+            ("Gold | USD", "Gold | EUR"),
+            ("US | CPI", "US | PPI"),
+            ("Bank Research | Housing", "Bank Research | Credit"),
             ("AAA", "BBB"),
             ("AAA", "AAA/BBB"),
             ("SPX", "SPX vs VIX"),

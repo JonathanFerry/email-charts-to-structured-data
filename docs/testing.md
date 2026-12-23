@@ -20,13 +20,20 @@ No test needs an account, a sign-in or the network. Gmail and Claude are replace
 
 CI also checks lint, types, the lowest supported dependency versions, known vulnerabilities, the built package in a clean environment, the tests from the source distribution, and that no version of any file holds private data.
 
+| Kind | Files |
+|---|---|
+| One rule or module at a time | `test_merge`, `test_ladder`, `test_crosscheck`, `test_schema`, `test_images`, `test_store` |
+| Whole steps, with stand-ins for Gmail and Claude | `test_fetch`, `test_reader`, `test_pipeline`, `test_report`, `test_cli` |
+| Hostile input, damage and recovery | `test_robustness` |
+| Demo, benchmark and leak guard | `test_demo_and_benchmark` |
+
 ## What the tests can't show
 
 How well Claude reads charts ([validation](validation.md)), and changes at Google or in Claude Code. If Claude Code changes its start-up report, the tool refuses to run rather than guess.
 
 ## Review
 
-Before release, separate reviewers (AI, working only from the code and the requirements) tried to break the new version. They reproduced 37 findings: values that only look alike (`1.5M` and `1.5B`), second looks on charts whose identity was in doubt, digits that rounding leaves open, blocked runs, and gaps in the tests, shown by breaking the code on purpose. All were fixed, with tests: see `test_robustness.py`, `test_values_that_only_look_alike` and `test_crosscheck.WhichChart`.
+Before release, separate reviewers (AI, working only from the code and the requirements) tried to break the new version. Three rounds reproduced 50 findings: values that only look alike (`1.5M` and `1.5B`), different series with a shared word (`CPI (US)` and `PPI (US)`), second looks on charts whose identity was in doubt, digits that rounding leaves open, blocked runs, and gaps in the tests, shown by breaking the code on purpose. All were fixed, with tests: see `test_robustness.py`, `test_merge.Names`, `test_values_that_only_look_alike` and `test_crosscheck.WhichChart`.
 
 ## Defects found in 0.1
 

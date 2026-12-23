@@ -102,10 +102,13 @@ def _through(p: Label, q: Label) -> Line | None:
     )
 
 
+MOST = 80  # labels compared pair by pair; no real chart has more, and a hostile one could take for ever
+
+
 def lines(anchors: list[tuple[int, Label]]) -> list[Line]:
     """Ladders that at least four confirmed labels support, best supported first. A label is used once."""
     found: list[Line] = []
-    left = list(anchors)
+    left = list(anchors[:MOST])
     while len(left) >= ANCHORS:
         best: tuple[int, list[tuple[int, Label]]] | None = None
         for n, (_, p) in enumerate(left):

@@ -9,8 +9,9 @@ _THOUSANDS = re.compile(r"(?<![0-9?.,])(?!0)[0-9?]{1,3}(?:,[0-9?]{3})+(?![0-9?,]
 _NUMBER = re.compile(r"(?:(?<![\w.%)])-)?(?:[0-9?]+(?:\.[0-9?]+)?|\.[0-9?]+)(?:e[+-]?[0-9?]+\b)?")
 _ESTIMATE = re.compile(
     r"[~\u2248\u2243\u223c\u2245\u2252\u301c\uff5e\u00b1]|\+/-|[0-9]\s*-?ish\b|\bca?\.\s*[0-9]|"
-    r"\b(about|approx\w*|around|roughly|circa|est|estimated?|unlabel\w*|no printed|"
-    r"(judged|read|taken) (from|off|against) the axis)\b",
+    r"\b(about|approx\w*|around|roughly|nearly|almost|circa|est|estimated?|estimation|eyeballed|"
+    r"interpolated|extrapolated|unlabel\w*|no printed|"
+    r"(judged|read|taken|measured|inferred|derived) (from|off|against) (the |an? )?(\w+[- ])?(axis|scale|grid\w*))\b",
     re.I,
 )
 SHARE = re.compile(r"^-?[0-9?]+(?:\.[0-9?]+)?%?\(-?[0-9?][0-9?]*(?:\.[0-9?]+)?\)$")
@@ -35,7 +36,11 @@ def numbers(value: str) -> list[str]:
     return ["0" + n if n[0] == "." else n.replace("-.", "-0.") for n in _NUMBER.findall(t)]
 
 
-_SCALE = re.compile(r"\b(k|m|b|t|mn|bn|tn|bps?|percent|pct|hundred|\w*(thousand|illion)s?)\b")
+# Words that can stand beside a number without changing its value. "minus", "mln" or "cents" would.
+_HARMLESS = frozenset(
+    "a an and arrow at box buy close closing current cursor entry exit fan flag high is label ladder last "
+    "level line low of open pivot point price resistance sell stop support tag target the usd".split()
+)
 
 
 def _words_around(value: str) -> str | None:
@@ -48,8 +53,8 @@ def _words_around(value: str) -> str | None:
         return None
     before, after = m.string[: m.start()], m.string[m.end() :]
     rest = before + " " + after
-    if re.search(r"\w$", before) or re.match(r"\w", after) or _SCALE.search(rest):
-        return None  # "1.5m", "1.5 million"
+    if re.search(r"\w$", before) or re.match(r"\w", after):
+        return None  # "1.5m"
     words = " ".join(re.findall(r"[^\W\d_]+", rest))
     odd = re.sub(r"[^\W\d_]|[\s():=@.]", "", rest)
     # Brackets around a bare number can mean a negative one.
@@ -63,7 +68,7 @@ def same_value(a: str, b: str) -> bool:
     x, y = _words_around(a), _words_around(b)
     if x is None or y is None or numbers(a) != numbers(b):
         return False
-    return x == y or not x or not y
+    return x == y or (not (x and y) and set((x or y).split()) <= _HARMLESS)
 
 
 def why_not_a_number(value: str, what: str = "") -> str:
@@ -170,18 +175,47 @@ def _ticker(words: frozenset[str]) -> str:
     return ""
 
 
-def _names(text: str) -> set[frozenset[str] | str]:
-    """Everything a name can go by: "Apple Inc. (AAPL)" is Apple and AAPL; "SPX S&P 500 Large Cap Index"
-    starts with a ticker, so it is SPX too."""
-    parts = [text, *re.split(r"[()|,]|\s[-\u2013]\s", text)]
-    if (m := re.match(r"[$@^/]*([A-Z]{2,5})\s", text)) and re.search(r"[a-z]", text):
-        parts.append(m[1])
-    out: set[frozenset[str] | str] = {s for p in parts if (s := symbol(p))}
-    return out | {t for s in out if isinstance(s, frozenset) and (t := _ticker(s))}
+# Words beside a name that say where or how, not which series. Two charts can share all of these.
+_PLACES = frozenset(
+    "us usa uk eu euro eurozone europe japan china germany france canada australia india brazil global world "
+    "usd eur gbp jpy cny chf cad aud".split()
+)
+_CONTEXT = _PLACES | frozenset(
+    "nasdaq nyse amex arca cboe cme comex nymex otc tsx lse gs gm cm index indx indices daily weekly monthly "
+    "quarterly yearly annual hourly intraday day week month year hour minute min price close closing open "
+    "volume futures future spot etf stock stocks equity equities fund chart yoy mom qoq sa nsa adjusted "
+    "change percent log linear line candles candlestick".split()
+)
+_BAR = re.compile(r"[0-9]+(m|min|h|hr|d|w|wk|mo|y|yr)?")
+# Names of whole families of series: what follows them decides which one it is.
+_FAMILIES = frozenset("cpi ppi pce gdp pmi ism nfp ip hpi m1 m2 eps pe".split())
+_EXCHANGE = re.compile(r"^\s*(nasdaq|nyse|amex|arca|cboe|tsx|lse)\s*:\s*", re.I)
+
+
+def _pieces(text: str) -> tuple[set[frozenset[str] | str], set[str]]:
+    """The names in a symbol text, and the countries and currencies beside them.
+
+    "Apple Inc. (AAPL)" is Apple and AAPL. "SPX S&P 500 Large Cap Index" starts with a ticker, so it is
+    SPX too. "CPI (US)" is CPI, with a country.
+    """
+    parts = re.split(r"[()\[\]{}|,;]|\s[-\u2013\u2014]\s", text)
+    first = parts[0]
+    if (m := re.match(r"\s*[$@^/]*([A-Z]{2,5})\s+(?=\S)", first)) and re.search(r"[a-z]", first):
+        if m[1].lower() not in _CONTEXT | _FAMILIES:
+            parts[:1] = [m[1], first[m.end() :]]
+    names: set[frozenset[str] | str] = set()
+    places: set[str] = set()
+    for words in map(symbol, parts):
+        if all(w in _CONTEXT or _BAR.fullmatch(w) for w in words):
+            places |= words & _PLACES
+        else:
+            names.add(_ticker(words) or words)
+    return names, places
 
 
 def same_symbol(a: str, b: str) -> bool:
     """ "S&P 500" and "S&P 500 Index (SPX)" are one series; "Gold" and "Gold Miners" are not."""
+    a, b = _EXCHANGE.sub("", a), _EXCHANGE.sub("", b)
     if not symbol(a) or not symbol(b):
         return False
     # A ratio of two series contains each of their names but is neither.
@@ -192,6 +226,26 @@ def same_symbol(a: str, b: str) -> bool:
     if any(ratio):  # the order matters: A/B is not B/A
         return re.findall(r"[^\W_]+", a.lower()) == re.findall(r"[^\W_]+", b.lower())
     x, y = symbol(a), symbol(b)
+    if x == y:
+        return True
+    (names_a, places_a), (names_b, places_b) = _pieces(a), _pieces(b)
+    if places_a and places_b and not places_a & places_b:
+        return False
     # A whole title instead of a name: one may be cut short.
-    title = min(len(x), len(y)) >= 4 and (x <= y or y <= x)
-    return title or bool(_names(a) & _names(b))
+    if min(len(x), len(y)) >= 4 and (x <= y or y <= x):
+        return True
+    shared, only_a, only_b = names_a & names_b, names_a - names_b, names_b - names_a
+    if not shared:
+        return False
+    if (only_a or only_b) and all(isinstance(n, frozenset) and n <= _FAMILIES for n in shared):
+        return False  # "CPI, Shelter" is not "CPI"
+    # Something else is named in both: only the same thing in fewer words is no contradiction.
+    return (
+        not only_a
+        or not only_b
+        or any(
+            isinstance(p, frozenset) and isinstance(q, frozenset) and (p <= q or q <= p)
+            for p in only_a
+            for q in only_b
+        )
+    )

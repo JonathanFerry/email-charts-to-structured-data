@@ -64,4 +64,4 @@ python -m benchmark.run --split holdout --compare bdb8981    # this table
 
 ### Live readings: not run
 
-`python -m benchmark.run --split holdout --live` sends the drawn pictures through the real pipeline and grades them automatically. It needs `--yes-use-my-claude-account`, because it uses 560 to 1,120 requests. **It has not been run, so there are no live results for version 0.2.** When it is, drawn charts will still be cleaner than real ones: expect a better score than on real email.
+`python -m benchmark.run --split holdout --live` sends the drawn pictures through the real pipeline (sorting, two readings, second look) and grades them automatically. It needs `--yes-use-my-claude-account`, because it uses up to 1,120 requests, plus about 14 for sorting. Answers are saved as they come, so it can be stopped and continued, and it gives no score until every picture is done. **It has not been run, so there are no live results for version 0.2.** When it is, drawn charts will still be cleaner than real ones: expect a better score than on real email.

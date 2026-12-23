@@ -74,7 +74,11 @@ def _read_ok(r: Json) -> bool:
         and isinstance(r["second_look"], str)
     ):
         return False
-    for c in res["charts"]:
+    return _charts_ok(res["charts"], current)
+
+
+def _charts_ok(charts: list[Json], current: bool) -> bool:
+    for c in charts:
         if current and not all(isinstance(c[k], str) for k in schema.METADATA):
             return False
         for x in c["levels"] if current else c.get("levels", []):
@@ -85,13 +89,37 @@ def _read_ok(r: Json) -> bool:
     return True
 
 
+def _partial_ok(r: Json) -> bool:
+    got = r["reading"]
+    return (
+        _named(r)
+        and all(isinstance(r[k], str) for k in ("asked", "model", "prompt", "email"))
+        and isinstance(r["call"], dict)
+        and type(got["is_chart"]) is bool
+        and isinstance(got["sender_says"], str)
+        and all(isinstance(c[k], str) for c in got["charts"] for k in schema.METADATA)
+        and all(
+            isinstance(x["value"], str) and isinstance(x["what"], str)
+            for c in got["charts"]
+            for x in c["levels"]
+        )
+    )
+
+
+def _check_ok(r: Json) -> bool:
+    counts = (
+        ("same", "all", "confirmed_same", "confirmed_all") if r.get("schema") else ("same", "all")
+    )
+    return _named(r) and all(type(r[k]) is int for k in counts)
+
+
 CHECKS: dict[str, store.Check] = {
     "emails.jsonl": _email_ok,
     "sorted.jsonl": lambda r: _named(r) and r["label"] in _LABELS,
     "reads.jsonl": _read_ok,
-    "partial.jsonl": lambda r: _named(r) and isinstance(r["reading"]["charts"], list),
+    "partial.jsonl": _partial_ok,
     "problems.jsonl": lambda r: _named(r) and isinstance(r["stage"], str),
-    "checks.jsonl": lambda r: _named(r) and type(r["same"]) is int and type(r["all"]) is int,
+    "checks.jsonl": _check_ok,
     "runs.jsonl": lambda r: isinstance(r["command"], str),
 }
 

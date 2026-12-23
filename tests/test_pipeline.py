@@ -424,6 +424,14 @@ class OlderWorkspaces(Case):
         )
         self.assertEqual(self.text("reads.jsonl"), before)  # the file itself is untouched
 
+    def test_a_check_does_not_compare_what_the_old_rules_confirmed(self):
+        self.fetch(mails(1))
+        name = self.rows("emails.jsonl")[0]["images"][0]["file"]
+        store.append(self.cfg.path("reads.jsonl"), {**self.OLD, "file": name, "email": "1"})
+        r = pipeline.check(self.cfg, 1, Claude())
+        self.assertEqual((r.checked, r.old_readings, r.now.confirmed_all), (1, 1, 0))
+        self.assertIn("confirmed numbers that agree: none", str(r.now))
+
     def test_names_that_point_elsewhere_are_refused(self):
         self.fetch(mails(1))
         row = {

@@ -42,7 +42,7 @@ The demo runs the real pipeline on made-up emails, with scripted stand-ins for G
 ## What it does
 
 - **Reads only new things.** Emails, pictures and finished readings are saved as it goes. A picture sent twice is read once, and each email keeps its own entry.
-- **Says how sure it is.** Every number is `corroborated`, `second_look`, `inferred`, `disputed`, `unconfirmed` or `observed`. Only the first two count as confirmed. [What they mean](docs/output.md#how-sure-a-number-is)
+- **Says how sure it is.** A number is confirmed if both models agree on it (`corroborated`) or if both find it in a second look (`second_look`). Otherwise it is worked out by arithmetic (`inferred`), contradicted (`disputed`), seen once or hard to read (`unconfirmed`), or not compared (`observed`). [Details](docs/output.md#how-sure-a-number-is)
 - **Compares facts, not just digits.** The same number on another chart, or on another kind of label, doesn't count as agreement.
 - **Tests its own second look.** Both models must pick the real number out from copies with one digit changed.
 - **Can be traced.** Each number links to the email, the picture's checksum, both original readings, the exact models and the settings.

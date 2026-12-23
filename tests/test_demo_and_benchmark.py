@@ -15,6 +15,8 @@ from unittest import mock
 from PIL import Image
 
 from benchmark import charts, roles, run, score, simulate
+from email_charts.errors import ReaderError
+from tests.support import Claude
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -129,7 +131,7 @@ class Scoring(unittest.TestCase):
 class Benchmark(unittest.TestCase):
     def test_the_rules_keep_false_confirmations_down_without_giving_up(self):
         """A floor under both, so neither can be bought with the other."""
-        m = run.run("dev", run.simulated)["all"]
+        m = run.run("dev")["all"]
         self.assertGreaterEqual(m["confirmed numbers right"]["share"], 0.97)
         self.assertGreaterEqual(m["labels confirmed right"]["share"], 0.72)
 
@@ -152,6 +154,23 @@ class Benchmark(unittest.TestCase):
         ):
             self.assertEqual(run.main(), 2)
         self.assertIn("uses your Claude plan", out.getvalue())
+
+    def test_a_live_run_goes_through_the_real_pipeline_and_can_be_continued(self):
+        todo = run.chosen("dev", 1)
+        with tempfile.TemporaryDirectory() as d, redirect_stdout(io.StringIO()) as out:
+            broken = Claude(fail={("read", "sonnet"): ReaderError("x")})
+            self.assertIsNone(run.live(todo[:3], d, broken))
+            again = Claude()
+            results = run.live(todo[:3], d, again)
+        self.assertIn("not finished", out.getvalue())
+        self.assertEqual(
+            {m for k, m in again.calls if k == "read"}, {"sonnet"}
+        )  # not paid for twice
+        self.assertEqual(len(results), 3)
+        got = run.graded(todo[:3], results)["all"]
+        self.assertEqual(
+            got["labels confirmed right"]["good"], 0
+        )  # the stand-in doesn't know the answers
 
     def test_a_changed_holdout_set_is_refused(self):
         with (

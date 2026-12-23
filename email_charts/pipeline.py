@@ -235,15 +235,17 @@ def _read(
         if saved and (old := saved.get(_key(cfg, name, model, e["id"]))):
             return old
         got, facts = run.call(lambda: reader.read_chart(model, views, subject, text, ask))
-        return {"asked": model, "model": facts.get("model") or model, "reading": got, "call": facts}
+        part = {"asked": model, "model": facts.get("model") or model, "reading": got, "call": facts}
+        if saved is not None:  # on disk at once: whatever happens next, it is not paid for twice
+            key = _key(cfg, name, model, e["id"])
+            saved[key] = part
+            row = {"file": name, "prompt": key[2], "email": key[3], **part}
+            workspace.add(cfg, "partial.jsonl", row)
+        return part
 
     parts = [ask_one(cfg.read_model)]
     if cfg.second_model:
-        try:
-            parts.append(ask_one(cfg.second_model))  # never shown the first answer
-        except (ReaderError, StopRun):
-            _keep(cfg, name, e["id"], parts, saved)  # paid for: next time only the other is needed
-            raise
+        parts.append(ask_one(cfg.second_model))  # never shown the first answer
     # Two names can lead to the same model. Then the readings are not independent.
     models = [p["model"] for p in parts]
     independent = len(set(models)) > 1
@@ -264,7 +266,6 @@ def _read(
             second_look = "done" if more else second_look
         except (ReaderError, StopRun) as err:  # both readings count; only this step is repeated
             second_look, stop = f"failed: {err}", err
-            _keep(cfg, name, e["id"], parts, saved)
     row = {
         "file": name,
         "email": e["id"],
@@ -286,19 +287,6 @@ def _key(cfg: Config, name: str, model: str, email: str) -> tuple[str, str, str,
     return name, model, reader.PROMPT_ID, email if cfg.send_email_text else ""
 
 
-def _keep(
-    cfg: Config, name: str, email: str, parts: list[Json], saved: dict[Any, Json] | None
-) -> None:
-    if saved is None:  # a check has to read from scratch every time
-        return
-    for p in parts:
-        key = _key(cfg, name, p["asked"], email)
-        if key not in saved:
-            saved[key] = p
-            row = {"file": name, "prompt": key[2], "email": key[3], **p}
-            workspace.add(cfg, "partial.jsonl", row)
-
-
 def _saved_parts(cfg: Config) -> dict[Any, Json]:
     return {
         (r["file"], r["asked"], r["prompt"], r["email"]): r
@@ -310,7 +298,13 @@ def read(cfg: Config, limit: int | None = None, ask: Ask | None = None) -> tuple
     """Read waiting images, at most `limit`. Returns how many were read and how many failed."""
     ask = ask or reader.ask
     s = workspace.state(cfg)
-    todo = s.unread()[: cfg.max_reads if limit is None else limit]
+    waiting = s.unread()
+    if not cfg.second_model and any(f in s.reads for f in waiting):
+        print(
+            "  some charts still wait for a second look; that takes a second_model in config.toml"
+        )
+        waiting = [f for f in waiting if f not in s.reads]  # one reading must not replace two
+    todo = waiting[: cfg.max_reads if limit is None else limit]
     saved, run = _saved_parts(cfg), Runner(cfg.parallel)
 
     def one(name: str) -> None:
@@ -348,11 +342,11 @@ class Agreement:
 
     def __str__(self) -> str:
         def share(a: int, b: int) -> str:
-            return f"{a} of {b}" + (f" ({100 * a / b:.1f}%)" if b else "")
+            return f"{a} of {b} ({100 * a / b:.1f}%)" if b else "none"
 
         return (
-            f"{share(self.same, self.all)} facts agree; "
-            f"{share(self.confirmed_same, self.confirmed_all)} confirmed numbers agree"
+            f"facts that agree: {share(self.same, self.all)}; "
+            f"confirmed numbers that agree: {share(self.confirmed_same, self.confirmed_all)}"
         )
 
 
@@ -430,6 +424,9 @@ class CheckResult:
     now: Agreement
     ever: Agreement
     ever_checked: int
+    old_readings: (
+        int  # in this sample, from before 0.2: "confirmed" meant less then, so not compared
+    )
     older: int  # rows from before 0.2, measured in a way that could not tell charts apart
 
 
@@ -451,7 +448,10 @@ def check(
         got = _read(cfg, run, name, s.first[name], ask, None)
         if got.stop:  # not comparable with a complete reading
             raise got.stop
-        results[name] = r = agreement(s.reads[name]["result"], got.row["result"])
+        r = agreement(s.reads[name]["result"], got.row["result"])
+        if s.reads[name]["second_look"] == "legacy":
+            r.confirmed_same = r.confirmed_all = 0
+        results[name] = r
         row = {"file": name, "seed": seed, "at": _now(), "config": cfg.identity, **vars(r)}
         workspace.add(cfg, "checks.jsonl", row)
 
@@ -467,5 +467,13 @@ def check(
     for x in current:
         ever.add(Agreement(x["same"], x["all"], x["confirmed_same"], x["confirmed_all"]))
     return CheckResult(
-        seed, todo, len(results), failed, now, ever, len(current), len(rows) - len(current)
+        seed,
+        todo,
+        len(results),
+        failed,
+        now,
+        ever,
+        len(current),
+        sum(s.reads[f]["second_look"] == "legacy" for f in results),
+        len(rows) - len(current),
     )

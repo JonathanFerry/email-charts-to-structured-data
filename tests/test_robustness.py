@@ -196,7 +196,7 @@ class HostileEmails(Case):
         for bad in (
             "example.com/u?id=SECRET", "me&#64;example.com", "me&amp;#64;example.com", "https&#58;//x.example/S",
             "https&amp;#58;//x.example/S", "//x.example/SECRET", "me\uff20example.com", "HTTPS://X.EXAMPLE/S",
-            "(www.x.example/S)", "x.Example/S", "\u043f\u0440\u0438\u043c\u0435\u0440.\u0440\u0444",
+            "(www.x.example/S)", "x.Example/S", "1.2.3.4/u?id=S", "Site.Com:80/S", "example\u3002com/S", "Site.COM", "\u043f\u0440\u0438\u043c\u0435\u0440.\u0440\u0444",
         ):  # fmt: skip
             self.assertIn(mailtext.slim(bad, 99), ("[link]", "[address]"), bad)
         text = "Up 3.5% to 1,234.50, e.g. in the U.S. market.Then down @ 12 & flat"
@@ -307,7 +307,35 @@ class SecondLookAgain(Case):
                 pipeline.check(self.cfg, 1, ask=Claude(ONE_SIDED, fail={"look": error}))
             except LimitError:
                 pass
-        self.assertEqual((self.rows("checks.jsonl"), self.rows("partial.jsonl")), ([], []))
+        self.assertEqual((self.rows("checks.jsonl"), len(self.rows("partial.jsonl"))), ([], 2))
+
+
+class Killed(BaseException):
+    """Stands for the process ending at once: nothing in the program handles it."""
+
+
+class FinishedReadingsAreSafe(Case):
+    def test_readings_survive_a_kill_at_any_point(self):
+        self.fetch({"1": mail("a", png(picture(1)))})
+        self.cfg.parallel = 1
+        pipeline.sort(self.cfg, Claude())
+        for stage, saved in ((("read", "sonnet"), 1), ("look", 2)):
+            with self.assertRaises(Killed):
+                pipeline.read(self.cfg, ask=Claude(ONE_SIDED, fail={stage: Killed()}))
+            self.assertEqual(len(self.rows("partial.jsonl")), saved)
+        ai = Claude(ONE_SIDED)
+        self.assertEqual(pipeline.read(self.cfg, ask=ai), (1, 0))
+        self.assertEqual(ai.count("read"), 0)
+
+    def test_one_reading_never_replaces_two(self):
+        self.process(
+            {"1": mail("a", png(picture(1)))}, Claude(ONE_SIDED, fail={"look": ReaderError("x")})
+        )
+        before = self.text("reads.jsonl")
+        self.cfg.second_model = ""
+        self.assertEqual(pipeline.read(self.cfg, ask=Claude()), (0, 0))
+        self.assertEqual(self.text("reads.jsonl"), before)
+        self.assertIn("second_model", self.out.getvalue())
 
 
 class Disk(Case):
@@ -370,6 +398,19 @@ class Damage(Case):
             self.write("reads.jsonl", json.dumps(row) + "\n")
             with self.assertRaisesRegex(WorkspaceError, "line 1", msg=path):
                 workspace.state(self.cfg)
+        part = self.rows("partial.jsonl")[0]
+        for key in ("asked", "model", "prompt", "email", "call", "reading"):
+            self.write(
+                "partial.jsonl", json.dumps({k: v for k, v in part.items() if k != key}) + "\n"
+            )
+            with self.assertRaisesRegex(WorkspaceError, "line 1", msg=key):
+                workspace.rows(self.cfg, "partial.jsonl")
+        self.write(
+            "checks.jsonl",
+            json.dumps({"schema": 2, "file": good["file"], "same": 1, "all": 1}) + "\n",
+        )
+        with self.assertRaisesRegex(WorkspaceError, "line 1"):
+            workspace.rows(self.cfg, "checks.jsonl")
         for name in ("reads.jsonl", "sorted.jsonl"):
             row = {**good, "file": "../../x", "label": "chart"}
             self.write(name, json.dumps(row) + "\n")
