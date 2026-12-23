@@ -18,6 +18,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+from dataclasses import asdict
 from typing import Any
 
 from . import charts, score, simulate
@@ -61,10 +62,21 @@ def live(todo: list[charts.Item], folder: str, ask: Any = None) -> list[dict[str
     from email_charts import config, pipeline, store, workspace
 
     cfg = config.Config(
-        [], "", folder, read_model=MODELS[0], second_model=MODELS[1], send_to_claude=True
+        [],
+        "",
+        folder,
+        read_model=MODELS[0],
+        second_model=MODELS[1],
+        parallel=6,
+        send_to_claude=True,
     )
     workspace.prepare(cfg)
-    made = {"pictures": [i.id for i in todo], "models": MODELS, "code": _code()}
+    truth = json.dumps([asdict(i) for i in todo], sort_keys=True)
+    made = {
+        "pictures": hashlib.sha256(truth.encode()).hexdigest(),
+        "models": MODELS,
+        "code": _code(),
+    }
     note = cfg.path("benchmark.json")
     if os.path.exists(note):
         with open(note, encoding="utf-8") as fh:

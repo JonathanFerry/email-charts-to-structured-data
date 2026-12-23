@@ -121,6 +121,26 @@ class Scoring(unittest.TestCase):
         self.assertEqual(score.grade(nothing, {"charts": []}, roles.role)["no chart"], 1)
         self.assertEqual(score.grade(self.it, {"charts": []}, roles.role)["chart missed"], 1)
 
+    def test_the_printed_words_belong_to_the_number(self):
+        last, cursor = (
+            charts.Label("882.56", "last price", 0.1),
+            charts.Label("1,052.29", "cursor", 0.2),
+        )
+        for label, value, right in (
+            (last, "Last 882.56", True), (last, "882.56", True), (last, "Last 882.58", False),
+            (last, "Cursor: 882.56", False), (cursor, "Cursor: 1,052.29", True), (cursor, "1052.29", True),
+        ):  # fmt: skip
+            self.assertEqual(score.matches(label, value), right, value)
+
+    def test_every_drawn_label_can_be_read(self):
+        """No two on top of each other, so each has a right answer."""
+        for it in charts.items("dev") + [charts.item("spare", "two ladders", n) for n in range(40)]:
+            for p in it.panels:
+                ys = sorted(x.y for x in p.labels)
+                self.assertGreaterEqual(
+                    min(b - a for a, b in zip(ys, ys[1:], strict=False)), 0.0279, it.id
+                )
+
     def test_intervals(self):
         low, high = score.wilson(196, 197)
         self.assertAlmostEqual(low, 0.972, 3)

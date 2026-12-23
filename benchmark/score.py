@@ -7,7 +7,7 @@ import re
 from collections import Counter, defaultdict
 from typing import Any
 
-from .charts import Item, Label
+from .charts import PREFIX, Item, Label
 
 # A reader may call a line's number a tag. It may not call a cursor readout anything else.
 ROLES = {
@@ -21,6 +21,12 @@ ROLES = {
 def plain(value: str) -> str:
     """Commas go only where they separate thousands. Written apart from the code being scored."""
     return re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", value).replace("$", "").replace(" ", "")
+
+
+def matches(label: Label, value: str) -> bool:
+    """The number, with or without the word printed in front of it: "Last 882.56" is what the picture says."""
+    want = {plain(label.value), plain(PREFIX.get(label.role, "") + label.value).lower()}
+    return plain(value).lower() in want
 
 
 def wilson(good: int, n: int) -> tuple[float, float]:
@@ -58,7 +64,7 @@ def grade(it: Item, result: dict[str, Any], role_of: Any) -> Counter[str]:
     def fits(symbol: str, x: dict[str, Any], t: tuple[str, Label]) -> bool:
         return (
             t[0] == symbol
-            and plain(t[1].value) == plain(x["value"])
+            and matches(t[1], x["value"])
             and role_of(x["what"], x["value"]) in ROLES[t[1].role]
         )
 
@@ -69,7 +75,7 @@ def grade(it: Item, result: dict[str, Any], role_of: Any) -> Counter[str]:
             left.remove(hit)
             verdict = "right"
         else:
-            known = any(plain(t.value) == plain(x["value"]) for p in it.panels for t in p.labels)
+            known = any(matches(t, x["value"]) for p in it.panels for t in p.labels)
             verdict = "misplaced" if known else "wrong"
         c[f"{kind} {verdict}"] += 1
     c["true facts"] = 6 * len(it.panels)

@@ -108,11 +108,10 @@ def item(split: str, category: str, n: int) -> Item:
         elif category == "two ladders":
             _ladder(p, lo, hi, 0.03, 0.95)
             first = [x.y for x in p.labels]
-            bottom = top = 0.0
-            while (
-                not first or _gap(first, bottom, top) < 0.028
-            ):  # overprinted labels have no right answer
+            while True:  # overprinted labels have no right answer
                 bottom, top = rng.uniform(0, 0.3), rng.uniform(0.6, 1)
+                if _gap(first, bottom, top) >= 0.028:
+                    break
             _ladder(p, lo, hi, bottom, top)
         else:
             _lines(rng, p, lo, hi, 5 if category == "signs" else rng.randint(3, 5))
@@ -144,6 +143,9 @@ def locked() -> str:
         return str(json.load(fh)["truth_sha256"])
 
 
+PREFIX = {"last price": "Last ", "cursor": "Cursor: "}  # printed in front of the number
+
+
 # --- Drawing ----------------------------------------------------------------------------------------
 def _draw_panel(
     d: ImageDraw.ImageDraw, p: Panel, box: tuple[int, int, int, int], font: int
@@ -169,7 +171,7 @@ def _draw_panel(
         y = at(x.y)
         colour = {"last price": "red", "cursor": "black", "ladder": "purple"}.get(x.role, "green")
         d.line([(x0 + 8, y), (x0 + 8 + width, y)], fill=colour, width=1)
-        prefix = {"last price": "Last ", "cursor": "Cursor: "}.get(x.role, "")
+        prefix = PREFIX.get(x.role, "")
         left = x0 + 14 + width + (0 if x.role != "cursor" else font)
         d.text((left, y - font / 2), prefix + x.value, fill=colour, font_size=font)
         if x.covered:
