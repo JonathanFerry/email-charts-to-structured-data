@@ -72,30 +72,31 @@ def same_value(a: str, b: str) -> bool:
     return x == y or (not (x and y) and set((x or y).split()) <= _HARMLESS)
 
 
-# Printed on the picture, but not a mark on the chart: the scale, or a line of quotes.
+# Printed on the picture, but not a mark on the chart: a line of quotes, the grid, or the ticks of the scale.
+_NEVER = re.compile(
+    r"\bticks?\b|\bgrid\w*|\bquotes?\b|\bohlc\b|\bbid\b|\bask\b|"
+    r"\b(status|header|legend|data) (line|bar|row|box|window|value|header)|"
+    r"^\W*(open|opening|volume)( price| value| number)?\W*$",
+    re.I,
+)
+# The scale itself, unless something on it is marked: a tag on the price axis counts.
 _SCALE = re.compile(
-    r"\bticks?\b|\bgrid\w*|\b(quote|quotes|ohlc|status|header|legend|data) (line|bar|row|box|window|value|header)|\bohlc\b|"
-    r"\bplain\b|\b(axis|scale) (number|value|label|figure|mark|text)s?\b|\b(number|value|figure)s? (on|of|from|along) "
-    r"(the |an? )?(\w+[- ])?(axis|scale)\b|^\W*(the |[xy][- ]?|price |right |left )*(axis|scale)\W*$",
+    r"\bplain\b|\b(axis|scale) (number|value|label|figure|mark|text|price|level|reading)s?\b|"
+    r"\b(number|value|figure|price|level|reading)s? (on|of|from|along|at) (the |an? )?([\w-]+ ){0,2}([xy]-)?(axis|scale)\b|"
+    r"^\W*((the|[xy]|price|right|left|percent|percentage)[ -])*(axis|scale)\W*$",
     re.I,
 )
 _MARKED = re.compile(
-    r"\b(tag|box|flag|highlight\w*|marker|arrow|last|current|cursor|colou?red)\b", re.I
+    r"\b(tag|box|flag|highlight\w*|marker|arrow|last|current|latest|cursor|colou?red|lines?)\b",
+    re.I,
 )
-
-
-def is_printed(value: str, what: str) -> bool:
-    """Is this a number that a label could show, whether or not all of it was read?"""
-    return bool(re.search(r"[0-9]", value)) and not _ESTIMATE.search(value + " | " + what)
 
 
 def why_not_a_number(value: str, what: str = "") -> str:
     """Why this can never be confirmed as a printed number, or "" if it can."""
     if _ESTIMATE.search(value) or _ESTIMATE.search(what):
         return "an estimate, not a printed number"
-    if _SCALE.search(what) and (
-        not _MARKED.search(what) or re.search(r"\bquotes?\b|\bohlc\b", what, re.I)
-    ):
+    if _NEVER.search(what) or (_SCALE.search(what) and not _MARKED.search(what)):
         return "part of the scale or a quote line, not a mark on the chart"
     if role(what) == MIXED:
         return "described as two kinds of label at once"
@@ -120,15 +121,21 @@ _SPECIFIC = (
 
 
 MIXED = "mixed"
-# An arrow can point at a high, and a ladder can start at one. A cursor readout is never also something else.
-_TOGETHER = {"arrow", "point", "last price", "ladder", "fan"}
+# An arrow can point at a high, a ladder can start at one, and the last price is the last point. But a cursor
+# readout is never also something else, and the last price is not a step of a ladder.
+_TOGETHER = ({"arrow", "point", "last price"}, {"arrow", "point", "ladder", "fan"})
+
+
+def is_printed(value: str, what: str) -> bool:
+    """Is this a number that a label could show, whether or not all of it was read?"""
+    return not why_not_a_number(value.replace("?", "5"), what)
 
 
 def role(what: str, value: str = "") -> str:
     """Which kind of label this is, or "" when the reader's words don't say, or say two things."""
     found = [name for name, words in _SPECIFIC if re.search(words, what, re.I)]
     if len(found) > 1:
-        return "" if set(found) <= _TOGETHER else MIXED
+        return "" if any(set(found) <= kinds for kinds in _TOGETHER) else MIXED
     # "61.80% (138.20)" says itself that it belongs to a ladder or fan, whatever the words.
     if not found and SHARE.match(plain(value)):
         return "ladder"
@@ -150,6 +157,9 @@ def same_role(a: str, b: str) -> bool:
 def timeframe(text: str) -> str:
     """Daily, 1 day and D are one bar size; so are 60 min and 1 hour. A capital M means months."""
     text = re.sub(r"\(.*?\)", "", text).strip() or text
+    text = re.sub(r"(?i)(?<=\w)[ -]+(chart|bars?|candles?|candlesticks?)$", "", text)
+    if m := re.fullmatch(r"([MHDW])([0-9]+)|(MN)1?", text):  # as trading programs write it: H4, D1
+        text = "1 month" if m[3] else m[2] + {"M": " min", "H": "h", "D": "d", "W": "w"}[m[1]]
     if m := re.fullmatch(r"([0-9]*) ?M", text):
         return f"{int(m[1] or 1)}mo"
     t = re.sub(r"[^\w.]|_", "", text.lower()).strip(".")
@@ -183,7 +193,10 @@ _ALIASES = (
 )
 
 _CURRENCIES = "usd|eur|gbp|jpy|cny|chf|cad|aud"
-_PAIRED = _CURRENCIES + "|nzd|sek|nok|dkk|pln|mxn|brl|zar|inr|krw|hkd|sgd|cnh|xau|xag|btc|eth"
+_PAIRED = (
+    _CURRENCIES
+    + "|nzd|sek|nok|dkk|pln|mxn|brl|zar|inr|krw|hkd|sgd|cnh|xau|xag|btc|eth|try|usdt|thb|idr|php|czk|huf|ils"
+)
 # Beside a name, these say where. If two names give different ones, they are different series.
 _PLACES = frozenset(
     "us usa uk eu euro eurozone europe japan china germany france canada australia india brazil global "
@@ -215,6 +228,8 @@ _MEASURES = frozenset(
 _CHANGES = frozenset("yoy mom qoq sa nsa".split())
 _TERM = re.compile(r"\b([0-9]+)\s*-?\s*(?:y|yrs?|years?)\b", re.I)
 # Names of whole families of series: what follows them decides which one it is.
+_BARS = r"\b(intraday|hourly|daily|weekly|monthly|quarterly)\b"
+_MONEY = frozenset("dollar yen euro pound sterling franc yuan peso lira rupee".split())  # in words
 _FAMILIES = frozenset("cpi ppi pce gdp pmi ism nfp hpi".split())
 
 
@@ -262,7 +277,9 @@ def _pieces(text: str) -> tuple[set[frozenset[str] | str], set[str]]:
     """
     parts = re.split(r"[()\[\]{}|,;]|\s[-\u2013\u2014]\s", text)
     first = parts[0]
-    if (m := re.match(r"\s*[$@^/]*([A-Z]{2,5})\s+(?=\S)", first)) and re.search(r"[a-z]", first):
+    if (
+        m := re.match(rf"\s*[$@^/]*([A-Z]{{2,5}}|(?i:(?:{_PAIRED}){{2}}))\s+(?=\S)", first)
+    ) and re.search(r"[a-z]", first):
         if m[1].lower() not in _CONTEXT | _FAMILIES:
             parts[:1] = [m[1], first[m.end() :]]
     names: set[frozenset[str] | str] = set()
@@ -286,6 +303,7 @@ def _same_order(a: str, b: str) -> bool:
             w.lower()
             for w in found
             if pair.fullmatch(w)
+            or w.lower() in _MONEY
             or (re.fullmatch(r"[A-Z]{2,5}", w) and w.lower() not in _CONTEXT | _FAMILIES | _FILLER)
         ]
 
@@ -296,7 +314,7 @@ def _described(a: str, b: str) -> bool:
     """Is one a bare ticker, and the other that ticker with its full name? "SI" and "SI Silver Futures" are;
     "VIX" and "VIX Futures" are not: there the word is all that is added."""
     short, long = sorted((a.strip(" $@^/"), b.strip(" $@^/")), key=len)
-    if not re.fullmatch(r"[A-Z]{1,5}", short) or not re.match(rf"{short}\b", long):
+    if not re.fullmatch(r"[A-Z]{1,5}", short) or not re.search(rf"^{short}\b|\({short}\)$", long):
         return False
     rest = symbol(long) - _KINDS - _CONTEXT - {short.lower()}
     return not _ticker(frozenset({short.lower()})) and any(w.isalpha() for w in rest)
@@ -323,6 +341,10 @@ def same_symbol(a: str, b: str) -> bool:
     Word rules can't know every name. In doubt the answer is no: then nothing is confirmed.
     """
     a, b = _tidy(a), _tidy(b)
+    bars = [set(re.findall(_BARS, s.lower())) for s in (a, b)]
+    if all(bars) and bars[0] != bars[1]:
+        return False
+    a, b = (re.sub(rf"(?i){_BARS}", " ", s) for s in (a, b))
     if not symbol(a) or not symbol(b):
         return False
     # A ratio of two series contains each of their names but is neither.
@@ -359,23 +381,33 @@ def same_symbol(a: str, b: str) -> bool:
 
 
 # What a description says is plotted. Two descriptions that name different ones are two charts.
-_MEASURES_SHOWN = (
-    ("price", r"\b(clos(e|ing)|price|prices|candles?|candlesticks?|ohlc)\b"),
-    ("volume", r"\b(volumes?|turnover)\b"),
-    ("yield", r"\b(yields?|interest rates?|policy rates?)\b"),
-    (
-        "change",
-        r"\b(returns?|percent(age)? changes?|year[- ]over[- ]year|yoy|growth|performance)\b",
-    ),
-    ("breadth", r"\b(breadth|advance\w*|percent(age)? of (stocks|members)|new highs)\b"),
-    ("earnings", r"\b(earnings|revenues?|eps|sales|profits?|margins?|dividends?)\b"),
+_PLOTTED = (
     ("valuation", r"\b(valuations?|p/?e|cape|price[- ]to[- ]\w+)\b"),
-    ("volatility", r"\b(volatility|vix)\b"),
+    ("volume", r"\b(volumes?|turnover)\b"),
+    ("breadth", r"\b(breadth|advance[- /]decline|percent(age)? of (stocks|members)|new highs)\b"),
+    (
+        "earnings",
+        r"\b(earnings|revenues?|eps|sales|(net|gross|operating) (profits?|margins?)|dividends?)\b",
+    ),
+    ("oscillator", r"\b(rsi|macd|stochastics?|oscillator|relative strength index)\b"),
+    ("size", r"\b(market cap\w*|shares outstanding)\b"),
+    ("positions", r"\b(open interest|short interest|positioning|inflows?|outflows?|fund flows?)\b"),
+    ("sentiment", r"\b(sentiment|survey)\b"),
     ("drawdown", r"\bdrawdowns?\b"),
-    ("flows", r"\b(flows?|inflows?|outflows?|positioning|open interest)\b"),
-    ("sentiment", r"\b(sentiment|survey|bullish|bearish)\b"),
+    # Last and loosest: people also call the line of a yield, an index or a return its price.
+    (
+        "price",
+        r"\b(clos(e|ing)|prices?|candles?|candlesticks?|ohlc|yields?|index|levels?|returns?|performance|volatility)\b",
+    ),
 )
 
 
 def measured(text: str) -> frozenset[str]:
-    return frozenset(name for name, words in _MEASURES_SHOWN if re.search(words, text, re.I))
+    out = set()
+    for name, words in _PLOTTED:
+        if re.search(words, text, re.I):
+            out.add(name)
+            text = re.sub(
+                words, " ", text, flags=re.I
+            )  # "price-to-sales" is neither price nor sales
+    return frozenset(out)

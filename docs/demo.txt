@@ -24,12 +24,12 @@ exit code 0 (done), 2 requests
 311.75            second_look   both models picked it out from altered copies
 
 --- 4. The evidence behind one second look: altered copies that had to be rejected
-mock-opus-1 371.75  altered  no
-mock-opus-1 311.76  altered  no
-mock-opus-1 311.75  real     yes
-mock-sonnet-1 311.75  real     yes
-mock-sonnet-1 311.76  altered  no
-mock-sonnet-1 371.75  altered  no
+opus    371.75  altered  no
+opus    311.76  altered  no
+opus    311.75  real     yes
+sonnet  311.75  real     yes
+sonnet  311.76  altered  no
+sonnet  371.75  altered  no
 
 --- 5. The same chart in a later email keeps that email's own words
 Reminder: Same chart as before. I now think it breaks out instead.

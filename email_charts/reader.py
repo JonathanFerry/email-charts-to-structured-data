@@ -181,14 +181,17 @@ def preflight(model: str) -> str:
 
 
 def model_id(name: Any) -> str:
-    """One form for one model: without the date, platform prefix or context size around it. "" for anything that
-    does not name a version: an alias such as "opus" says what was asked for, not what answered."""
+    """One form for one model: "opus-5" for claude-opus-5, its dated versions and its names on other platforms.
+    "" for anything of another shape. An alias such as "opus" says what was asked for, not what answered."""
     if not isinstance(name, str):
         return ""
-    t = re.sub(r"^.*(?=claude-)", "", name.strip().lower())
-    t = re.sub(r"\[.*\]$|[-@][0-9]{8}(-v[0-9:]+)?$|-v[0-9]+:[0-9]+$", "", t)
-    t = re.sub(r"[-@][0-9]{8}$", "", t)
-    return t if re.search(r"[0-9]", t) else ""
+    t = re.sub(r"^.*claude-", "", name.strip().lower()).replace(".", "-")
+    ending = r"(-latest|[-@][0-9]{8}|-v[0-9]+(:[0-9]+)?|@default|\[[^\]]*\])$"
+    while t != (shorter := re.sub(ending, "", t)):
+        t = shorter
+    t = re.sub(r"(-[0-9]{1,2})-0$", r"\1", t)  # 4.0 is 4
+    known = r"[a-z]+(-[a-z]+)*-[0-9]{1,2}(-[0-9]{1,2})?|[0-9](-[0-9])?-[a-z]+"
+    return t if re.fullmatch(known, t) else ""
 
 
 def different(names: list[Any]) -> bool:
@@ -200,12 +203,11 @@ def different(names: list[Any]) -> bool:
 def _answered(events: list[Json]) -> str:
     """The model named on the answer itself; "" if none is, or more than one."""
     said = {
-        m
+        str(e["message"].get("model") or "")
         for e in events
         if e.get("type") == "assistant" and isinstance(e.get("message"), dict)
-        if (m := e["message"].get("model")) and m != "<synthetic>"
-    }
-    return str(said.pop()) if len({model_id(m) for m in said}) == 1 else ""
+    } - {"<synthetic>"}  # written by Claude Code itself
+    return min(said) if len({model_id(m) for m in said}) == 1 else ""
 
 
 def ask(

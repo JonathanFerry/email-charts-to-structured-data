@@ -278,7 +278,8 @@ class Unclear(unittest.TestCase):
         for clash, sure, unclear in ((3, 6, True), (3, 7, False), (2, 1, False), (0, 5, False)):
             step = {"about": "digits", "readings": [level("15"), level("17")]}
             levels = [{"value": "1?", "status": "disputed", "evidence": [step]}] * clash
-            levels += [{"value": "15", "status": CORROBORATED, "evidence": [{}]}] * sure
+            same = {"readings": [level("15"), level("15")]}
+            levels += [{"value": "15", "status": CORROBORATED, "evidence": [same]}] * sure
             self.assertEqual(pipeline.too_blurry({"charts": [{"levels": levels}]}), unclear)
 
     def test_a_digit_both_find_covered_is_no_clash(self):

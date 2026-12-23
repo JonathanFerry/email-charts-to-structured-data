@@ -198,37 +198,41 @@ def sort(cfg: Config, ask: Ask | None = None) -> int:
 def too_blurry(result: Json) -> bool:
     """Do the readings clash on a third or more of a picture's numbers, and on at least three?
 
-    Then the ones they agree on are often wrong too. Judged before any arithmetic, which could hide a
-    clash by filling in the digits. The share is of clashes plus confirmed numbers.
+    Then the ones they agree on are often wrong too. The share is of the numbers both readings give, equal or
+    not. It is judged before any arithmetic, which could hide a clash by filling in the digits.
     """
-    clash = sum(map(_clashes, result["charts"]))
-    sure = sum(is_confirmed(x) for c in result["charts"] for x in c["levels"])
-    return clash >= 3 and 3 * clash >= clash + sure
+    counts = [_compared(c) for c in result["charts"]]
+    clash, equal = sum(c for c, _ in counts), sum(e for _, e in counts)
+    return clash >= 3 and 3 * clash >= clash + equal
 
 
-def _clashes(chart: Json) -> int:
-    """Labels of one chart for which the readings give different numbers.
+def _compared(chart: Json) -> tuple[int, int]:
+    """On how many labels of one chart do the readings clash, and on how many are they equal?
 
-    That is where some digits differ, and where each reading has a readable number that the other one
-    lacks, at the same place between the numbers both have: two of those are one clash, not two.
+    They clash where both show a digit and it differs, and where each has a number that the other one
+    lacks, at the same place between the numbers both have: two of those are one clash, not two. A number
+    only one reading lists is an omission, and a digit one of them could not read is no clash.
     """
-    digits = 0
+    clash = equal = 0
     lone: tuple[list[float], list[float]] = ([], [])
     both: list[float] = []
     for x in chart["levels"]:
         said = x["evidence"][0].get("readings") or []
-        if x["evidence"][0].get("about") == "digits":
-            digits += 1
-        given = next((r for r in said if r), None)
-        size = _size(given["value"]) if given else None
-        if given is None or size is None or not numbers.is_printed(given["value"], given["what"]):
+        given = [r for r in said if r and numbers.is_printed(r["value"], r["what"])]
+        sizes = [s for r in given if (s := _size(r["value"])) is not None]
+        if len(said) != 2 or not sizes:
             continue
-        if len(said) == 2 and None in said:
-            lone[int(said[0] is None)].append(size)
+        if None in said:
+            lone[int(said[0] is None)].append(sizes[0])
+            continue
+        both.append(sizes[0])
+        if x["evidence"][0].get("about") == "digits":
+            a, b = (numbers.plain(r["value"]) for r in said)
+            clash += any(p != q and "?" not in (p, q) for p, q in zip(a, b, strict=False))
         else:
-            both.append(size)
+            equal += 1
     place = [Counter(sum(b < v for b in both) for v in side) for side in lone]
-    return digits + (place[0] & place[1]).total()
+    return clash + (place[0] & place[1]).total(), equal
 
 
 def _size(value: str) -> float | None:
@@ -433,6 +437,11 @@ def _facts(c: Json) -> tuple[Counter[Any], Counter[Any]]:
     return fields + Counter(number(x) for x in c["levels"]), sure
 
 
+def _in_doubt(c: Json) -> bool:
+    """Did the two readings behind this chart disagree on which chart it is?"""
+    return bool(c.get("match", {}).get("status") == schema.DISPUTED)
+
+
 def agreement(a: Json, b: Json) -> Agreement:
     """Compare two results of one picture chart by chart. A number counts only on the chart and kind of
     label it was given for, and as often as it was given. Charts that contradict each other, that could be
@@ -445,14 +454,17 @@ def agreement(a: Json, b: Json) -> Agreement:
     left_a, left_b = dict(enumerate(a["charts"])), dict(enumerate(b["charts"]))
     matched = []
     for i, x in list(left_a.items()):  # identical entries first, however little is in them
-        if not merge.identified(x, x):
+        if not merge.identified(x, x) or _in_doubt(x):
             continue
-        if (j := next((j for j, y in left_b.items() if _facts(x) == _facts(y)), None)) is not None:
+        same = (j for j, y in left_b.items() if _facts(x) == _facts(y) and not _in_doubt(y))
+        if (j := next(same, None)) is not None:
             matched.append((left_a.pop(i), left_b.pop(j)))
     rest_a, rest_b = list(left_a), list(left_b)
     for p in merge.pairs(list(left_a.values()), list(left_b.values())):
         if p.conflict or not p.certain or not p.known:
             continue  # not known to be the same chart, so nothing on them can agree
+        if _in_doubt(a["charts"][rest_a[p.first]]) or _in_doubt(b["charts"][rest_b[p.second]]):
+            continue
         matched.append((left_a.pop(rest_a[p.first]), left_b.pop(rest_b[p.second])))
     empty: Json = {**dict.fromkeys(_FIELDS, ""), "levels": []}
     both = [

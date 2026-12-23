@@ -1,6 +1,7 @@
 """One test for each defect the second independent audit reported or that turned up while fixing them."""
 
 import copy
+import dataclasses
 import json
 import os
 import random
@@ -103,11 +104,22 @@ class ModelIdentity(Case):
 
     def test_names_of_one_model(self):
         same = ("claude-opus-5", "claude-opus-5-20260101", "us.anthropic.claude-opus-5-v1:0",
-                "claude-opus-5@20260101", "claude-opus-5[1m]", "Claude-Opus-5")  # fmt: skip
-        self.assertEqual({reader.model_id(n) for n in same}, {"claude-opus-5"})
+                "claude-opus-5@20260101", "claude-opus-5[1m]", "Claude-Opus-5", "opus-5", "claude-opus-5-0",
+                "claude-opus-5-latest", "claude-opus-5-v1", "claude-opus-5-20260101-v1:0[1m]", "claude-opus-5@default")  # fmt: skip
+        self.assertEqual({reader.model_id(n) for n in same}, {"opus-5"})
+        self.assertEqual(
+            reader.model_id("anthropic/claude-opus-5.6"), reader.model_id("claude-opus-5-6")
+        )
         self.assertFalse(reader.different(list(same[:2])))
         self.assertTrue(reader.different(["claude-opus-5", "claude-opus-5-1"]))
-        for unknown in ("opus", "", None, 5):
+        for unknown in (
+            "opus",
+            "",
+            None,
+            5,
+            "arn:aws:bedrock:us:1:inference-profile/abc",
+            "sonnet-5:x",
+        ):
             self.assertFalse(reader.different(["claude-opus-5", unknown]), unknown)
 
     def test_the_name_comes_from_the_answer_not_from_the_start_report(self):
@@ -117,6 +129,21 @@ class ModelIdentity(Case):
         self.assertEqual(reader._answered([start, said, said]), "claude-sonnet-5")
         self.assertEqual(reader._answered([start]), "")
         self.assertEqual(reader._answered([start, said, other]), "")
+        unnamed = {"type": "assistant", "message": {}}
+        self.assertEqual(reader._answered([start, said, unnamed]), "")
+
+    def test_a_full_name_in_the_settings_does_not_stand_in_for_a_missing_one(self):
+        """Then the name that was asked for looks just like one that answered."""
+        self.cfg = dataclasses.replace(self.cfg, read_model="opus-1", second_model="sonnet-1")
+        two = {"opus-1": TWO["opus"], "sonnet-1": TWO["sonnet"]}
+        for silent in ("read", "look"):
+            for f in ("reads.jsonl", "partial.jsonl"):
+                if os.path.exists(self.cfg.path(f)):
+                    os.unlink(self.cfg.path(f))
+            ai = Answering(lambda kind, m, s=silent: "" if kind == s else m, two, real=["57.25"])
+            self.process({"1": mail("a", png(picture(1)))}, ai)
+            found = statuses(self.rows("reads.jsonl")[-1]["result"])
+            self.assertNotIn(CORROBORATED if silent == "read" else SECOND_LOOK, found)
 
 
 # --- 2. Repeatability -----------------------------------------------------------------------------
@@ -142,6 +169,13 @@ class Repeatability(unittest.TestCase):
         a = [chart("AAA", "1.5", "2.5"), chart("AAA", "3.5", "4.5")]
         b = [chart("AAA", "9.5"), chart("AAA", "8.5")]
         self.assertEqual(self.score(a, b).confirmed_same, 0)
+        a = [chart("AAA", "1.5", "2.5"), chart("AAA", "3.5", "4.5")]
+        b = [chart("AAA", "1.5", "3.5"), chart("AAA", "2.5", "4.5")]
+        self.assertEqual((self.score(a, b).same, self.score(a, b).confirmed_same), (0, 0))
+
+    def test_a_chart_its_own_readings_disagree_about_shares_nothing(self):
+        r = combine([chart("AAA", "5")], [chart("BBB", "5")])
+        self.assertEqual(pipeline.agreement(r, copy.deepcopy(r)).same, 0)
 
     def test_the_order_of_panels_does_not_matter(self):
         a = [chart("AAA", "123", "5.5"), chart("BBB", "123", "7.5")]
@@ -268,21 +302,28 @@ class Matching(unittest.TestCase):
             ("EUR USD", "EUR/USD", True), ("EUR USD", "EURUSD", True), ("EUR-USD", "EUR/USD", True),
             ("AUD NZD", "NZD AUD", False), ("AAA BBB", "BBB AAA", False),
             ("Asset class returns 2025", "2025 asset class returns", True),
+            ("Dollar Yen", "Yen Dollar", False), ("Euro to Dollar", "Dollar to Euro", False), ("USDTRY", "USD/TRY", True),
+            ("Apple (Weekly)", "Apple (Daily)", False), ("EUR/USD", "EUR/USD Daily", True), ("BTCUSD", "BTCUSD Bitcoin", True),
+            ("IWM", "iShares Russell 2000 ETF (IWM)", True), ("GDX", "VanEck Gold Miners ETF (GDX)", True),
         ):  # fmt: skip
             self.assertEqual(numbers.same_symbol(a, b), same, (a, b))
 
     def test_the_scale_and_the_quote_line_are_never_confirmed(self):
         for what in ("axis tick", "plain axis number", "quote line", "number on the price axis",
-                     "right axis", "grid line value", "OHLC line", "legend value"):  # fmt: skip
+                     "right axis", "grid line value", "OHLC line", "legend value",
+                     "y-axis price", "price on the y-axis", "axis level", "percent scale", "axis tick near the last price",
+                     "quote", "bid/ask quote", "bid price", "open price", "volume"):  # fmt: skip
             both = [chart("AAA", ("5", what))]
             self.assertEqual(statuses(combine(both, both)), [UNCONFIRMED], what)
-        for what in ("tag on the price axis", "last price", "line", "highlighted axis label", "arrow at the high", "trend line"):  # fmt: skip
+        for what in ("tag on the price axis", "last price", "line", "highlighted axis label", "arrow at the high", "trend line",
+                     "price tag on right axis", "last price on the axis", "fib fan level", "price level"):  # fmt: skip
             both = [chart("AAA", ("5", what))]
             self.assertEqual(statuses(combine(both, both)), [CORROBORATED], what)
 
     def test_two_kinds_of_label_at_once_is_no_kind(self):
         mixed, last = "last price cursor readout", "last price"
-        for a, b in ((mixed, mixed), (mixed, last), (mixed, "tag"), ("cursor/last price tag", "line")):  # fmt: skip
+        for a, b in ((mixed, mixed), (mixed, last), (mixed, "tag"), ("cursor/last price tag", "line"),
+                     ("last price ladder level", "arrow"), ("cursor readout", "tag")):  # fmt: skip
             r = combine([chart("AAA", ("5", a))], [chart("AAA", ("5", b))])
             self.assertFalse(CONFIRMED & set(statuses(r)), (a, b))
 
@@ -299,12 +340,16 @@ class Matching(unittest.TestCase):
     def test_one_symbol_but_two_different_things_plotted(self):
         for x, y in (
             ("Closing price of the index", "Trading volume in shares"),
-            ("10-year yield", "Bond price"),
             ("Earnings per share", "Price/share candles"),
+            ("Closing price", "RSI"),
+            ("Closing price", "Market capitalization"),
+            ("Closing price", "Price-to-earnings ratio"),
         ):
             r = combine([chart("AAA", "5", shows=x)], [chart("AAA", "5", shows=y)])
             self.assertEqual(statuses(r), [DISPUTED], (x, y))
-        for x, y in (("Price", "Candlesticks with volume"), ("", "Price"), ("Index level", "Daily closes and moving average")):  # fmt: skip
+        for x, y in (("Price", "Candlesticks with volume"), ("", "Price"), ("Index level", "Daily closes and moving average"),
+                     ("10-year Treasury yield", "Candlestick price chart"), ("Stock price", "Stock performance since 2020"),
+                     ("Bullish engulfing pattern", "Price candles"), ("Breakout with profit target", "Price with resistance")):  # fmt: skip
             r = combine([chart("AAA", "5", shows=x)], [chart("AAA", "5", shows=y)])
             self.assertEqual(statuses(r), [CORROBORATED], (x, y))
 
@@ -323,6 +368,48 @@ class Matching(unittest.TestCase):
         a = [chart("AAA", "50", "15", "25", "35", "45")]
         self.assertFalse(combine(a, [chart("AAA", "50")])["unclear"])
         self.assertFalse(combine(a, [chart("AAA", "50", "115", "125", "135")])["unclear"])
+
+    def test_the_share_of_clashes_does_not_depend_on_the_models(self):
+        same = [str(n) for n in range(100, 150)]
+        a, b = [chart("AAA", "15", "25", "35", *same)], [chart("AAA", "17", "27", "37", *same)]
+        self.assertFalse(combine(a, b)["unclear"])
+        self.assertFalse(combine(a, b, distinct=False)["unclear"])
+        b[0]["symbol"] = "BBB"
+        self.assertFalse(combine(a, b)["unclear"])
+
+    def test_a_digit_one_could_not_read_and_the_scale_are_no_clash(self):
+        a = [chart("AAA", "15.?", "25.?", "35.?", "40", "50", "60")]
+        self.assertFalse(combine(a, [chart("AAA", "15.7", "25.7", "35.7", "40", "50", "60")])["unclear"])  # fmt: skip
+        ticks = [[chart("AAA", "50", *((v, "axis tick") for v in vs))] for vs in (("1", "2", "3"), ("4", "5", "6"))]  # fmt: skip
+        self.assertFalse(combine(*ticks)["unclear"])
+
+    def test_other_ways_to_write_a_bar_size(self):
+        for a, b, same in (("H4", "4h", True), ("D1", "Daily", True), ("M15", "15 min", True), ("Daily chart", "Daily", True),
+                           ("15 Min Bars", "15 min", True), ("M1", "1M", False), ("MN", "1M", True)):  # fmt: skip
+            self.assertEqual(numbers.timeframe(a) == numbers.timeframe(b), same, (a, b))
+
+
+class SecondLook(unittest.TestCase):
+    def asked(self, a, b):
+        return [q.level["value"] for q in crosscheck.questions(combine(a, b))]
+
+    def test_nothing_is_asked_if_the_question_fits_two_charts(self):
+        """It names the symbol and the bar size, so two charts that share both can't be told apart."""
+        for one, other in (
+            ({"shows": "Closing price"}, {"shows": "Trading volume"}),
+            ({"chart_date": "2025-01-01"}, {"chart_date": "2026-01-01"}),
+        ):
+            a = [chart("AAA", "11.25", "57.25", **one), chart("AAA", "33.5", "44.5", **other)]
+            b = [chart("AAA", "11.25", **one), chart("AAA", "33.5", "44.5", **other)]
+            self.assertEqual(self.asked(a, b), [])
+        a = [chart("AAA", "11.25", "57.25"), chart("AAA", "33.5", timeframe="Weekly")]
+        b = [chart("AAA", "11.25"), chart("AAA", "33.5", timeframe="Weekly")]
+        self.assertEqual(self.asked(a, b), ["57.25"])
+
+    def test_two_altered_copies_are_needed(self):
+        taken = [str(n) for n in range(10) if n != 5]
+        self.assertEqual(self.asked([chart("AAA", "11.25", "6", *taken[:5])], [chart("AAA", "11.25", *taken[:5])]), ["6"])  # fmt: skip
+        self.assertEqual(self.asked([chart("AAA", "11.25", "6", "5", "7")], [chart("AAA", "11.25", "5", "7")]), [])  # fmt: skip
 
 
 # --- 5. Saved records -----------------------------------------------------------------------------

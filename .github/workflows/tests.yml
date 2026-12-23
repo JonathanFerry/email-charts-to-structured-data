@@ -66,9 +66,16 @@ jobs:
       - name: No private data in any version of any file
         run: python scripts/leak_guard.py --history
       - name: Known vulnerabilities in dependencies
-        # CVE-2026-137940 (no fixed Pillow yet) is in ImageMath's divide, which this tool never uses.
+        # One exception, explained in docs/security.md. It ends by itself: this step fails as soon as the code
+        # uses ImageMath or a fixed Pillow exists.
         run: |
           if grep -rn ImageMath --include='*.py' .; then exit 1; fi
+          pip-audit --skip-editable --format json --output audit.json || true
+          python -c "
+          import json
+          found = [v for d in json.load(open('audit.json'))['dependencies'] for v in d.get('vulns', [])]
+          ours = [v for v in found if 'CVE-2026-137940' in [v['id'], *v['aliases']]]
+          assert not any(v['fix_versions'] for v in ours), 'a fixed Pillow exists: require it, drop the exception'"
           pip-audit --skip-editable --ignore-vuln CVE-2026-137940
       - name: Simulated benchmark on the development set
         run: python -m benchmark.run

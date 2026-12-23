@@ -36,7 +36,7 @@ Reading an image takes two requests, plus up to two for a second look. A passing
 | Code | Meaning | What to do |
 |---|---|---|
 | 0 | done | |
-| 1 | some items failed | run again; they are tried again |
+| 1 | some items failed, or an image file is missing or locked | run again; they are tried again |
 | 2 | wrong command or `config.toml` | fix what the message names |
 | 3 | sign-in, permission or Claude Code isolation | follow the message |
 | 4 | usage limit, or a service that keeps failing | run again later |
@@ -48,7 +48,7 @@ Reading an image takes two requests, plus up to two for a second look. A passing
 
 **A run was cut off.** Run it again. Every reading is saved the moment it is finished, each of the two on its own, so at most the requests under way are repeated.
 
-**"damaged at line N".** A line in the middle of a workspace file can't be read. The tool never causes this itself, and it stops rather than skip the line silently. Restore the file from a backup, or run `email-charts repair`: it moves such lines to a `.recovered` file next to it, and the next run does their work again. A damaged `workspace.json` is set aside too, and the next fetch checks the account against the saved emails. A last line cut off by a crash is handled on its own, in the same way.
+**"damaged at line N".** A line in a workspace file can't be read, or lacks something that later steps need: every field, status and count is checked, and a confirmed number must have its evidence. The tool checks its own lines the same way before saving them. It stops rather than skip the line silently. Restore the file from a backup, or run `email-charts repair`: it moves such lines to a `.recovered` file next to it, and the next run does their work again. A damaged `workspace.json` is set aside too, and the next fetch checks the account against the saved emails. A last line cut off by a crash is handled on its own, in the same way.
 
 **"a different Gmail account".** One workspace holds one account. Use another `workspace` folder for the other account.
 
@@ -56,8 +56,10 @@ Reading an image takes two requests, plus up to two for a second look. A passing
 
 **A picture file is missing or damaged.** The next `fetch` or run downloads its email again.
 
+**Images "not started yet".** Nothing went wrong: `max_reads` or `--limit` left them for a later run, which is no failure (exit code 0). The last line of a run, `SUMMARY.md` and `run.json` count them apart from images with a problem.
+
 **You changed the senders or the start date.** Emails already saved stay in the results. For a clean start, use a new workspace folder.
 
 ## Checking repeatability
 
-`check` reads images again from scratch and compares chart by chart. It prints this run and all runs so far separately, with the sample and its seed. Each image is checked once. For images first read by a version before 0.2 it compares the numbers but not which were confirmed, because that word meant less then. Agreement shows how repeatable the readings are. It is not accuracy: two readings can make the same mistake.
+`check` reads images again from scratch and compares chart by chart. It prints this run and all runs so far separately, with the sample and its seed. Each image is checked once. For images first read by a version before 0.2 it compares the numbers but not which were confirmed, because that word meant less then. Compared are a chart's symbol, timeframe, date, source, description, years and direction, and its numbers with their kind of label. Not compared: notes, indicators, what the sender says, and remarks on what was unclear. If two results name different charts, or several that can't be told apart, nothing on them counts as agreeing. Agreement shows how repeatable the readings are. It is not accuracy: two readings can make the same mistake.

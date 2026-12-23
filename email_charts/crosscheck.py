@@ -101,12 +101,16 @@ def questions(result: Json) -> Iterator[Question]:
         if any(
             other is not lv
             and set(numbers.numbers(other["value"])) == set(numbers.numbers(lv["value"]))
-            and (
-                d is c or merge.conflict(c, d) not in ("symbol", "timeframe")
-            )  # all it is asked by
+            and d is c
             for d, other in everything
         ):
             _note(lv, "not asked: listed twice, so it is ambiguous")
+            continue
+        if any(
+            d is not c and merge.conflict(c, d) not in ("symbol", "timeframe")
+            for d in result["charts"]
+        ):
+            _note(lv, "not asked: the question could mean another chart in the picture too")
             continue
         copies = altered(lv["value"], taken, rng)
         if len(copies) < COPIES:

@@ -153,7 +153,7 @@ def show(folder: str) -> int:
     heading("4. The evidence behind one second look: altered copies that had to be rejected")
     looked = next(x for x in first["levels"] if x["status"] == "second_look")
     for v in looked["evidence"][-1]["votes"]:
-        print(f"{v['model']:7} {v['shown']:7} {'real' if v['real'] else 'altered':8} {v['answer']}")
+        print(f"{v['asked']:7} {v['shown']:7} {'real' if v['real'] else 'altered':8} {v['answer']}")
 
     heading("5. The same chart in a later email keeps that email's own words")
     again = next(r for r in rows if r["repeat"])
