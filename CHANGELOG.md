@@ -2,7 +2,7 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, a new middle number can change behaviour.
 
-## [Unreleased] 0.2.0
+## 0.2.0 - 2026-12-23
 
 A review of version 0.1 found that it could call a number confirmed on too little evidence. This version fixes that and hardens everything around it. [Each defect and its test](docs/testing.md#defects-found-in-01)
 
