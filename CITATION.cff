@@ -8,7 +8,7 @@ type: software
 authors:
   - family-names: Ferry
     given-names: Jonathan
-repository-code: "https://github.com/JonathanFerry/email-charts"
+repository-code: "https://github.com/JonathanFerry/email-charts-to-structured-data"
 license: Apache-2.0
 version: 0.2.0
 keywords:

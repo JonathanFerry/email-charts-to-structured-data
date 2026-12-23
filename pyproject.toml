@@ -45,8 +45,8 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/JonathanFerry/email-charts"
-Changelog = "https://github.com/JonathanFerry/email-charts/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/JonathanFerry/email-charts-to-structured-data"
+Changelog = "https://github.com/JonathanFerry/email-charts-to-structured-data/blob/main/CHANGELOG.md"
 
 [project.scripts]
 email-charts = "email_charts.__main__:main"

@@ -3,8 +3,8 @@
 You need Python 3.11 or newer, a Gmail account, and [Claude Code](https://claude.com/claude-code), signed in.
 
 ```bash
-git clone https://github.com/JonathanFerry/email-charts.git
-cd email-charts
+git clone https://github.com/JonathanFerry/email-charts-to-structured-data.git
+cd email-charts-to-structured-data
 python3 -m venv .venv && source .venv/bin/activate    # Windows: .venv\Scripts\activate
 pip install -e .
 cp config.example.toml config.toml                    # then list your senders

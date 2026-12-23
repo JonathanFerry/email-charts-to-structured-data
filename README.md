@@ -1,6 +1,6 @@
 # email-charts
 
-[![tests](https://github.com/JonathanFerry/email-charts/actions/workflows/tests.yml/badge.svg)](https://github.com/JonathanFerry/email-charts/actions/workflows/tests.yml)
+[![tests](https://github.com/JonathanFerry/email-charts-to-structured-data/actions/workflows/tests.yml/badge.svg)](https://github.com/JonathanFerry/email-charts-to-structured-data/actions/workflows/tests.yml)
 [![python](https://img.shields.io/badge/python-3.11%20to%203.14-blue)](.github/workflows/tests.yml)
 [![license](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
@@ -23,7 +23,7 @@ Jonathan Ferry designed, directed and verified this project. [Claude Code](https
 No Gmail, Claude account or network needed:
 
 ```bash
-git clone https://github.com/JonathanFerry/email-charts.git && cd email-charts
+git clone https://github.com/JonathanFerry/email-charts-to-structured-data.git && cd email-charts-to-structured-data
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e .
 python examples/demo.py

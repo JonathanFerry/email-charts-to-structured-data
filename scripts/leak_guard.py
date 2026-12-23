@@ -32,10 +32,8 @@ SECRETS = {
     "Gmail message id": r"\b1[0-9a-f]{15}\b",
 }
 ADDRESS = re.compile(r"\b[\w.+-]+@([\w-]+(?:\.[\w-]+)+)")
-# Reserved for examples, plus the made-up ones in the tests and the addresses in commit trailers.
-MADE_UP = re.compile(
-    r"(^|\.)(example|example\.(com|org|net)|bad\.com|users\.noreply\.github\.com|anthropic\.com)$"
-)
+# Reserved for examples, plus the made-up ones in the tests and GitHub's own and those in commit trailers.
+MADE_UP = re.compile(r"(^|\.)(example|example\.(com|org|net)|bad\.com|github\.com|anthropic\.com)$")
 
 
 def git(*args: str) -> bytes:

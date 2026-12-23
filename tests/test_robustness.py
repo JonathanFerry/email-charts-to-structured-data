@@ -76,7 +76,7 @@ class HostilePictures(Case):
             self.assertEqual(e.exception.label, "unreadable")
 
     def test_one_picture_that_spoils_a_sheet_ends_up_alone(self):
-        self.fetch({str(i): mail("m", png(picture(i))) for i in range(1, 13)})
+        self.fetch({str(i): mail("m", png(picture(i))) for i in range(1, 16)})
         poison = self.rows("emails.jsonl")[4]["images"][0]["file"]
         shown = []
         real = images.sheet
@@ -102,7 +102,7 @@ class HostilePictures(Case):
             mock.patch.object(images, "sheet", sheet),
         ):
             failed = [pipeline.sort(self.cfg, ask) for _ in range(4)]
-        self.assertEqual(failed, [12, 5, 1, 1])
+        self.assertEqual(failed, [15, 5, 1, 1])
         self.assertEqual(workspace.state(self.cfg).counts()[workspace.FAILED], 1)
 
     def test_old_failures_do_not_look_like_a_service_problem(self):

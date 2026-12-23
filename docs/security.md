@@ -41,4 +41,4 @@ This is a personal research tool. It is not validated for regulated use (GxP, 21
 
 ## Reporting a problem
 
-Please use [GitHub's private vulnerability report](https://github.com/JonathanFerry/email-charts/security/advisories/new), and don't include real email content.
+Please use [GitHub's private vulnerability report](https://github.com/JonathanFerry/email-charts-to-structured-data/security/advisories/new), and don't include real email content.

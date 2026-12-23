@@ -114,10 +114,11 @@ def load(path: str) -> Config:
                 isinstance(r[k], str) and bool(re.fullmatch(r"[A-Za-z0-9][\w.-]*", r[k], re.ASCII)),
                 f"{k} is not a model name",
             )
-    folder = os.path.join(os.path.dirname(os.path.abspath(path)), os.path.expanduser(workspace))
-    folder = os.path.normpath(folder)
+    folder = os.path.abspath(
+        os.path.join(os.path.dirname(os.path.abspath(path)), os.path.expanduser(workspace))
+    )
     _need(
-        folder not in (os.path.expanduser("~"), os.path.abspath(os.sep)),
+        os.path.dirname(folder) != folder and folder != os.path.abspath(os.path.expanduser("~")),
         "workspace must be a folder of its own, not your home folder or the whole disk",
     )
     cfg = Config(list(senders or []), str(after), folder, **r)
