@@ -1,0 +1,7 @@
+graft tests
+graft examples
+graft benchmark
+graft docs
+graft scripts
+include config.example.toml CHANGELOG.md CITATION.cff CONTRIBUTING.md
+global-exclude *.py[cod] __pycache__ *.png *.jsonl

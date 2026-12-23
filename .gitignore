@@ -1,8 +1,32 @@
+# Private: your settings, sign-ins, emails, images and results
 config.toml
-workspace/
+*.local.toml
+workspace*/
+!email_charts/workspace.py
+client*.json
+token*.json
+credentials*.json
+*.jsonl
+*.jsonl.recovered
+*.eml
+*.mbox
+.env*
+# Pictures: charts belong to whoever made them
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+*.bmp
+*.tif
+*.tiff
+# Python and tools
 .venv/
 __pycache__/
 *.egg-info/
-client.json
-token.json
+build/
+dist/
+.coverage*
+.mypy_cache/
+.ruff_cache/
 .DS_Store

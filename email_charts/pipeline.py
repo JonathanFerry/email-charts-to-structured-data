@@ -1,166 +1,434 @@
-import random, re
+"""The steps between fetching and reporting: sort, read, reconcile, and re-check a sample."""
+
+from __future__ import annotations
+
+import datetime
+import random
+import re
+import threading
+from collections import Counter
+from collections.abc import Callable, Iterable, Iterator
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from . import crosscheck, images, ladder, merge, reader, store
+from dataclasses import dataclass, field
+from typing import Any, TypeVar
 
+from . import (
+    __version__,
+    crosscheck,
+    images,
+    ladder,
+    merge,
+    numbers,
+    reader,
+    schema,
+    workspace,
+)
+from .config import Config
+from .errors import ReaderError, ServiceError, StopRun
+from .reader import Ask
+from .schema import Json, is_confirmed
+
+T = TypeVar("T")
 SHEET = 20
-STOP = (reader.SignInError, reader.LimitError)
+TRIES = 3
+BACKOFF = 2.0  # seconds before the second try; four times longer before the third
+IN_A_ROW = 5  # this many failed items in a row means the service is in trouble
 
 
-def state(cfg):
-    emails = store.load(cfg.path('emails.jsonl'))
-    first = {}
-    for e in sorted(emails, key=lambda e: e['date_ms']):
-        for im in e['images']:
-            first.setdefault(im['file'], e)
-    return (emails, first, {r['file']: r for r in store.load(cfg.path('sorted.jsonl'))},
-            {r['file']: r for r in store.load(cfg.path('reads.jsonl'))})
+def _now() -> str:
+    return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
 
 
-def _img(cfg, name):
-    return images.open_rgb(cfg.path('images', name))
+class Runner:
+    """Runs requests in parallel, retries passing failures, and stops everything when it should."""
+
+    def __init__(self, parallel: int) -> None:
+        self.parallel = parallel
+        self.stopping = threading.Event()
+        self.why: StopRun | None = None
+
+    def call(self, request: Callable[[], T]) -> T:
+        """Try up to three times, waiting longer each time, with some randomness."""
+        for n in range(1, TRIES + 1):
+            try:
+                return request()
+            except ReaderError:
+                wait = BACKOFF * 4 ** (n - 1) * random.uniform(0.5, 1.5)
+                if n == TRIES or self.stopping.is_set() or self.stopping.wait(wait):
+                    raise
+        raise AssertionError("unreachable")  # pragma: no cover
+
+    def each(self, work: Callable[[T], None], items: Iterable[T]) -> Iterator[tuple[T, str]]:
+        """Do the work for every item; yield each item with its problem, or "".
+
+        `work` saves its own result, so whatever was finished or under way when a run stops is kept.
+        """
+
+        def guarded(item: T) -> None:
+            if self.why:  # another worker just found that nothing will work: send nothing more
+                raise self.why
+            try:
+                work(item)
+            except StopRun as e:
+                self.why = e
+                self.stopping.set()
+                raise
+
+        in_a_row = 0
+        with ThreadPoolExecutor(self.parallel) as pool:
+            jobs = {pool.submit(guarded, i): i for i in items}
+            try:
+                for job in as_completed(jobs):
+                    try:
+                        job.result()
+                        in_a_row = 0
+                        yield jobs[job], ""
+                    except (ReaderError, images.ImageProblem) as e:
+                        in_a_row += isinstance(e, ReaderError)
+                        yield jobs[job], str(e)
+                        if in_a_row >= IN_A_ROW:
+                            raise ServiceError(
+                                f"{in_a_row} requests in a row failed, the last one because: {e}"
+                            ) from None
+            except BaseException:
+                self.stopping.set()
+                for job in jobs:
+                    job.cancel()
+                raise
 
 
-def sort(cfg, ask=reader.ask):
-    """Label every new image: repeat, skipped, chart, not_chart or unsure."""
-    _, first, done, _ = state(cfg)
-    out, queue = cfg.path('sorted.jsonl'), []
-    known = {r['pixels']: r['file'] for r in done.values() if r.get('pixels')}
-    for name in (f for f in first if f not in done):
+def _open(cfg: Config, name: str) -> Any:
+    return images.open_rgb(cfg.path("images", name))
+
+
+def _problem(cfg: Config, name: str, stage: str, why: str) -> None:
+    workspace.add(cfg, "problems.jsonl", {"file": name, "stage": stage, "why": why, "at": _now()})
+
+
+# --- Sort -----------------------------------------------------------------------------------------
+@dataclass
+class Batchable:
+    label: str  # "" = has to be sorted by Claude
+    file: str
+    pixels: str = ""
+    of: str = ""
+    why: str = ""
+
+
+def triage(cfg: Config, s: workspace.State) -> Iterator[Batchable]:
+    """What can be decided about new images without AI."""
+    known = {r["pixels"]: r["file"] for r in s.sorted.values() if r.get("pixels")}
+    for name in s.unsorted():
         try:
-            im = _img(cfg, name)
-        except Exception as e:
-            store.append(out, {'file': name, 'label': 'skipped', 'why': f'cannot open ({type(e).__name__})'})
+            im = _open(cfg, name)
+        except images.ImageProblem as e:
+            yield Batchable(e.label, name, why=str(e))
             continue
-        if min(im.size) < images.MIN_SIDE:
-            store.append(out, {'file': name, 'label': 'skipped', 'why': 'too small to be a chart'})
+        if images.too_small(im.size):
+            yield Batchable("excluded", name, why="too small to be a chart")
             continue
         pixels = images.fingerprint(im)
         if pixels in known:
-            store.append(out, {'file': name, 'label': 'repeat', 'of': known[pixels]})
+            yield Batchable("repeat", name, of=known[pixels])
             continue
         known[pixels] = name
-        queue.append((name, pixels))
+        yield Batchable("", name, pixels)
 
-    def one(batch):
-        s = images.b64png(images.sheet([_img(cfg, n) for n, _ in batch]))
-        return batch, reader.sort_sheet(cfg.sort_model, s, len(batch), ask)
+
+def sort(cfg: Config, ask: Ask = reader.ask) -> int:
+    """Give every new image a label. Returns how many images still have none because of a failure."""
+    s = workspace.state(cfg)
+    queue: list[Batchable] = []
+    for t in triage(cfg, s):
+        if not t.label:
+            queue.append(t)
+            continue
+        extra = {"of": t.of} if t.of else {"why": t.why}
+        if s.sorted.get(t.file, {}).get("label") != "unavailable" or t.label != "unavailable":
+            workspace.add(cfg, "sorted.jsonl", {"file": t.file, "label": t.label, **extra})
+    run = Runner(cfg.parallel)
+
+    def one(batch: list[Batchable]) -> None:
+        sheet = images.b64png(images.sheet([_open(cfg, t.file) for t in batch]))
+        labels = run.call(lambda: reader.sort_sheet(cfg.sort_model, sheet, len(batch), ask))
+        for t, label in zip(batch, labels, strict=True):
+            row = {"file": t.file, "label": label, "pixels": t.pixels, "model": cfg.sort_model}
+            workspace.add(cfg, "sorted.jsonl", row)
 
     failed = 0
-    batches = [queue[i:i + SHEET] for i in range(0, len(queue), SHEET)]
-    for (batch, labels), err in _each(one, batches, cfg.parallel):
-        if err:
-            failed += 1
-            continue
-        for (name, pixels), label in zip(batch, labels):
-            store.append(out, {'file': name, 'label': label, 'pixels': pixels})
+    for batch, why in run.each(one, [queue[i : i + SHEET] for i in range(0, len(queue), SHEET)]):
+        if why:
+            failed += len(batch)
+            print(f"  a sheet of {len(batch)} images failed and will be tried again: {why}")
+            for t in batch:
+                _problem(cfg, t.file, "sort", why)
     return failed
 
 
-def _each(fn, items, parallel):
-    """Run in parallel; yield (result, error). A sign-in or limit problem stops everything at once."""
-    with ThreadPoolExecutor(parallel) as ex:
-        futs = [ex.submit(fn, i) for i in items]
-        try:
-            for f in as_completed(futs):
-                try:
-                    yield f.result(), None
-                except reader.ReaderError as e:
-                    print('  one request failed, will retry next run:', e)
-                    yield (None, None), e
-        except BaseException:
-            for f in futs:
-                f.cancel()
-            raise
+# --- Read -----------------------------------------------------------------------------------------
+def too_blurry(result: Json) -> bool:
+    """Do the readings clash on a third or more of a picture's numbers?
+
+    Then the ones they agree on are often wrong too. Judged before any arithmetic, which could hide a
+    clash by filling in the digits.
+    """
+    levels = [x for c in result["charts"] for x in c["levels"]]
+    clash = sum("?" in x["value"] for x in levels)
+    return clash >= 3 and 3 * clash >= clash + sum(is_confirmed(x) for x in levels)
 
 
-def waiting(cfg):
-    _, first, done, reads = state(cfg)
-    return sorted((f for f, r in done.items() if r['label'] in ('chart', 'unsure') and f not in reads),
-                  key=lambda f: -first[f]['date_ms'])
+def combine(one: Json, two: Json | None = None, independent: bool = True) -> Json:
+    """Reconcile the readings of one picture. No AI is involved, so the same readings always give the
+    same result."""
+    result = merge.readings(one, two, independent) if two else merge.single(one)
+    result["unclear"] = too_blurry(result)
+    for c in result["charts"]:
+        if result["unclear"]:
+            for x in c["levels"]:
+                if is_confirmed(x):
+                    merge.set_status(x, schema.UNCONFIRMED, why="the picture is too unclear")
+            c["uncertain"].insert(
+                0,
+                "picture too unclear: the two readings disagree on many numbers, so none is confirmed",
+            )
+        c["arithmetic"] = [] if result["unclear"] else ladder.apply(c["levels"])
+    return result
 
 
-def _read(cfg, name, e, ask):
-    v = [images.b64png(x) for x in images.views(_img(cfg, name))]
-    text = e['text'] or re.sub(r'<[^>]+>', ' ', re.sub(r'(?is)<(script|style).*?</\1>', ' ', e['html']))
-    one, used = reader.read_chart(cfg.read_model, v, e['subject'], text, ask)
+def _email_text(e: Json) -> str:
+    html = re.sub(r"(?is)<(script|style).*?</\1>", " ", e["html"])
+    return str(e["text"] or re.sub(r"<[^>]+>", " ", html))
+
+
+@dataclass
+class Reading:
+    """Everything known about one picture after reading it, and an error that should stop the run."""
+
+    row: Json
+    stop: StopRun | None = None
+
+
+def _read(
+    cfg: Config, run: Runner, name: str, e: Json, ask: Ask, saved: dict[Any, Json]
+) -> Reading:
+    views = [images.b64png(x) for x in images.views(_open(cfg, name))]
+    subject, text = (e["subject"], _email_text(e)) if cfg.send_email_text else ("", "")
+
+    def ask_one(model: str) -> Json:
+        if old := saved.get(_key(cfg, name, model)):
+            return old
+        got, facts = run.call(lambda: reader.read_chart(model, views, subject, text, ask))
+        return {"asked": model, "model": facts.get("model") or model, "reading": got, "call": facts}
+
+    parts = [ask_one(cfg.read_model)]
     if cfg.second_model:
-        two, more = reader.read_chart(cfg.second_model, v, e['subject'], text, ask)     # never shown the first answer
-        both = combine(one, two)
-        if too_blurry(both):
-            return both, {'first': used, 'second': more, 'again': []}, [one, two]
         try:
-            again = crosscheck.settle(both, (cfg.read_model, cfg.second_model), v, ask)
-        except reader.ReaderError as e:
-            print('  second look failed, those numbers stay unconfirmed:', e)
-            again = []
-        return both, {'first': used, 'second': more, 'again': again}, [one, two]
-    return combine(one), used, [one]
+            parts.append(ask_one(cfg.second_model))  # never shown the first answer
+        except (ReaderError, StopRun):
+            _keep(cfg, name, parts, saved)  # it is paid for: the next run only needs the other one
+            raise
+    # Two names can lead to the same model. Then the readings are not independent.
+    models = [p["model"] for p in parts]
+    independent = len(set(models)) > 1
+    result = combine(
+        parts[0]["reading"], parts[1]["reading"] if len(parts) > 1 else None, independent
+    )
+    calls, second_look, stop = [p["call"] for p in parts], "not needed", None
+    if result["unclear"]:
+        second_look = "not done: picture too unclear"
+    elif not independent:
+        second_look = "not done: it takes two different models"
+    else:
+        try:
+            asked = (cfg.read_model, cfg.second_model)
+            more = run.call(lambda: crosscheck.settle(result, asked, views, ask))
+            calls += more
+            second_look = "done" if more else second_look
+        except ReaderError as err:
+            second_look = f"failed: {err}"
+        except StopRun as err:
+            second_look, stop = f"failed: {err}", err
+    row = {
+        "file": name,
+        "email": e["id"],
+        "models": models,
+        "pipeline": __version__,
+        "config": cfg.identity,
+        "prompt": reader.PROMPT_ID,
+        "at": _now(),
+        "result": result,
+        "second_look": second_look,
+        "raw": [p["reading"] for p in parts],
+        "calls": calls,
+    }
+    return Reading(row, stop)
 
 
-def combine(one, two=None):
-    one = merge.readings(one, two) if two else {**one, 'charts': [dict(c) for c in one['charts']]}
-    for c in one['charts']:
-        c['levels'], c['arithmetic'] = ladder.fix([{'sure': '?' not in x['value'], **x} for x in c['levels']])
-    return one
+def _key(cfg: Config, name: str, model: str) -> tuple[str, str, str, bool]:
+    return name, model, reader.PROMPT_ID, cfg.send_email_text
 
 
-def too_blurry(result):
-    """When the readings clash on a third of a picture's numbers, the ones they agree on are often wrong too: confirm none."""
-    levels = [x for c in result['charts'] for x in c['levels']]
-    clash = sum('?' in x['value'] for x in levels)
-    if clash < 3 or 3 * clash < clash + sum(x['sure'] for x in levels):
-        return False
-    for x in levels:
-        x['sure'] = False
-    for c in result['charts']:
-        c['uncertain'] = ['picture too unclear: the two readings disagree on many numbers, so none is confirmed', *c['uncertain']]
-    return True
+def _keep(cfg: Config, name: str, parts: list[Json], saved: dict[Any, Json]) -> None:
+    for p in parts:
+        if _key(cfg, name, p["asked"]) not in saved:
+            row = {"file": name, "prompt": reader.PROMPT_ID, "email_text": cfg.send_email_text, **p}
+            workspace.add(cfg, "partial.jsonl", row)
 
 
-def read(cfg, limit=None, ask=reader.ask):
-    first = state(cfg)[1]
-    todo = waiting(cfg)[:cfg.max_reads if limit is None else limit]
+def _saved_parts(cfg: Config) -> dict[Any, Json]:
+    return {
+        (r["file"], r["asked"], r["prompt"], r["email_text"]): r
+        for r in workspace.rows(cfg, "partial.jsonl")
+    }
+
+
+def read(cfg: Config, limit: int | None = None, ask: Ask = reader.ask) -> tuple[int, int]:
+    """Read waiting images, at most `limit`. Returns how many were read and how many failed."""
+    s = workspace.state(cfg)
+    todo = s.unread()[: cfg.max_reads if limit is None else limit]
+    saved, run = _saved_parts(cfg), Runner(cfg.parallel)
+
+    def one(name: str) -> None:
+        got = _read(cfg, run, name, s.first[name], ask, saved)
+        workspace.add(cfg, "reads.jsonl", got.row)
+        if got.stop:
+            raise got.stop
+
     ok = failed = 0
-
-    def one(name):
-        return name, _read(cfg, name, first[name], ask)
-
-    for (name, res), err in _each(one, todo, cfg.parallel):
-        if err:
-            failed += 1
-            continue
-        store.append(cfg.path('reads.jsonl'), {'file': name, 'email': first[name]['id'], 'model': cfg.read_model,
-                                               'result': res[0], 'usage': res[1], 'raw': res[2]})
-        ok += 1
+    for name, why in run.each(one, todo):
+        ok, failed = ok + (not why), failed + bool(why)
+        if why:
+            print(f"  image {name[:12]} failed and will be tried again: {why}")
+            _problem(cfg, name, "read", why)
     return ok, failed
 
 
-def _sym(s):
-    return re.sub(r'^[$@]|\.X$', '', s.strip().upper())
+# --- Agreement between two runs --------------------------------------------------------------------
+@dataclass
+class Agreement:
+    """How many facts two results share. This is repeatability: both can be wrong in the same way."""
+
+    same: int = 0
+    all: int = 0
+    confirmed_same: int = 0  # numbers confirmed in either result, and confirmed the same in both
+    confirmed_all: int = 0
+    differences: list[str] = field(default_factory=list)
+
+    def add(self, other: Agreement) -> None:
+        self.same += other.same
+        self.all += other.all
+        self.confirmed_same += other.confirmed_same
+        self.confirmed_all += other.confirmed_all
+        self.differences += other.differences
+
+    def __str__(self) -> str:
+        def share(a: int, b: int) -> str:
+            return f"{a} of {b}" + (f" ({100 * a / b:.1f}%)" if b else "")
+
+        return (
+            f"{share(self.same, self.all)} facts agree; "
+            f"{share(self.confirmed_same, self.confirmed_all)} confirmed numbers agree"
+        )
 
 
-def facts(result):
-    """The checkable facts in one reading: what the chart is, and every number on it."""
-    out = set()
-    for c in result['charts']:
-        out.add(('symbol', _sym(c['symbol'])))
-        out.add(('timeframe', re.sub(r'[^a-z0-9]', '', c['timeframe'].lower())))
-        for lv in c['levels']:
-            for n in re.findall(r'-?\d[\d,]*\.?\d*', lv['value']):
-                out.add(('number', n.replace(',', '').rstrip('.')))
-    return out or {('not a chart', '')}
+_FIELDS = ("symbol", "timeframe", "chart_date", "first_year", "last_year", "direction")
 
 
-def check(cfg, sample=10, ask=reader.ask, seed=None):
-    """Read a random sample again, blind, and report how many facts both readings share."""
-    _, first, _, reads = state(cfg)
-    seen = {r['file'] for r in store.load(cfg.path('checks.jsonl'))}
-    pool = sorted(f for f in reads if f not in seen)
+def _facts(c: Json) -> tuple[Counter[Any], Counter[Any]]:
+    """A chart's fields and numbers, counted, each number with the kind of label it is on."""
+
+    def number(x: Json) -> tuple[str, str, str]:
+        role = numbers.role(x["what"], x["value"])
+        return "number", numbers.plain(x["value"]), "tag" if role == "line" else role
+
+    values = {
+        k: (numbers.timeframe(c[k]) if k == "timeframe" else str(c[k]).strip().lower())
+        for k in _FIELDS
+    }
+    fields = Counter((k, v) for k, v in values.items() if v)
+    sure = Counter(number(x) for x in c["levels"] if is_confirmed(x))
+    return fields + Counter(number(x) for x in c["levels"]), sure
+
+
+def agreement(a: Json, b: Json) -> Agreement:
+    """Compare two results of one picture chart by chart. A number counts only on the chart and kind of
+    label it was given for, and as often as it was given."""
+    out = Agreement()
+    left_a, left_b = dict(enumerate(a["charts"])), dict(enumerate(b["charts"]))
+    matched = [
+        (left_a.pop(p.first), left_b.pop(p.second)) for p in merge.pairs(a["charts"], b["charts"])
+    ]
+    empty: Json = {**dict.fromkeys(_FIELDS, ""), "levels": []}
+    both = [
+        *matched,
+        *((c, empty) for c in left_a.values()),
+        *((empty, c) for c in left_b.values()),
+    ]
+    if not both or bool(a["charts"]) != bool(b["charts"]):
+        out.add(Agreement(int(not both), 1, differences=[] if not both else ["chart or no chart"]))
+    for x, y in both:
+        if x is not empty and y is not empty and numbers.same_symbol(x["symbol"], y["symbol"]):
+            y = {**y, "symbol": x["symbol"]}
+        (fx, sx), (fy, sy) = _facts(x), _facts(y)
+        out.add(
+            Agreement(
+                (fx & fy).total(),
+                (fx | fy).total(),
+                (sx & sy).total(),
+                (sx | sy).total(),
+                [f"first only: {' '.join(k)}" for k in (fx - fy).elements()]
+                + [f"second only: {' '.join(k)}" for k in (fy - fx).elements()],
+            )
+        )
+    return out
+
+
+@dataclass
+class CheckResult:
+    seed: int
+    sample: list[str]
+    checked: int
+    failed: int
+    now: Agreement
+    ever: Agreement
+    ever_checked: int
+    older: int  # rows from before 0.2, measured in a way that could not tell charts apart
+
+
+def check(
+    cfg: Config, sample: int = 10, ask: Ask = reader.ask, seed: int | None = None
+) -> CheckResult:
+    """Read a random sample again from scratch and compare. Each image is checked once."""
+    s = workspace.state(cfg)
+    old = workspace.rows(cfg, "checks.jsonl")
+    seen = {r["file"] for r in old if r.get("schema")}
+    pool = sorted(f for f in s.reads if f not in seen and f in s.first)
+    seed = random.SystemRandom().randrange(10**6) if seed is None else seed
     todo = random.Random(seed).sample(pool, min(sample, len(pool)))
-    for (name, res), err in _each(lambda n: (n, _read(cfg, n, first[n], ask)), todo, cfg.parallel):
-        if not err:
-            a, b = facts(reads[name]['result']), facts(res[0])
-            store.append(cfg.path('checks.jsonl'), {'file': name, 'same': len(a & b), 'all': len(a | b),
-                                                    'only_first': sorted(a - b), 'only_second': sorted(b - a)})
-    rows = store.load(cfg.path('checks.jsonl'))
-    return len(rows), sum(r['same'] for r in rows), sum(r['all'] for r in rows)
+    run, now = Runner(cfg.parallel), Agreement()
+    results: dict[str, Agreement] = {}
+
+    def one(name: str) -> None:
+        got = _read(cfg, run, name, s.first[name], ask, {})
+        if got.stop:
+            raise got.stop
+        if got.row["second_look"].startswith("failed"):
+            raise ReaderError(got.row["second_look"])  # not comparable with a complete reading
+        results[name] = r = agreement(s.reads[name]["result"], got.row["result"])
+        row = {"file": name, "seed": seed, "at": _now(), "config": cfg.identity, **vars(r)}
+        workspace.add(cfg, "checks.jsonl", row)
+
+    failed = 0
+    for name, why in run.each(one, todo):
+        if why:
+            failed += 1
+            print(f"  image {name[:12]} could not be checked: {why}")
+    for r in results.values():
+        now.add(r)
+    ever, rows = Agreement(), workspace.rows(cfg, "checks.jsonl")
+    current = [r for r in rows if r.get("schema")]
+    for x in current:
+        ever.add(Agreement(x["same"], x["all"], x["confirmed_same"], x["confirmed_all"]))
+    return CheckResult(
+        seed, todo, len(results), failed, now, ever, len(current), len(rows) - len(current)
+    )

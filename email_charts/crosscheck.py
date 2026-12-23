@@ -1,71 +1,169 @@
-"""Settle numbers that only one of the two readings listed, by asking both readers to look again.
+"""Settle numbers the two readings left open, by asking both models to look again among altered copies.
 
-Asking "is this number there?" invites a yes. So every number is shown among altered copies, and it only
-counts as confirmed when both readers accept the real one and reject every altered one.
+Asking "is this number there?" invites a yes. So every number is shown with copies in which one digit is
+changed (negative controls), and it is confirmed only if both models, separately, accept the real one and
+reject every copy. A missing, repeated-and-different or unclear answer counts as a failure.
 """
-import random, re
-from . import merge, reader
 
-ANSWERS = reader.obj(items=reader.arr(reader.obj(number={'type': 'integer'},
-                                                 answer={'type': 'string', 'enum': ['yes', 'no', 'unclear']})))
-PROMPT = ('These are views of one image: the whole image first, then enlarged overlapping tiles if any.\n'
-          'Below is a list of numbers that may be marked on a chart in it. Many of them are wrong on purpose, often by a single digit, '
-          'and an entry and its altered copies are listed apart. For each entry, find the place described, read what is printed there digit by '
-          'digit, and only then compare. Answer "yes" only if exactly this number, with this sign and these decimals, is printed there '
-          'and it belongs to that line, tag, arrow or point. Answer "no" if something else is printed, if there is no such number, or if the '
-          'line has no number of its own and the value could only be judged from the axis: plain axis numbers do not count. '
-          'Answer "unclear" if a digit is covered or too blurred '
-          'to tell from a similar one. Currency signs and thousands commas do not matter.\n\nThe list, as data:\n')
-ESTIMATE = re.compile(r'~|≈|\b(about|approx|around|unlabel|no printed)', re.I)     # never a printed number
-LIKE = {'0': '8', '1': '7', '2': '7', '3': '8', '4': '9', '5': '6', '6': '5', '7': '1', '8': '3', '9': '4'}
+from __future__ import annotations
+
+import random
+import re
+from collections import Counter
+from collections.abc import Callable, Iterator
+from typing import Any, NamedTuple
+
+from . import merge, numbers, reader, schema
+from .numbers import plain
+from .schema import SECOND_LOOK, UNCONFIRMED, Json
+
+ANSWERS = reader.obj(
+    items=reader.arr(
+        reader.obj(
+            number={"type": "integer"}, answer={"type": "string", "enum": list(schema.ANSWERS)}
+        )
+    )
+)
+PROMPT = (
+    "These are views of one image: the whole image first, then enlarged overlapping tiles if any.\n"
+    "Below is a list of numbers that may be marked on a chart in it. Many of them are wrong on purpose, often by a single digit, "
+    "and an entry and its altered copies are listed apart. For each entry, find the place described, read what is printed there digit by "
+    'digit, and only then compare. Answer "yes" only if exactly this number, with this sign and these decimals, is printed there '
+    'and it belongs to that line, tag, arrow or point. Answer "no" if something else is printed, if there is no such number, or if the '
+    "line has no number of its own and the value could only be judged from the axis: plain axis numbers do not count. "
+    'Answer "unclear" if a digit is covered or too blurred '
+    "to tell from a similar one. Currency signs and thousands commas do not matter.\n\nThe list, as data:\n"
+)
+# Digits that look alike, most alike first.
+LIKE = {
+    "0": "86", "1": "74", "2": "73", "3": "85", "4": "91",
+    "5": "63", "6": "58", "7": "12", "8": "36", "9": "47",
+}  # fmt: skip
+COPIES = 2
+
+Ask = Callable[..., tuple[Any, Json]]
 
 
-def altered(value, taken, rng, n=2):
-    """Up to n copies of the label, each with a different digit changed to a similar-looking one."""
-    spots, out = [m.start() for m in re.finditer(r'\d', value)], []
+class Question(NamedTuple):
+    chart: Json
+    level: Json
+    copies: list[str]
+
+
+def altered(value: str, taken: set[str], rng: random.Random, n: int = COPIES) -> list[str]:
+    """Up to n copies of the label, each with one digit changed to a similar-looking one."""
+    spots = [m.start() for m in re.finditer(r"[0-9]", value)]
     rng.shuffle(spots)
-    for i in spots:
-        v = value[:i] + LIKE[value[i]] + value[i + 1:]
-        if merge._plain(v) not in taken and len(out) < n:
-            out.append(v)
+    out: list[str] = []
+    for choice in range(2):
+        for i in spots:
+            copy = value[:i] + LIKE[value[i]][choice] + value[i + 1 :]
+            if len(out) < n and not _known(copy, taken) and plain(copy) not in map(plain, out):
+                out.append(copy)
     return out
 
 
-def questions(charts):
-    """The levels worth asking about: complete numbers that only one reading listed. Numbers the readings
-    read differently, estimates, and labels that break their ladder's arithmetic stay unconfirmed."""
-    for c in charts:
-        odd = [n.split(' does not fit')[0] for n in c.get('arithmetic', []) if ' does not fit' in n]
-        for lv in c['levels']:
-            v = lv['value']
-            if not lv['sure'] and '?' not in v and re.search(r'\d', v) and not ESTIMATE.search(v) and v not in odd:
-                yield c, lv
+def _known(value: str, taken: set[str]) -> bool:
+    """Is this a number that a reading found on the picture? Then it is no use as a wrong answer."""
+    return plain(value) in taken or not set(numbers.numbers(value)) - taken
 
 
-def settle(result, models, views_b64, ask=reader.ask):
-    """Confirm, in place, the numbers both readers pick out from the altered copies. Returns the usage of each call."""
-    qs, used = list(questions(result['charts'])), []
-    taken = {merge._plain(lv['value']) for c in result['charts'] for lv in c['levels']}
-    rng = random.Random('|'.join(sorted(taken)))
-    entries = []
-    for k, (c, lv) in enumerate(qs):
-        fakes = altered(lv['value'], taken, rng)
-        entries += [(k, v, v == lv['value']) for v in ([lv['value'], *fakes] if fakes else [])]
-    passed = {k for k, _, _ in entries}
+def _taken(result: Json) -> set[str]:
+    """Every number any reading mentioned, wherever it was, including both sides of a disagreement."""
+    out: set[str] = set()
+    for c in result["charts"]:
+        for lv in c["levels"]:
+            said = [r["value"] for e in lv["evidence"] for r in (e.get("readings") or []) if r]
+            for v in (lv["value"], *said):
+                out |= {plain(v), *numbers.numbers(v)}
+        for text in (*c["written_notes"], *c["uncertain"]):
+            out |= set(numbers.numbers(text))
+    return out
+
+
+def questions(result: Json) -> Iterator[Question]:
+    """The levels worth asking about: those only one reading has. The altered copies test digits, so they
+    can't settle a dispute about which panel or kind of label a number belongs to. One that can't be told from another entry, or can't get two proper
+    altered copies, stays open."""
+    taken = _taken(result)
+    rng = random.Random("|".join(sorted(taken)))  # the same picture always gets the same copies
+    seen = Counter(
+        (n, plain(lv["value"]), lv["role"])
+        for n, c in enumerate(result["charts"])
+        for lv in c["levels"]
+    )
+    for n, c in enumerate(result["charts"]):
+        for lv in c["levels"]:
+            if lv["status"] != UNCONFIRMED:
+                continue
+            if numbers.why_not_a_number(lv["value"], lv["what"]):
+                continue
+            if seen[n, plain(lv["value"]), lv["role"]] > 1:
+                _note(lv, "not asked: listed twice, so it is ambiguous")
+                continue
+            copies = altered(lv["value"], taken, rng)
+            if len(copies) < COPIES:
+                _note(lv, "not asked: no safe altered copies")
+                continue
+            yield Question(c, lv, copies)
+
+
+def _note(level: Json, why: str) -> None:
+    if {"second_look": why} not in level["evidence"]:
+        level["evidence"].append({"second_look": why})
+
+
+def settle(
+    result: Json, models: tuple[str, ...], views: list[str], ask: Ask | None = None
+) -> list[Json]:
+    """Confirm, in place, the numbers both models pick out. Returns the usage of each call.
+
+    Nothing changes until every model has answered, so a failed call can't leave a half-checked number.
+    """
+    if len(set(models)) < 2:
+        raise ValueError("a second look needs two different models")
+    ask = ask or reader.ask
+    qs = list(questions(result))
+    entries = [(k, v) for k, q in enumerate(qs) for v in (q.level["value"], *q.copies)]
+    rng = random.Random(len(entries))
+    votes: dict[int, list[Json]] = {k: [] for k in range(len(qs))}
+    passed, used = set(votes), []
     for model in models:
-        entries_now = [e for e in entries if e[0] in passed]        # no need to ask again about a failed one
-        if not entries_now:
+        now = [e for e in entries if e[0] in passed]  # no need to ask again about a failed one
+        if not now:
             break
-        rng.shuffle(entries_now)
-        lines = '\n'.join(f'{n}. {v} | {qs[k][1]["what"]} | chart: {qs[k][0]["symbol"]} {qs[k][0]["timeframe"]}'
-                          for n, (k, v, _) in enumerate(entries_now, 1))
-        got, usage = ask(model, views_b64, PROMPT + lines, ANSWERS)
+        rng.shuffle(now)
+        lines = "\n".join(
+            f"{n}. {v} | {_line(qs[k].level['what'])} | chart: {_line(qs[k].chart['symbol'])} "
+            f"{_line(qs[k].chart['timeframe'])}"
+            for n, (k, v) in enumerate(now, 1)
+        )
+        got, usage = ask(model, views, PROMPT + lines, ANSWERS)
         used.append(usage)
-        said = {i['number']: i['answer'] for i in got['items']}
-        passed -= {k for n, (k, _, real) in enumerate(entries_now, 1) if said.get(n) != ('yes' if real else 'no')}
-    for k in sorted(passed):
-        c, lv = qs[k]
-        lv['sure'] = True
-        c['uncertain'] = [u for u in c['uncertain'] if u != f'{lv["value"]}: seen in only one of two readings']
-        c.setdefault('cross_checked', []).append(lv['value'])
+        said = schema.verdicts(got, len(now))
+        for n, (k, v) in enumerate(now, 1):
+            real = v == qs[k].level["value"]
+            answer = said.get(n, "missing")
+            votes[k].append({"model": model, "shown": v, "real": real, "answer": answer})
+            if answer != ("yes" if real else "no"):
+                passed.discard(k)
+    for k, q in enumerate(qs):
+        if k in passed:
+            merge.set_status(
+                q.level,
+                SECOND_LOOK,
+                why="both models picked it out from altered copies",
+                votes=votes[k],
+            )
+            q.chart.setdefault("cross_checked", []).append(q.level["value"])
+            q.chart["uncertain"] = [
+                u for u in q.chart["uncertain"] if not u.startswith(q.level["value"] + ": ")
+            ]
+        else:
+            q.level["evidence"].append({"second_look": "not passed", "votes": votes[k]})
     return used
+
+
+def _line(text: str) -> str:
+    """One line, so text from a picture can't add entries to the list."""
+    return re.sub(r"[\s|]+", " ", text)[:200]
