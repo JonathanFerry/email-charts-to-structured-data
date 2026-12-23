@@ -9,7 +9,7 @@ from unittest import mock
 from email_charts import images, pipeline, reader, schema, store, workspace
 from email_charts.errors import InvalidAnswer, LimitError, ReaderError, ServiceError, SignInError
 from email_charts.schema import CORROBORATED, LEGACY, OBSERVED, SECOND_LOOK, UNCONFIRMED
-from tests.support import Case, Claude, chart, mail, picture, png, reading
+from tests.support import Case, Claude, chart, level, mail, picture, png, reading
 
 
 def mails(n):
@@ -276,10 +276,8 @@ class OneReading(Case):
 class Unclear(unittest.TestCase):
     def test_threshold(self):
         for clash, sure, unclear in ((3, 6, True), (3, 7, False), (2, 1, False), (0, 5, False)):
-            said = [{"value": "15"}, {"value": "17"}]
-            levels = [
-                {"value": "1?", "status": "disputed", "evidence": [{"readings": said}]}
-            ] * clash
+            step = {"about": "digits", "readings": [level("15"), level("17")]}
+            levels = [{"value": "1?", "status": "disputed", "evidence": [step]}] * clash
             levels += [{"value": "15", "status": CORROBORATED, "evidence": [{}]}] * sure
             self.assertEqual(pipeline.too_blurry({"charts": [{"levels": levels}]}), unclear)
 

@@ -34,7 +34,7 @@ def answering(rule, asked=None):
         if asked is not None:
             asked.append([v for _, v in rows])
         return {"items": [{"number": n, "answer": rule(model, v)} for n, v in rows]}, {
-            "model": model
+            "model": f"{model}-1"
         }
 
     return ask
@@ -68,7 +68,7 @@ class SecondLook(unittest.TestCase):
         level = self.settle(answering(right))["levels"][0]
         votes = level["evidence"][-1]["votes"]
         self.assertEqual(len(votes), 6)  # two models, one real number and two copies each
-        self.assertEqual({v["model"] for v in votes}, {"a", "b"})
+        self.assertEqual({(v["asked"], v["model"]) for v in votes}, {("a", "a-1"), ("b", "b-1")})
         self.assertEqual({v["answer"] for v in votes if v["real"]}, {"yes"})
         self.assertEqual({v["answer"] for v in votes if not v["real"]}, {"no"})
         failed = self.settle(answering(lambda m, v: "yes"))["levels"][0]

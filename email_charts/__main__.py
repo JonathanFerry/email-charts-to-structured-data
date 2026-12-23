@@ -97,8 +97,8 @@ def _work(cfg: Config, a: argparse.Namespace) -> int:
             # Only now: a run whose results could not be written is not on record as done.
             workspace.add(cfg, "runs.jsonl", {**facts, "version": __version__})
             print(
-                f"Results: {done['chart_entries']} chart entries, {done['unfinished']} images still "
-                f"to finish. See {cfg.path('results', 'SUMMARY.md')}"
+                f"Results: {done['chart_entries']} chart entries. Images still to finish: "
+                f"{report.unfinished(done)}. See {cfg.path('results', 'SUMMARY.md')}"
             )
     return code
 

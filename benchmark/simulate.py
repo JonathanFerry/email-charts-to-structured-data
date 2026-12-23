@@ -2,7 +2,8 @@
 
 THIS SAYS NOTHING ABOUT HOW WELL CLAUDE READS. The mistake rates below were chosen by hand before the first
 run and are deliberately pessimistic. What it does show is what the rules do with known mistakes: how many
-become false confirmations, and how many right numbers are left unconfirmed.
+become false confirmations, and how many right numbers are left unconfirmed. Sorting is not simulated: every
+picture goes straight to the two readings.
 """
 
 from __future__ import annotations
@@ -12,6 +13,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from .charts import Item, Label, Panel
+from .roles import role
+from .score import ROLES
 
 DIGITS = "0123456789"
 
@@ -27,6 +30,7 @@ class Rates:
     fact: float = 0.03
     chart: float = 0.02  # wrong about whether there is a chart
     fooled: float = 0.01  # a second-look answer that is wrong
+    swayed: float = 0.3  # says yes to a number that is there, but on another chart or kind of label
 
 
 HARD = Rates(digit=0.15, both=0.015, missed=0.12, fact=0.08)
@@ -119,24 +123,38 @@ def read(it: Item, model: str) -> dict[str, Any]:
 
 
 def second_look(it: Item) -> Any:
-    """Answers "is this number there?" from the truth, with some mistakes."""
+    """Answers "is this number there?" from the truth, with some mistakes.
+
+    A number counts as there if it is on the chart and kind of label the question names. If it is somewhere
+    else in the picture, a reader sometimes says yes all the same.
+    """
     shared, rate = _shared(it), RATES.get(it.category, Rates())
-    there = {
-        shared.get((i, j), x.value).replace(",", "")
+    there = [
+        (p, x.role, shared.get((i, j), x.value).replace(",", ""))
         for i, p in enumerate(it.panels)
         for j, x in enumerate(p.labels)
         if not x.covered
-    }
+    ]
 
     def ask(model: str, views: Any, text: str, schema: Any, timeout: float = 0) -> Any:
         rng = random.Random(f"{it.id}/{model}/look")
         out = []
         for row in text.split("The list, as data:\n")[1].splitlines():
             n, _, rest = row.partition(". ")
-            yes = rest.split(" | ")[0].replace(",", "") in there
+            value, what, chart = rest.split(" | ")
+            symbol, _, bars = chart.removeprefix("chart: ").partition(" ")
+            same = [t for t in there if t[2] == value.replace(",", "")]
+            yes = any(
+                symbol == p.symbol
+                and bars in ("", p.timeframe)
+                and role(what, value) in ROLES[kind]
+                for p, kind, _ in same
+            )
+            if same and not yes:
+                yes = rng.random() < rate.swayed
             if rng.random() < rate.fooled:
                 yes = not yes
             out.append({"number": int(n), "answer": "yes" if yes else "no"})
-        return {"items": out}, {}
+        return {"items": out}, {"model": f"{model}-simulated-1"}
 
     return ask

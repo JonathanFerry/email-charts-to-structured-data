@@ -72,10 +72,33 @@ def same_value(a: str, b: str) -> bool:
     return x == y or (not (x and y) and set((x or y).split()) <= _HARMLESS)
 
 
+# Printed on the picture, but not a mark on the chart: the scale, or a line of quotes.
+_SCALE = re.compile(
+    r"\bticks?\b|\bgrid\w*|\b(quote|quotes|ohlc|status|header|legend|data) (line|bar|row|box|window|value|header)|\bohlc\b|"
+    r"\bplain\b|\b(axis|scale) (number|value|label|figure|mark|text)s?\b|\b(number|value|figure)s? (on|of|from|along) "
+    r"(the |an? )?(\w+[- ])?(axis|scale)\b|^\W*(the |[xy][- ]?|price |right |left )*(axis|scale)\W*$",
+    re.I,
+)
+_MARKED = re.compile(
+    r"\b(tag|box|flag|highlight\w*|marker|arrow|last|current|cursor|colou?red)\b", re.I
+)
+
+
+def is_printed(value: str, what: str) -> bool:
+    """Is this a number that a label could show, whether or not all of it was read?"""
+    return bool(re.search(r"[0-9]", value)) and not _ESTIMATE.search(value + " | " + what)
+
+
 def why_not_a_number(value: str, what: str = "") -> str:
     """Why this can never be confirmed as a printed number, or "" if it can."""
     if _ESTIMATE.search(value) or _ESTIMATE.search(what):
         return "an estimate, not a printed number"
+    if _SCALE.search(what) and (
+        not _MARKED.search(what) or re.search(r"\bquotes?\b|\bohlc\b", what, re.I)
+    ):
+        return "part of the scale or a quote line, not a mark on the chart"
+    if role(what) == MIXED:
+        return "described as two kinds of label at once"
     if any(ch.isnumeric() and ch not in "0123456789" for ch in value):
         return "digits of a kind this tool does not compare"
     if not re.search(r"[0-9]", value):
@@ -96,11 +119,16 @@ _SPECIFIC = (
 )
 
 
+MIXED = "mixed"
+# An arrow can point at a high, and a ladder can start at one. A cursor readout is never also something else.
+_TOGETHER = {"arrow", "point", "last price", "ladder", "fan"}
+
+
 def role(what: str, value: str = "") -> str:
     """Which kind of label this is, or "" when the reader's words don't say, or say two things."""
     found = [name for name, words in _SPECIFIC if re.search(words, what, re.I)]
     if len(found) > 1:
-        return ""
+        return "" if set(found) <= _TOGETHER else MIXED
     # "61.80% (138.20)" says itself that it belongs to a ladder or fan, whatever the words.
     if not found and SHARE.match(plain(value)):
         return "ladder"
@@ -116,7 +144,7 @@ def same_role(a: str, b: str) -> bool:
     price is what it marks, so "tag" fits those, and so does a reading that doesn't say. A cursor readout
     is not a mark on the chart at all, so it fits nothing but itself."""
     vague = {"tag", ""}
-    return a == b or (bool({a, b} & vague) and "cursor" not in (a, b))
+    return a == b or (bool({a, b} & vague) and not {"cursor", MIXED} & {a, b})
 
 
 def timeframe(text: str) -> str:
@@ -155,6 +183,7 @@ _ALIASES = (
 )
 
 _CURRENCIES = "usd|eur|gbp|jpy|cny|chf|cad|aud"
+_PAIRED = _CURRENCIES + "|nzd|sek|nok|dkk|pln|mxn|brl|zar|inr|krw|hkd|sgd|cnh|xau|xag|btc|eth"
 # Beside a name, these say where. If two names give different ones, they are different series.
 _PLACES = frozenset(
     "us usa uk eu euro eurozone europe japan china germany france canada australia india brazil global "
@@ -200,7 +229,10 @@ def _tidy(text: str) -> str:
     )
     text = re.sub(r"\bU\.\s?S\.?(\s?A\b\.?)?", "US", text)
     text = re.sub(r"\bS\s?&\s?P\s?(?=[0-9])", "S&P ", text, flags=re.I)
-    return re.sub(rf"\b({_CURRENCIES})\s?/\s?({_CURRENCIES})\b", r"\1\2", text, flags=re.I)
+    # EUR/USD, EUR-USD, EUR USD and EURUSD are one pair; USD/EUR is another one.
+    return re.sub(
+        rf"\b({_PAIRED})(?:\s?[/.:-]\s?|\s(?:to\s)?)({_PAIRED})\b", r"\1\2", text, flags=re.I
+    )
 
 
 def _tokens(text: str) -> frozenset[str]:
@@ -241,6 +273,23 @@ def _pieces(text: str) -> tuple[set[frozenset[str] | str], set[str]]:
         else:
             names.add(_ticker(words) or words)
     return names, places
+
+
+def _same_order(a: str, b: str) -> bool:
+    """Two names with the same words. The order matters if they are codes: "EUR per USD" is not "USD per
+    EUR". In a title it does not: "Asset class returns 2025" and "2025 asset class returns"."""
+
+    def codes(text: str) -> list[str]:
+        found = re.findall(r"[^\W_]+", text)
+        pair = re.compile(rf"({_PAIRED})", re.I)
+        return [
+            w.lower()
+            for w in found
+            if pair.fullmatch(w)
+            or (re.fullmatch(r"[A-Z]{2,5}", w) and w.lower() not in _CONTEXT | _FAMILIES | _FILLER)
+        ]
+
+    return codes(a) == codes(b) or not (codes(a) and codes(b))
 
 
 def _described(a: str, b: str) -> bool:
@@ -285,7 +334,7 @@ def same_symbol(a: str, b: str) -> bool:
         return re.findall(r"[^\W_]+", a.lower()) == re.findall(r"[^\W_]+", b.lower())
     x, y = symbol(a), symbol(b)
     if x == y:
-        return True
+        return _same_order(a, b)
     (names_a, places_a), (names_b, places_b) = _pieces(a), _pieces(b)
     if _differ(a, b, places_a, places_b):
         return False
@@ -307,3 +356,26 @@ def same_symbol(a: str, b: str) -> bool:
             for q in only_b
         )
     )
+
+
+# What a description says is plotted. Two descriptions that name different ones are two charts.
+_MEASURES_SHOWN = (
+    ("price", r"\b(clos(e|ing)|price|prices|candles?|candlesticks?|ohlc)\b"),
+    ("volume", r"\b(volumes?|turnover)\b"),
+    ("yield", r"\b(yields?|interest rates?|policy rates?)\b"),
+    (
+        "change",
+        r"\b(returns?|percent(age)? changes?|year[- ]over[- ]year|yoy|growth|performance)\b",
+    ),
+    ("breadth", r"\b(breadth|advance\w*|percent(age)? of (stocks|members)|new highs)\b"),
+    ("earnings", r"\b(earnings|revenues?|eps|sales|profits?|margins?|dividends?)\b"),
+    ("valuation", r"\b(valuations?|p/?e|cape|price[- ]to[- ]\w+)\b"),
+    ("volatility", r"\b(volatility|vix)\b"),
+    ("drawdown", r"\bdrawdowns?\b"),
+    ("flows", r"\b(flows?|inflows?|outflows?|positioning|open interest)\b"),
+    ("sentiment", r"\b(sentiment|survey|bullish|bearish)\b"),
+)
+
+
+def measured(text: str) -> frozenset[str]:
+    return frozenset(name for name, words in _MEASURES_SHOWN if re.search(words, text, re.I))

@@ -230,6 +230,7 @@ def run(svc: Any, cfg: Config, limit: int | None = None) -> tuple[int, int]:
             request = svc.users().messages().get(userId="me", id=i, format="raw")
             m = request.execute(num_retries=RETRIES)
             raw, when = base64.urlsafe_b64decode(m["raw"] + "=="), int(m["internalDate"])
+            when = min(max(when, 0), workspace.LAST_DATE)  # a sender can claim any date
         except Exception as e:
             if stop := _stopper(e):
                 raise stop from None

@@ -39,6 +39,7 @@ LIKE = {
     "5": "63", "6": "58", "7": "12", "8": "36", "9": "47",
 }  # fmt: skip
 COPIES = 2
+SAME_MODEL = "not counted: the answers are not known to come from two different models"
 
 Ask = Callable[..., tuple[Any, Json]]
 
@@ -100,7 +101,9 @@ def questions(result: Json) -> Iterator[Question]:
         if any(
             other is not lv
             and set(numbers.numbers(other["value"])) == set(numbers.numbers(lv["value"]))
-            and (d is c or not merge.conflict(c, d))
+            and (
+                d is c or merge.conflict(c, d) not in ("symbol", "timeframe")
+            )  # all it is asked by
             for d, other in everything
         ):
             _note(lv, "not asked: listed twice, so it is ambiguous")
@@ -148,9 +151,21 @@ def settle(
         for n, (k, v) in enumerate(now, 1):
             real = v == qs[k].level["value"]
             answer = said.get(n, "missing")
-            votes[k].append({"model": model, "shown": v, "real": real, "answer": answer})
+            votes[k].append(
+                {
+                    "asked": model,
+                    "model": usage.get("model") or "",
+                    "shown": v,
+                    "real": real,
+                    "answer": answer,
+                }
+            )
             if answer != ("yes" if real else "no"):
                 passed.discard(k)
+    if len(used) > 1 and not reader.different([u.get("model") for u in used]):
+        for k, q in enumerate(qs):
+            q.level["evidence"].append({"second_look": SAME_MODEL, "votes": votes[k]})
+        return used
     for k, q in enumerate(qs):
         if k in passed:
             merge.set_status(

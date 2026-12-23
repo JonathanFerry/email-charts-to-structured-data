@@ -90,10 +90,10 @@ class Scripted:
         if answer is reader.READ and "Another one" in text:
             if self.down:
                 raise errors.ReaderError("Claude Code reported a problem: overloaded")
-            return OTHER, {"model": f"mock-{model}"}
+            return OTHER, {"model": f"mock-{model}-1"}
         script = Claude({"opus": FIRST, "sonnet": SECOND}, real=["311.75"])
         got, _ = script(model, imgs, text, answer)
-        return got, {"model": f"mock-{model}"}
+        return got, {"model": f"mock-{model}-1"}
 
 
 def main() -> int:

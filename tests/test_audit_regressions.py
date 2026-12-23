@@ -1,0 +1,482 @@
+"""One test for each defect the second independent audit reported or that turned up while fixing them."""
+
+import copy
+import json
+import os
+import random
+import unittest
+from collections import Counter
+from unittest import mock
+
+from benchmark import charts, roles, run, score, simulate
+from email_charts import __main__ as cli
+from email_charts import crosscheck, numbers, pipeline, reader, store, workspace
+from email_charts.errors import EXIT_OK, EXIT_PARTIAL, WorkspaceError
+from email_charts.schema import (
+    CONFIRMED,
+    CORROBORATED,
+    DISPUTED,
+    OBSERVED,
+    SECOND_LOOK,
+    UNCONFIRMED,
+)
+from tests.support import Case, Claude, chart, mail, picture, png, reading
+
+
+def combine(a, b, **kw):
+    return pipeline.combine(reading(*a), reading(*b), **kw)
+
+
+def statuses(r):
+    return [x["status"] for c in r["charts"] for x in c["levels"]]
+
+
+class Answering(Claude):
+    """Claude, with a say in which model is named on each answer."""
+
+    def __init__(self, name, *args, **kw):
+        super().__init__(*args, **kw)
+        self.name = name
+
+    def __call__(self, model, imgs, text, schema, timeout=0):
+        answer, facts = super().__call__(model, imgs, text, schema, timeout)
+        return answer, {**facts, "model": self.name(self.calls[-1][0], model)}
+
+
+TWO = {"opus": reading(chart("AAA", "11.25", "57.25")), "sonnet": reading(chart("AAA", "11.25"))}
+
+
+# --- 1. Which model really answered ---------------------------------------------------------------
+class ModelIdentity(Case):
+    def result(self, name, real=("57.25",)):
+        self.process({"1": mail("a", png(picture(1)))}, Answering(name, TWO, real=real))
+        row = self.rows("reads.jsonl")[-1]
+        return row, row["result"]["charts"][0]
+
+    def test_a_second_look_by_one_model_under_two_names_confirms_nothing(self):
+        row, c = self.result(lambda kind, m: "m-1" if kind == "look" else f"{m}-1")
+        self.assertEqual([x["status"] for x in c["levels"]], [CORROBORATED, UNCONFIRMED])
+        self.assertEqual(row["second_look"], crosscheck.SAME_MODEL)
+        votes = c["levels"][1]["evidence"][-1]["votes"]
+        self.assertEqual({(v["asked"], v["model"]) for v in votes}, {("opus", "m-1"), ("sonnet", "m-1")})  # fmt: skip
+
+    def test_two_different_models_do(self):
+        row, c = self.result(lambda kind, m: f"{m}-1")
+        self.assertEqual([x["status"] for x in c["levels"]], [CORROBORATED, SECOND_LOOK])
+        self.assertEqual(c["match"]["status"], CORROBORATED)
+        self.assertEqual((row["requested"], row["models"]), (["opus", "sonnet"], ["opus-1", "sonnet-1"]))  # fmt: skip
+
+    def test_without_two_known_and_different_models_nothing_is_corroborated(self):
+        for name in (
+            lambda kind, m: None,
+            lambda kind, m: "",
+            lambda kind, m: m,  # only the name that was asked for
+            lambda kind, m: "m-1",
+            lambda kind, m: "m-1" if m == "opus" else "",
+        ):
+            with self.subTest(name("read", "opus")):
+                for f in ("reads.jsonl", "partial.jsonl"):
+                    if os.path.exists(self.cfg.path(f)):
+                        os.unlink(self.cfg.path(f))
+                row, c = self.result(name)
+                found = [c["match"]["status"], *(f["status"] for f in c["metadata"].values())]
+                found += [x["status"] for x in c["levels"]]
+                self.assertFalse(CONFIRMED & set(found), found)
+                self.assertNotEqual(row["result"]["presence"]["status"], CORROBORATED)
+                self.assertEqual(row["requested"], ["opus", "sonnet"])
+
+    def test_the_same_holds_for_answers_saved_earlier(self):
+        self.result(lambda kind, m: "m-1" if kind == "look" else f"{m}-1")
+        os.unlink(self.cfg.path("reads.jsonl"))
+        ai = Claude(TWO, real=["57.25"])  # would now confirm it, but is not asked
+        pipeline.read(self.cfg, ask=ai)
+        self.assertEqual(ai.calls, [])
+        self.assertNotIn(SECOND_LOOK, statuses(self.rows("reads.jsonl")[-1]["result"]))
+
+    def test_a_saved_answer_has_to_say_which_model_gave_it(self):
+        self.result(lambda kind, m: f"{m}-1")
+        r = self.rows("partial.jsonl")[0]
+        for call in ({"model": "opus-1"}, {"requested": "opus"}, {"requested": "sonnet", "model": "opus-1"}):  # fmt: skip
+            store.write(self.cfg.path("partial.jsonl"), json.dumps({**r, "call": call}) + "\n")
+            with self.assertRaisesRegex(WorkspaceError, "damaged at line 1"):
+                pipeline.read(self.cfg, ask=Claude())
+
+    def test_names_of_one_model(self):
+        same = ("claude-opus-5", "claude-opus-5-20260101", "us.anthropic.claude-opus-5-v1:0",
+                "claude-opus-5@20260101", "claude-opus-5[1m]", "Claude-Opus-5")  # fmt: skip
+        self.assertEqual({reader.model_id(n) for n in same}, {"claude-opus-5"})
+        self.assertFalse(reader.different(list(same[:2])))
+        self.assertTrue(reader.different(["claude-opus-5", "claude-opus-5-1"]))
+        for unknown in ("opus", "", None, 5):
+            self.assertFalse(reader.different(["claude-opus-5", unknown]), unknown)
+
+    def test_the_name_comes_from_the_answer_not_from_the_start_report(self):
+        start = {"type": "system", "subtype": "init", "model": "claude-opus-5"}
+        said = {"type": "assistant", "message": {"model": "claude-sonnet-5"}}
+        other = {"type": "assistant", "message": {"model": "claude-haiku-5"}}
+        self.assertEqual(reader._answered([start, said, said]), "claude-sonnet-5")
+        self.assertEqual(reader._answered([start]), "")
+        self.assertEqual(reader._answered([start, said, other]), "")
+
+
+# --- 2. Repeatability -----------------------------------------------------------------------------
+class Repeatability(unittest.TestCase):
+    def score(self, a, b):
+        one, two = (pipeline.combine(reading(*x), reading(*copy.deepcopy(x))) for x in (a, b))
+        return pipeline.agreement(one, two)
+
+    def test_charts_that_contradict_each_other_share_nothing(self):
+        for a, b in (
+            (chart("AAA", "123"), chart("BBB", "123")),
+            (chart("AAA", "123"), chart("AAA", "123", timeframe="Weekly")),
+            (chart("AAA", "123", shows="Closing price"), chart("AAA", "123", shows="Trading volume")),
+            (chart("", "123", shows=""), chart("", "123", shows="")),
+            (chart("", "123", shows=""), chart("AAA", "123", shows="Price of AAA")),
+        ):  # fmt: skip
+            got = self.score([a], [b])
+            self.assertEqual((got.same, got.confirmed_same), (0, 0), (a, b))
+        r = self.score([chart("AAA", "123")], [chart("BBB", "123")])
+        self.assertEqual(r.confirmed_all, 2)
+
+    def test_panels_that_can_not_be_told_apart_share_nothing(self):
+        a = [chart("AAA", "1.5", "2.5"), chart("AAA", "3.5", "4.5")]
+        b = [chart("AAA", "9.5"), chart("AAA", "8.5")]
+        self.assertEqual(self.score(a, b).confirmed_same, 0)
+
+    def test_the_order_of_panels_does_not_matter(self):
+        a = [chart("AAA", "123", "5.5"), chart("BBB", "123", "7.5")]
+        r = self.score(a, a[::-1])
+        self.assertEqual((r.same, r.confirmed_same), (r.all, r.confirmed_all))
+        self.assertEqual(r.confirmed_all, 4)
+
+    def test_a_repeated_value_counts_as_often_as_it_was_given(self):
+        a = chart("AAA", ("123", "line"), ("123", "last price"))
+        r = self.score([a], [chart("AAA", ("123", "line"))])
+        self.assertEqual((r.confirmed_same, r.confirmed_all), (1, 2))
+
+    def test_the_source_counts(self):
+        r = self.score([chart("AAA", source="Alpha")], [chart("AAA", source="Beta")])
+        self.assertIn("first only: source alpha", r.differences)
+
+
+# --- 3. The benchmark's own scoring ---------------------------------------------------------------
+def panel(symbol="AAAA", *labels, **facts):
+    given = {"timeframe": "Daily", "date": "2026-01-01", "first_year": "2024", "last_year": "2026", "direction": "up", **facts}  # fmt: skip
+    return charts.Panel(symbol, labels=[charts.Label(*x) for x in labels], **given)
+
+
+def given(p, *levels):
+    """A perfect answer about one panel, or one with other numbers."""
+    facts = {"symbol": p.symbol, "timeframe": p.timeframe, "chart_date": p.date, "first_year": p.first_year, "last_year": p.last_year, "direction": p.direction}  # fmt: skip
+    rows = levels or [(x.value, x.role) for x in p.labels]
+    return {**facts, "levels": [{"value": v, "what": w, "sure": True} for v, w in rows]}
+
+
+class Scoring(unittest.TestCase):
+    def grade(self, panels, answers):
+        it = charts.Item("x", "x", True, panels)
+        c = score.grade(it, {"charts": answers}, roles.role)
+        for name, m in score.metrics(c).items():
+            if isinstance(m, dict):
+                self.assertTrue(0 <= m["low"] <= (m["share"] or 0) <= m["high"] <= 1 or not m["of"], name)  # fmt: skip
+        return c
+
+    def test_a_chart_given_twice_gets_credit_once(self):
+        p = panel("AAAA", ("5.25", "line", 0.5))
+        c = self.grade([p], [given(p), given(p)])
+        self.assertEqual((c["facts right"], c["facts"], c["true facts"]), (6, 12, 6))
+        self.assertEqual((c["confirmed right"], c["confirmed misplaced"]), (1, 1))
+        self.assertEqual((c["panels found"], c["charts"]), (1, 2))
+
+    def test_what_is_missing_counts_against_recall(self):
+        p, q = panel("AAAA", ("5.25", "line", 0.5)), panel("BBBB", ("7.25", "line", 0.5))
+        c = self.grade([p, q], [{**given(p), "chart_date": "", "direction": ""}])
+        self.assertEqual((c["facts right"], c["true facts"], c["labels"]), (4, 12, 2))
+        self.assertEqual((c["panels found"], c["panels"]), (1, 2))
+
+    def test_one_symbol_with_two_bar_sizes(self):
+        p = panel("AAAA", ("5.25", "line", 0.5))
+        q = panel("AAAA", ("7.25", "line", 0.5), timeframe="Weekly", date="2025-05-05")
+        c = self.grade([p, q], [given(q), given(p)])
+        self.assertEqual((c["facts right"], c["confirmed right"]), (12, 2))
+        swapped = [given(p, ("7.25", "line")), given(q, ("5.25", "line"))]
+        c = self.grade([p, q], swapped)
+        self.assertEqual((c["confirmed right"], c["confirmed misplaced"]), (0, 2))
+        c = self.grade(
+            [p, q], [given(p), given(p, ("7.25", "line"))]
+        )  # the second panel is missing
+        self.assertEqual((c["confirmed right"], c["panels found"]), (1, 1))
+
+    def test_as_many_labels_as_possible_are_paired(self):
+        p = panel("AAAA", ("5.25", "last price", 0.2), ("5.25", "line", 0.5))
+        c = self.grade([p], [given(p, ("5.25", "tag"), ("5.25", "last price"))])
+        self.assertEqual(c["confirmed right"], 2)
+
+    def test_any_answer_gives_shares_between_zero_and_one(self):
+        rng = random.Random(1)
+        items = [i for i in charts.items("dev") if i.panels]
+        for _ in range(300):
+            it = rng.choice(items)
+            answers = [given(rng.choice(rng.choice(items).panels + it.panels)) for _ in range(rng.randint(0, 4))]  # fmt: skip
+            self.grade(it.panels, answers)
+
+    def test_intervals(self):
+        for n in range(1, 60):
+            for good in range(n + 1):
+                low, high = score.wilson(good, n)
+                self.assertTrue(0 <= low <= good / n <= high <= 1, (good, n))
+        for good, n in ((2, 1), (-1, 3)):
+            with self.assertRaisesRegex(ValueError, "counted twice"):
+                score.wilson(good, n)
+
+    def test_pictures_panels_and_sorting_are_measured_apart(self):
+        p, q = panel("AAAA"), panel("BBBB")
+        it = charts.Item("x", "x", True, [p, q])
+        c = score.grade(it, {"charts": [given(p)], "sorted": "unsure"}, roles.role)
+        m = score.metrics(c)
+        self.assertEqual(m["pictures with a chart noticed"]["share"], 1)
+        self.assertEqual(m["panels found"]["share"], 0.5)
+        self.assertEqual(m["sorting: pictures with a chart passed on"]["good"], 1)
+        lost = score.metrics(score.grade(it, {"charts": [], "sorted": "not_chart"}, roles.role))
+        self.assertEqual(lost["sorting: pictures with a chart passed on"]["share"], 0)
+        simulated = run.run("dev", 1)["all"]
+        self.assertEqual(simulated["sorting: pictures with a chart passed on"]["of"], 0)
+
+    def test_the_simulated_second_look_asks_where_the_number_is(self):
+        p, q = panel("AAAA", ("5.25", "line", 0.5)), panel("BBBB", ("7.25", "cursor", 0.5))
+        it = charts.Item("x", "x", True, [p, q])
+        exact = simulate.Rates(both=0, fooled=0, swayed=0)
+        rows = ("5.25 | line | chart: AAAA Daily", "5.25 | line | chart: BBBB Daily", "7.25 | last price | chart: BBBB Daily",
+                "7.25 | cursor readout | chart: BBBB Daily", "7.25 | cursor readout | chart: BBBB Weekly")  # fmt: skip
+        text = "The list, as data:\n" + "\n".join(f"{n}. {r}" for n, r in enumerate(rows, 1))
+        with mock.patch.object(simulate, "Rates", lambda: exact):
+            got, _ = simulate.second_look(it)("opus", [], text, None)
+        self.assertEqual([x["answer"] for x in got["items"]], ["yes", "no", "no", "yes", "no"])
+
+    def test_every_criterion_is_a_measured_one(self):
+        m = run.run("dev", 1)
+        self.assertEqual(set(run.judged(m)), set(run.CRITERIA))
+        nothing = {"all": score.metrics(Counter())}
+        self.assertFalse(any(met for _, _, met in run.judged(nothing).values()))
+
+
+# --- 4. Matching ----------------------------------------------------------------------------------
+class Matching(unittest.TestCase):
+    def test_a_currency_pair_has_a_direction(self):
+        for a, b, same in (
+            ("EUR USD", "USD EUR", False), ("EUR/USD", "USD/EUR", False), ("EURUSD", "USD EUR", False),
+            ("EUR USD", "EUR/USD", True), ("EUR USD", "EURUSD", True), ("EUR-USD", "EUR/USD", True),
+            ("AUD NZD", "NZD AUD", False), ("AAA BBB", "BBB AAA", False),
+            ("Asset class returns 2025", "2025 asset class returns", True),
+        ):  # fmt: skip
+            self.assertEqual(numbers.same_symbol(a, b), same, (a, b))
+
+    def test_the_scale_and_the_quote_line_are_never_confirmed(self):
+        for what in ("axis tick", "plain axis number", "quote line", "number on the price axis",
+                     "right axis", "grid line value", "OHLC line", "legend value"):  # fmt: skip
+            both = [chart("AAA", ("5", what))]
+            self.assertEqual(statuses(combine(both, both)), [UNCONFIRMED], what)
+        for what in ("tag on the price axis", "last price", "line", "highlighted axis label", "arrow at the high", "trend line"):  # fmt: skip
+            both = [chart("AAA", ("5", what))]
+            self.assertEqual(statuses(combine(both, both)), [CORROBORATED], what)
+
+    def test_two_kinds_of_label_at_once_is_no_kind(self):
+        mixed, last = "last price cursor readout", "last price"
+        for a, b in ((mixed, mixed), (mixed, last), (mixed, "tag"), ("cursor/last price tag", "line")):  # fmt: skip
+            r = combine([chart("AAA", ("5", a))], [chart("AAA", ("5", b))])
+            self.assertFalse(CONFIRMED & set(statuses(r)), (a, b))
+
+    def test_charts_nobody_named_need_another_reason(self):
+        r = combine([chart("", "5")], [chart("", "5")])
+        self.assertEqual((statuses(r), r["charts"][0]["match"]["status"]), ([UNCONFIRMED], UNCONFIRMED))  # fmt: skip
+        self.assertNotIn(CORROBORATED, [f["status"] for f in r["charts"][0]["metadata"].values()])
+        r = combine([chart("", "5")], [chart("AAA", "5")])
+        self.assertEqual(statuses(r), [UNCONFIRMED])
+        told = [chart("", "5", shows="Copper to gold ratio since 1990")]
+        again = [chart("", "5", shows="Ratio of copper to gold")]
+        self.assertEqual(statuses(combine(told, again)), [CORROBORATED])
+
+    def test_one_symbol_but_two_different_things_plotted(self):
+        for x, y in (
+            ("Closing price of the index", "Trading volume in shares"),
+            ("10-year yield", "Bond price"),
+            ("Earnings per share", "Price/share candles"),
+        ):
+            r = combine([chart("AAA", "5", shows=x)], [chart("AAA", "5", shows=y)])
+            self.assertEqual(statuses(r), [DISPUTED], (x, y))
+        for x, y in (("Price", "Candlesticks with volume"), ("", "Price"), ("Index level", "Daily closes and moving average")):  # fmt: skip
+            r = combine([chart("AAA", "5", shows=x)], [chart("AAA", "5", shows=y)])
+            self.assertEqual(statuses(r), [CORROBORATED], (x, y))
+
+    def test_same_model_readings_do_not_corroborate_a_chart(self):
+        r = combine([chart("AAA", "5")], [chart("AAA", "5")], distinct=False)
+        self.assertEqual((r["charts"][0]["match"]["status"], statuses(r)), (OBSERVED, [OBSERVED]))
+
+    def test_readable_numbers_that_clash_make_a_picture_unclear(self):
+        a, b = ["15", "25", "35", "45", "50"], ["10", "20", "31.5", "42.75", "50"]
+        self.assertTrue(combine([chart("AAA", *a)], [chart("AAA", *b)])["unclear"])
+        more = [str(n) for n in range(100, 107)]  # 3 of 10 clash: below a third
+        r = combine([chart("AAA", "15", "25", "35", *more)], [chart("AAA", "10", "20", "31.5", *more)])  # fmt: skip
+        self.assertFalse(r["unclear"])
+
+    def test_numbers_only_one_reading_has_are_no_clash(self):
+        a = [chart("AAA", "50", "15", "25", "35", "45")]
+        self.assertFalse(combine(a, [chart("AAA", "50")])["unclear"])
+        self.assertFalse(combine(a, [chart("AAA", "50", "115", "125", "135")])["unclear"])
+
+
+# --- 5. Saved records -----------------------------------------------------------------------------
+class Records(Case):
+    def setUp(self):
+        super().setUp()
+        self.process({"1": mail("a", png(picture(1)))}, Claude(TWO, real=["57.25"]))
+        pipeline.check(self.cfg, 1, Claude(TWO, real=["57.25"]))
+        workspace.add(self.cfg, "problems.jsonl", {"file": "0" * 64 + ".png", "stage": "read", "why": "x"})  # fmt: skip
+
+    def refused(self, name, change):
+        """The changed row is reported with its line, repair sets it aside, and the next run works."""
+        with open(self.cfg.path(name), "rb") as fh:
+            before = fh.read()
+        row = self.rows(name)[-1]
+        change(row)
+        store.write(self.cfg.path(name), json.dumps(row) + "\n")
+        with self.subTest(file=name, row=json.dumps(row)[:300]):
+            with self.assertRaisesRegex(WorkspaceError, f"{name} is damaged at line 1.*repair"):
+                workspace.rows(self.cfg, name)
+            self.assertEqual(cli._repair(self.cfg), EXIT_OK)
+            self.assertEqual(workspace.rows(self.cfg, name), [])
+            workspace.state(self.cfg)
+        store.write(self.cfg.path(name), before)
+
+    def test_every_required_field_and_its_type(self):
+        """Take away or break every field of every kind of row, except the ones that may be absent."""
+        free = {
+            "emails.jsonl": {"schema", "linked_images", "unparsed"},
+            "sorted.jsonl": {"schema", "why", "requested"},
+            "reads.jsonl": set(),
+            "partial.jsonl": {"schema"},
+            "problems.jsonl": {"schema", "why"},
+            "checks.jsonl": {"schema", "seed", "at", "config", "differences"},
+        }
+        for name, optional in free.items():
+            for key in self.rows(name)[-1]:
+                if key not in optional:
+                    self.refused(name, lambda r, k=key: r.pop(k))
+                if key not in ("seed", "at", "config", "differences", "requested"):
+                    self.refused(name, lambda r, k=key: r.update({k: {"a": None}}))
+
+    def test_a_format_that_does_not_exist(self):
+        for name in workspace.CHECKS:
+            if name != "runs.jsonl":
+                for bad in (None, 0, 1, "2", True):
+                    self.refused(name, lambda r, b=bad: r.update(schema=b))
+
+    def test_a_row_from_a_newer_version_is_never_set_aside(self):
+        store.append(self.cfg.path("reads.jsonl"), {"schema": 3, "new": 1})
+        before = self.text("reads.jsonl")
+        for step in (workspace.state, cli._repair):
+            with self.assertRaisesRegex(WorkspaceError, "newer version"):
+                step(self.cfg)
+        self.assertEqual(self.text("reads.jsonl"), before)
+
+    def test_pictures_of_an_email(self):
+        for bad in ({"file": "a" * 64 + ".png"}, {"file": "a" * 64 + ".png", "sha256": "b" * 64}, {"sha256": "a" * 64}, "x", None):  # fmt: skip
+            self.refused("emails.jsonl", lambda r, b=bad: r.update(images=[b]))
+        for when in (-1, 10**18, 1.5, True):
+            self.refused("emails.jsonl", lambda r, w=when: r.update(date_ms=w))
+
+    def test_labels_and_repeats(self):
+        name = self.rows("sorted.jsonl")[0]["file"]
+        for bad in ({"label": "new"}, {"label": "skipped"}, {"label": "repeat"}, {"label": "repeat", "of": name}, {"label": "repeat", "of": "../x"}):  # fmt: skip
+            self.refused("sorted.jsonl", lambda r, b=bad: r.update(b))
+
+    def test_a_repeat_of_an_image_without_a_record_is_sorted_again(self):
+        name = self.rows("sorted.jsonl")[0]["file"]
+        os.unlink(self.cfg.path("reads.jsonl"))
+        row = {"file": name, "label": "repeat", "of": "f" * 64 + ".png"}
+        workspace.add(self.cfg, "sorted.jsonl", row)
+        self.assertEqual(workspace.state(self.cfg).unsorted(), [name])
+
+    def test_status_and_evidence_have_to_agree(self):
+        def level(n, **change):
+            return lambda r: r["result"]["charts"][0]["levels"][n].update(change)
+
+        def votes(r):
+            r["result"]["charts"][0]["levels"][1]["evidence"][-1]["votes"][0]["model"] = "sonnet-1"
+            for v in r["result"]["charts"][0]["levels"][1]["evidence"][-1]["votes"]:
+                v["model"] = "sonnet-1"
+
+        row = self.rows("reads.jsonl")[-1]
+        self.assertEqual(statuses(row["result"]), [CORROBORATED, SECOND_LOOK])
+        for change in (
+            level(0, status=UNCONFIRMED), level(0, sure=False), level(0, status="certain"), level(0, evidence=[]),
+            level(0, evidence=[{"status": CORROBORATED, "readings": [{"value": "1", "what": ""}, None]}]),
+            level(1, evidence=[{"status": SECOND_LOOK}]), votes, level(0, value=""),
+            lambda r: r.update(models=["opus-1", "opus-1"]), lambda r: r.update(models=["opus", "sonnet"]),
+            lambda r: r.update(models=["opus-1"]), lambda r: r.update(second_look="not needed"), lambda r: r.update(second_look="?"),
+            lambda r: r["result"].update(is_chart=False), lambda r: r["result"]["presence"].update(status="x"),
+            lambda r: r["result"]["charts"][0].update(direction="sideways"),
+            lambda r: r["result"]["charts"][0].update(chart_date="2026-02-30"),
+            lambda r: r["result"]["charts"][0]["metadata"].pop("symbol"),
+        ):  # fmt: skip
+            self.refused("reads.jsonl", change)
+
+    def test_a_corrupt_saved_answer(self):
+        for change in (
+            lambda r: r.update(answer={"items": [{"number": 1}]}), lambda r: r.update(answer="yes"),
+        ):  # fmt: skip
+            self.refused("partial.jsonl", change)
+        store.write(self.cfg.path("partial.jsonl"), json.dumps(self.rows("partial.jsonl")[0]) + "\n")  # fmt: skip
+        for change in (
+            lambda r: r["reading"].update(charts=[]), lambda r: r["reading"]["charts"][0].pop("levels"),
+            lambda r: r["reading"]["charts"][0].update(uncertain=[1]),
+        ):  # fmt: skip
+            self.refused("partial.jsonl", change)
+
+    def test_counts_that_can_not_be(self):
+        for bad in ({"same": 99}, {"same": -1}, {"all": 0, "same": 0}, {"confirmed_same": 9}, {"confirmed_all": 999}, {"all": True}):  # fmt: skip
+            self.refused("checks.jsonl", lambda r, b=bad: r.update(b))
+
+    def test_nothing_is_saved_that_the_next_run_would_refuse(self):
+        with self.assertRaisesRegex(ValueError, "expected form"):
+            workspace.add(self.cfg, "sorted.jsonl", {"file": "x", "label": "chart"})
+
+    def test_rows_from_before_0_2_still_work(self):
+        new = self.rows("reads.jsonl")[-1]
+        c = {"symbol": "AAA", "levels": [{"value": "5", "what": "line", "sure": True}, {"value": "6"}]}  # fmt: skip
+        old = {"file": new["file"], "email": "1", "model": "opus", "result": {"charts": [c]}}
+        store.write(self.cfg.path("reads.jsonl"), json.dumps(old) + "\n")
+        for name in ("emails.jsonl", "sorted.jsonl"):
+            rows = [{k: v for k, v in r.items() if k != "schema"} for r in self.rows(name)]
+            store.write(self.cfg.path(name), "".join(json.dumps(r) + "\n" for r in rows))
+        self.assertEqual(statuses(workspace.state(self.cfg).reads[new["file"]]["result"]), ["legacy", UNCONFIRMED])  # fmt: skip
+
+
+class ExitCodes(Case):
+    def command(self, *args):
+        config = os.path.join(self.dir, "config.toml")
+        with open(config, "w") as fh:
+            fh.write('senders = ["news@example.com"]\nafter = "2026/01/01"\n[reader]\nsend_to_claude = true\n')  # fmt: skip
+        with (
+            mock.patch.object(reader, "preflight", lambda m: "9"),
+            mock.patch.object(reader, "ask", Claude()),
+        ):
+            return cli.main([*args, "--config", config])
+
+    def test_an_image_that_is_gone_is_a_failure(self):
+        self.fetch({"1": mail("a", png(picture(1))), "2": mail("b", png(picture(2)))})
+        os.unlink(self.cfg.path("images", self.rows("emails.jsonl")[0]["images"][0]["file"]))
+        for _ in range(2):  # and stays one
+            self.assertEqual(self.command("sort"), EXIT_PARTIAL)
+        self.assertIn("1 images failed", self.out.getvalue())
+        self.assertIn("2 (1 after a problem, 1 not started yet)", self.out.getvalue())
+        self.assertIn("(1 after a problem, 1 not started yet)", self.text("results", "SUMMARY.md"))
+        self.assertEqual(self.rows("runs.jsonl")[-1]["exit_code"], EXIT_PARTIAL)
+
+    def test_a_limit_is_not_a_failure(self):
+        self.fetch({str(i): mail("a", png(picture(i))) for i in range(3)})
+        self.assertEqual(self.command("sort"), EXIT_OK)
+        self.assertEqual(self.command("read", "--limit", "1"), EXIT_OK)
+        said = self.out.getvalue()
+        self.assertIn("2 more images wait to be read: this run reads at most 1", said)
+        self.assertIn("2 (0 after a problem, 2 not started yet)", said)

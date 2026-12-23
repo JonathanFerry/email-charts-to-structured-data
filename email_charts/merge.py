@@ -55,6 +55,7 @@ class Pair(NamedTuple):
     second: int
     conflict: str = ""  # the identifying field the readings disagree on
     certain: bool = True  # False: other panels match just as well
+    known: bool = True  # False: nothing shows that they are the same chart
 
 
 def _words(text: str) -> set[str]:
@@ -76,7 +77,19 @@ def conflict(x: Json, y: Json) -> str:
     if x["symbol"] and y["symbol"] and not numbers.same_symbol(x["symbol"], y["symbol"]):
         return "symbol"
     a, b = numbers.timeframe(x["timeframe"]), numbers.timeframe(y["timeframe"])
-    return "timeframe" if a and b and a != b else ""
+    if a and b and a != b:
+        return "timeframe"
+    p, q = numbers.measured(x["shows"]), numbers.measured(y["shows"])
+    return "shows" if p and q and not p & q else ""
+
+
+def identified(x: Json, y: Json) -> bool:
+    """Is there evidence that these are one chart? The same name, or without one, much the same description.
+    That a picture has only one chart is not enough: each reading may have picked something else in it."""
+    if x["symbol"] and y["symbol"]:
+        return numbers.same_symbol(x["symbol"], y["symbol"])
+    shared = _words(x["shows"]) & _words(y["shows"])
+    return len(shared) >= 2 and _alike(x["shows"], y["shows"]) > 0.5
 
 
 def _likeness(x: Json, y: Json) -> float:
@@ -96,8 +109,8 @@ def _likeness(x: Json, y: Json) -> float:
 
 def pairs(a: list[Json], b: list[Json]) -> list[Pair]:
     """One-to-one, best evidence first. Charts without a counterpart are left out."""
-    if len(a) == len(b) == 1:  # one picture, one chart in each reading: necessarily the same one
-        return [Pair(0, 0, conflict(a[0], b[0]))]
+    if len(a) == len(b) == 1:
+        return [Pair(0, 0, conflict(a[0], b[0]), known=identified(a[0], b[0]))]
     scores = {
         (i, j): s
         for i, x in enumerate(a)
@@ -121,7 +134,7 @@ def pairs(a: list[Json], b: list[Json]) -> list[Pair]:
         while group:
             i, j = min(group, key=lambda k: (abs(k[0] - k[1]), k))
             clash = conflict(a[i], b[j]) or _twin_conflict(a, b, i, j)
-            out.append(Pair(i, j, clash, not doubt))
+            out.append(Pair(i, j, clash, not doubt, identified(a[i], b[j])))
             group = [k for k in group if k[0] != i and k[1] != j]
             todo = {k: s for k, s in todo.items() if k[0] != i and k[1] != j}
     return sorted(out)
@@ -183,7 +196,12 @@ def _blend(a: str, b: str) -> str:
 
 
 def levels(
-    a: list[Json], b: list[Json], conflict: str = "", certain: bool = True, independent: bool = True
+    a: list[Json],
+    b: list[Json],
+    conflict: str = "",
+    certain: bool = True,
+    distinct: bool = True,
+    known: bool = True,
 ) -> tuple[list[Json], list[str]]:
     """Match the numbers of one chart in two readings, each entry used once. Returns (levels, notes)."""
     left = list(range(len(b)))
@@ -198,8 +216,10 @@ def levels(
         why = why_not_a_number(x["value"], x["what"]) or why_not_a_number(y["value"], y["what"])
         if why:
             out[i] = observation(x, UNCONFIRMED, why=why, **said)
-        elif not independent:
-            out[i] = observation(x, OBSERVED, why="the same model read it twice", **said)
+        elif not distinct:
+            out[i] = observation(
+                x, OBSERVED, why="not known to be read by two different models", **said
+            )
         elif not certain:
             out[i] = observation(
                 x, DISPUTED, about="panel", why="more than one panel matches", **said
@@ -212,6 +232,8 @@ def levels(
                 why=f"the readings disagree on {_ABOUT[conflict]}",
                 **said,
             )
+        elif not known:
+            out[i] = observation(x, UNCONFIRMED, why=UNKNOWN_CHART, **said)
         else:
             if roles_a[i] != roles_b[j]:
                 said["label"] = "the kind of label is not corroborated"
@@ -333,7 +355,7 @@ def _alike(x: str, y: str) -> float:
     return len(a & b) / min(len(a), len(b)) if a and b else 0.0
 
 
-def _metadata(x: Json, y: Json, independent: bool) -> tuple[Json, Json, list[str]]:
+def _metadata(x: Json, y: Json, distinct: bool, one_chart: bool) -> tuple[Json, Json, list[str]]:
     """The fields both readings support, a status for each, and notes on the rest."""
     fields: Json = {}
     status: Json = {}
@@ -345,7 +367,8 @@ def _metadata(x: Json, y: Json, independent: bool) -> tuple[Json, Json, list[str
             status[k] = {"status": UNCONFIRMED, "readings": ["", ""]}
             continue
         if p and q and same_field(k, p, q):
-            status[k] = {"status": CORROBORATED if independent else OBSERVED, "readings": [p, q]}
+            same = CORROBORATED if one_chart else UNCONFIRMED  # a fact of which chart?
+            status[k] = {"status": same if distinct else OBSERVED, "readings": [p, q]}
             continue
         if p and q and k in ("source", "shows") and _alike(p, q):
             # Partly the same words: neither support nor a contradiction.
@@ -416,26 +439,28 @@ def single(a: Json) -> Json:
     }
 
 
+UNKNOWN_CHART = "neither a shared name nor the description shows that both readings mean this chart"
 ONE_SIDED = "only one of two readings has it on this chart"
 ONE_READING = "this chart was described in only one of two readings"
 
 
-def readings(a: Json, b: Json, independent: bool = True) -> Json:
-    """Merge two whole results. `independent` is False if both came from the same model."""
+def readings(a: Json, b: Json, distinct: bool = True) -> Json:
+    """Merge two whole results. `distinct` is False unless the answers are known to come from two different models."""
     charts, used_a, used_b = [], set(), set()
-    for i, j, clash, certain in pairs(a["charts"], b["charts"]):
+    for i, j, clash, certain, known in pairs(a["charts"], b["charts"]):
         x, y = a["charts"][i], b["charts"][j]
         used_a.add(i)
         used_b.add(j)
-        fields, status, notes = _metadata(x, y, independent)
-        lv, more = levels(x["levels"], y["levels"], clash, certain, independent)
+        c_ok = certain and known and not clash
+        fields, status, notes = _metadata(x, y, distinct, c_ok)
+        lv, more = levels(x["levels"], y["levels"], clash, certain, distinct, known)
         written, n1 = _union(x["written_notes"], y["written_notes"], "note")
         studies, n2 = _union(x["indicators"], y["indicators"], "indicator")
         unsure = _union(x["uncertain"], y["uncertain"], "")[0]
         if not certain:
             notes.append("the readings list several similar charts; which is which is unclear")
         c = {**fields, "levels": lv, "written_notes": written, "indicators": studies}
-        c["match"] = _match(clash, certain)
+        c["match"] = _match(clash, certain, known, distinct)
         charts.append((i, {**c, "uncertain": unsure + notes + n1 + n2 + more, "metadata": status}))
     for side, r, used in ((0, a, used_a), (1, b, used_b)):
         for i, c in enumerate(r["charts"]):
@@ -447,7 +472,7 @@ def readings(a: Json, b: Json, independent: bool = True) -> Json:
     out = [c for _, c in sorted(charts, key=lambda t: t[0])]
     _mark_moved(out)
     agree = a["is_chart"] == b["is_chart"]
-    status_ = (CORROBORATED if independent else OBSERVED) if agree else DISPUTED
+    status_ = (CORROBORATED if distinct else OBSERVED) if agree else DISPUTED
     if not agree:
         for c in out:
             c["uncertain"].insert(0, "one of the two readings found no chart in this picture")
@@ -460,13 +485,17 @@ def readings(a: Json, b: Json, independent: bool = True) -> Json:
     }
 
 
-def _match(clash: str, certain: bool) -> Json:
-    """Do both readings describe the same chart here?"""
+def _match(clash: str, certain: bool, known: bool, distinct: bool) -> Json:
+    """Do two different models describe the same chart here?"""
     if not certain:
         return {"status": DISPUTED, "why": "more than one panel matches"}
     if clash:
         return {"status": DISPUTED, "why": f"the readings disagree on {_ABOUT[clash]}"}
-    return {"status": CORROBORATED, "why": "both readings describe this chart"}
+    if not known:
+        return {"status": UNCONFIRMED, "why": UNKNOWN_CHART}
+    if not distinct:
+        return {"status": OBSERVED, "why": "not known to be read by two different models"}
+    return {"status": CORROBORATED, "why": "two models describe this chart"}
 
 
 def _mark_moved(charts: list[Json]) -> None:

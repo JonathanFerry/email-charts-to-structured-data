@@ -17,13 +17,15 @@ from dataclasses import asdict, dataclass, field
 from PIL import Image, ImageDraw, ImageFilter
 
 PER_CATEGORY = {"dev": 6, "holdout": 20}
-# The first holdout set was run during a code review, before the rules were final, so it was replaced.
-SEEDS = {"holdout": "holdout-2"}
+# The first holdout set was run during a code review, before the rules were final. The results of the second
+# one were known when the rules were changed after the second audit. So both were replaced.
+SEEDS = {"holdout": "holdout-3"}
 CATEGORIES = (
     *(
         "plain",
         "two panels",
         "same number twice",
+        "same symbol twice",
         "ladder",
         "two ladders",
         "signs",
@@ -32,6 +34,7 @@ CATEGORIES = (
     *("small", "wide", "blurry", "compressed", "covered digits", "screenshot", "not a chart"),
 )
 HERE = os.path.dirname(os.path.abspath(__file__))
+TIMEFRAMES = ("Daily", "Weekly", "Monthly", "60 min")
 SHARES = (0, 23.6, 38.2, 50, 61.8, 78.6, 100)
 
 
@@ -67,7 +70,7 @@ def _panel(rng: random.Random) -> Panel:
     last = rng.randint(first + 1, 2025)
     return Panel(
         "".join(rng.choice("BCDFGHJKLMNPQRSTVWXZ") for _ in range(4)),
-        rng.choice(("Daily", "Weekly", "Monthly", "60 min")),
+        rng.choice(TIMEFRAMES),
         f"{last}-{rng.randint(1, 12):02}-{rng.randint(1, 28):02}",
         str(first),
         str(last),
@@ -97,7 +100,9 @@ def item(split: str, category: str, n: int) -> Item:
     if category == "not a chart":
         return Item(f"{split}-{category}-{n}".replace(" ", "_"), category, False, [])
     panels = []
-    for _ in range(2 if category in ("two panels", "same number twice") else 1):
+    for _ in range(
+        2 if category in ("two panels", "same number twice", "same symbol twice") else 1
+    ):
         lo = round(rng.uniform(20, 3000), 2)
         hi = lo * rng.uniform(1.2, 1.8)
         if category == "signs":
@@ -123,6 +128,10 @@ def item(split: str, category: str, n: int) -> Item:
             for x in rng.sample(p.labels, 2):
                 x.covered = True
         panels.append(p)
+    if category == "same symbol twice":  # one market, two bar sizes
+        panels[1].symbol = panels[0].symbol
+        bars = [b for b in TIMEFRAMES if b != panels[0].timeframe]
+        panels[1].timeframe = rng.choice(bars)
     if category == "same number twice":
         panels[1].labels[-1].value = panels[0].labels[-1].value
     return Item(f"{split}-{category}-{n}".replace(" ", "_"), category, True, panels)
@@ -151,7 +160,7 @@ def _draw_panel(
     d: ImageDraw.ImageDraw, p: Panel, box: tuple[int, int, int, int], font: int
 ) -> None:
     x0, y0, x1, y1 = box
-    rng = random.Random(p.symbol)
+    rng = random.Random(p.symbol + p.timeframe)
     d.rectangle(box, outline="gray")
     d.text((x0 + 6, y0 + 3), f"{p.symbol}  {p.timeframe}  {p.date}", fill="black", font_size=font)
     top, bottom = y0 + 2 * font, y1 - 2 * font

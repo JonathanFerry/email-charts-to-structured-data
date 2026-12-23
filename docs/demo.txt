@@ -3,7 +3,7 @@ DEMO: made-up emails and scripted answers. No Gmail, no Claude, no accuracy clai
 --- 1. First run: 4 emails, one picture sent twice, and Claude fails on one chart
 Emails: 4 new, 0 failed
 Sorting: done
-  image 85336b20dd97 failed and will be tried again: Claude Code reported a problem: overloaded
+  image 53d648c23a71 failed and will be tried again: Claude Code reported a problem: overloaded
 Images: 1 read, 1 failed
 exit code 1 (some items failed), 8 requests
 
@@ -24,20 +24,20 @@ exit code 0 (done), 2 requests
 311.75            second_look   both models picked it out from altered copies
 
 --- 4. The evidence behind one second look: altered copies that had to be rejected
-opus    371.75  altered  no
-opus    311.76  altered  no
-opus    311.75  real     yes
-sonnet  311.75  real     yes
-sonnet  311.76  altered  no
-sonnet  371.75  altered  no
+mock-opus-1 371.75  altered  no
+mock-opus-1 311.76  altered  no
+mock-opus-1 311.75  real     yes
+mock-sonnet-1 311.75  real     yes
+mock-sonnet-1 311.76  altered  no
+mock-sonnet-1 371.75  altered  no
 
 --- 5. The same chart in a later email keeps that email's own words
 Reminder: Same chart as before. I now think it breaks out instead.
 same chart ID: True
 
 --- 6. Where a number came from
-observation df14609b4cc400b0-1.1, email 1
-models mock-opus, mock-sonnet; pipeline 0.2.0; settings b8aaa293a369
+observation f913ad163e78dabe-1.1, email 1
+models mock-opus-1, mock-sonnet-1; pipeline 0.2.0; settings b8aaa293a369
 
 --- 7. Validation summary (run.json)
 images: total: 3; chart, read: 2; sorted as not a chart: 1
@@ -57,4 +57,4 @@ unfinished: 0; files with checksums: 3
 - **Disputed numbers:** 455.10 (last price)
 - **Unclear:** 455.10: read as last price and cursor readout
 - **Arithmetic:** 61.80% (356.40) worked out from the other levels; read as 61.80% (3?6.40)
-- **Chart ID:** df14609b4cc400b0-1
+- **Chart ID:** f913ad163e78dabe-1

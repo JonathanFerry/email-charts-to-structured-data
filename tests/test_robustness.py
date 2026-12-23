@@ -409,7 +409,7 @@ class Damage(Case):
             with self.assertRaisesRegex(WorkspaceError, "line 1", msg=path):
                 workspace.state(self.cfg)
         part = self.rows("partial.jsonl")[0]
-        for key in ("asked", "model", "prompt", "email", "call", "reading"):
+        for key in ("asked", "prompt", "email", "call", "reading"):
             self.write(
                 "partial.jsonl", json.dumps({k: v for k, v in part.items() if k != key}) + "\n"
             )

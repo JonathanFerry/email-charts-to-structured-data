@@ -7,7 +7,7 @@ import re
 from collections import Counter, defaultdict
 from typing import Any
 
-from .charts import PREFIX, Item, Label
+from .charts import PREFIX, Item, Label, Panel
 
 # A reader may call a line's number a tag. It may not call a cursor readout anything else.
 ROLES = {
@@ -30,71 +30,121 @@ def matches(label: Label, value: str) -> bool:
 
 
 def wilson(good: int, n: int) -> tuple[float, float]:
-    """95% interval for a share. It assumes independent numbers; several come from one picture, so the
-    real uncertainty is somewhat larger."""
+    """95% interval for a share. It assumes separate numbers; several come from one picture, so the real
+    uncertainty is somewhat larger."""
+    if not 0 <= good <= n:
+        raise ValueError(f"{good} of {n} is not a share: something was counted twice")
     if not n:
         return 0.0, 1.0
     z, p = 1.96, good / n
     mid, half = p + z * z / (2 * n), z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))
-    return max(0.0, (mid - half) / (1 + z * z / n)), min(1.0, (mid + half) / (1 + z * z / n))
+    low, high = (mid - half) / (1 + z * z / n), (mid + half) / (1 + z * z / n)
+    return max(0.0, min(low, p)), min(1.0, max(high, p))
+
+
+FACTS = (
+    ("symbol", "symbol"), ("timeframe", "timeframe"), ("chart_date", "date"),
+    ("first_year", "first_year"), ("last_year", "last_year"), ("direction", "direction"),
+)  # fmt: skip
+
+
+def _is(ch: dict[str, Any], p: Panel, panels: list[Panel]) -> bool:
+    """Can this chart be that panel? It needs the panel's symbol. If other panels have the same symbol, the
+    timeframe and the date must not be theirs instead."""
+    if ch["symbol"] != p.symbol:
+        return False
+    for key, name in (("timeframe", "timeframe"), ("chart_date", "date")):
+        said = ch.get(key)
+        others = {getattr(q, name) for q in panels if q is not p and q.symbol == p.symbol}
+        if said and said != getattr(p, name) and said in others:
+            return False
+    return True
+
+
+def _facts_right(ch: dict[str, Any], p: Panel) -> int:
+    return sum(bool(ch.get(k)) and ch[k] == getattr(p, name) for k, name in FACTS)
+
+
+def pair(charts: list[dict[str, Any]], panels: list[Panel], role_of: Any) -> dict[int, int]:
+    """Which chart is which panel. Every panel is used at most once, so a chart given twice counts once.
+
+    Of all ways to do that, the one with the most right facts, then the most right labels.
+    """
+    # best[panels used so far] = (score, who is who)
+    best: dict[int, tuple[int, dict[int, int]]] = {0: (0, {})}
+    for i, ch in enumerate(charts):
+        gains = {
+            j: 1000 * (1 + _facts_right(ch, p)) + len(_hits(ch["levels"], p, role_of))
+            for j, p in enumerate(panels)
+            if _is(ch, p, panels)
+        }
+        for used, (score, who) in list(best.items()):
+            for j, gain in gains.items():
+                now = used | 1 << j
+                if not used & 1 << j and score + gain > best.get(now, (-1, {}))[0]:
+                    best[now] = (score + gain, {**who, i: j})
+    return max(best.values(), key=lambda b: b[0])[1]
+
+
+def _hits(levels: list[dict[str, Any]], p: Panel, role_of: Any) -> dict[int, int]:
+    """Which entry is which label: as many as possible, each used once, confirmed entries first."""
+    taken: dict[int, int] = {}
+
+    def place(i: int, tried: set[int]) -> bool:
+        x = levels[i]
+        for j, label in enumerate(p.labels):
+            if j in tried or not matches(label, x["value"]):
+                continue
+            if role_of(x["what"], x["value"]) not in ROLES[label.role]:
+                continue
+            tried.add(j)
+            if j not in taken or place(taken[j], tried):
+                taken[j] = i
+                return True
+        return False
+
+    for i in sorted(range(len(levels)), key=lambda i: not levels[i]["sure"]):
+        place(i, set())
+    return {i: j for j, i in taken.items()}
 
 
 def grade(it: Item, result: dict[str, Any], role_of: Any) -> Counter[str]:
-    """Count one picture. Each true label can be used once.
+    """Count one picture. Each true panel and each true label can be used once.
 
     right = the number, on the right panel, as a kind of label it can be. misplaced = the number is in the
-    picture, but not there. wrong = not in the picture.
+    picture, but not there, or given once too often. wrong = not in the picture.
     """
     c: Counter[str] = Counter(pictures=1)
-    said = bool(result["charts"])
-    c[
-        "chart " + ("found" if said else "missed")
-        if it.is_chart
-        else "false chart"
-        if said
-        else "no chart"
-    ] += 1
-    left = [(p.symbol, x) for p in it.panels for x in p.labels]
-    c["labels"] = len(left)
-    entries = [(ch["symbol"], x) for ch in result["charts"] for x in ch["levels"]]
-    entries.sort(
-        key=lambda e: not e[1]["sure"]
-    )  # a confirmed entry gets first claim on a true label
-
-    def fits(symbol: str, x: dict[str, Any], t: tuple[str, Label]) -> bool:
-        return (
-            t[0] == symbol
-            and matches(t[1], x["value"])
-            and role_of(x["what"], x["value"]) in ROLES[t[1].role]
-        )
-
-    for symbol, x in entries:
-        kind = "confirmed" if x["sure"] else "inferred" if x.get("status") == "inferred" else "open"
-        hit = next((t for t in left if fits(symbol, x, t)), None)
-        if hit:
-            left.remove(hit)
-            verdict = "right"
-        else:
-            known = any(matches(t, x["value"]) for p in it.panels for t in p.labels)
-            verdict = "misplaced" if known else "wrong"
-        c[f"{kind} {verdict}"] += 1
-    c["true facts"] = 6 * len(it.panels)
-    truth = {p.symbol: p for p in it.panels}
-    for ch in result["charts"]:
-        p = truth.get(ch["symbol"])
-        for key, want in (
-            ("symbol", p.symbol if p else None),
-            ("timeframe", p.timeframe if p else None),
-            ("chart_date", p.date if p else None),
-            ("first_year", p.first_year if p else None),
-            ("last_year", p.last_year if p else None),
-            ("direction", p.direction if p else None),
-        ):
-            if ch.get(key):  # blanks are left out here and counted as "facts left blank"
-                c["facts"] += 1
-                c["facts right"] += ch[key] == want
-            else:
-                c["facts left blank"] += 1
+    charts = result["charts"]
+    if it.is_chart:
+        c["picture " + ("found" if charts else "missed")] += 1
+    else:
+        c["false picture" if charts else "no chart"] += 1
+    if label := result.get("sorted"):  # live runs only
+        c[
+            f"sort {'chart' if it.is_chart else 'other'} {'out' if label == 'not_chart' else 'on'}"
+        ] += 1
+    who = pair(charts, it.panels, role_of)
+    c["panels"], c["charts"], c["panels found"] = len(it.panels), len(charts), len(who)
+    c["labels"] = sum(len(p.labels) for p in it.panels)
+    c["true facts"] = sum(bool(getattr(p, name)) for p in it.panels for _, name in FACTS)
+    for i, ch in enumerate(charts):
+        p = it.panels[who[i]] if i in who else None
+        hits = _hits(ch["levels"], p, role_of) if p else {}
+        for k, x in enumerate(ch["levels"]):
+            kind = (
+                "confirmed"
+                if x["sure"]
+                else "inferred"
+                if x.get("status") == "inferred"
+                else "open"
+            )
+            known = any(matches(t, x["value"]) for q in it.panels for t in q.labels)
+            c[f"{kind} {'right' if k in hits else 'misplaced' if known else 'wrong'}"] += 1
+        given = sum(bool(ch.get(k)) for k, _ in FACTS)
+        c["facts"] += given  # blanks are left out here and count as missing from the true facts
+        c["facts left blank"] += len(FACTS) - given
+        c["facts right"] += _facts_right(ch, p) if p else 0
     return c
 
 
@@ -125,8 +175,21 @@ def metrics(c: Counter[str]) -> dict[str, Any]:
         "facts given that are right": _share(c["facts right"], c["facts"]),
         "true facts given right": _share(c["facts right"], c["true facts"]),
         "facts left blank": _share(c["facts left blank"], c["facts"] + c["facts left blank"]),
-        "chart precision": _share(c["chart found"], c["chart found"] + c["false chart"]),
-        "chart recall": _share(c["chart found"], c["chart found"] + c["chart missed"]),
+        # Three different questions: is there a chart in the picture, which panels, and what sorting did.
+        "pictures said to have a chart that do": _share(
+            c["picture found"], c["picture found"] + c["false picture"]
+        ),
+        "pictures with a chart noticed": _share(
+            c["picture found"], c["picture found"] + c["picture missed"]
+        ),
+        "charts given that are a panel": _share(c["panels found"], c["charts"]),
+        "panels found": _share(c["panels found"], c["panels"]),
+        "sorting: pictures with a chart passed on": _share(
+            c["sort chart on"], c["sort chart on"] + c["sort chart out"]
+        ),
+        "sorting: other pictures left out": _share(
+            c["sort other out"], c["sort other on"] + c["sort other out"]
+        ),
     }
 
 

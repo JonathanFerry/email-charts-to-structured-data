@@ -10,8 +10,9 @@ import re
 import secrets
 from collections import Counter
 from dataclasses import dataclass, field
+from typing import Any
 
-from . import merge, schema, store
+from . import merge, reader, schema, store
 from .config import Config
 from .errors import WorkspaceError
 from .schema import Json
@@ -33,7 +34,8 @@ STATES = (
     *(CHART, NO_CHART, NOT_CHART, REPEAT, EXCLUDED, UNSUPPORTED, UNREADABLE),
     *(PENDING, WAITING, FAILED, UNAVAILABLE, HALF),
 )
-OPEN = frozenset({PENDING, WAITING, FAILED, UNAVAILABLE, HALF})  # work for a later run
+TROUBLE = frozenset({FAILED, UNAVAILABLE, HALF})  # something went wrong; the next run tries again
+OPEN = TROUBLE | {PENDING, WAITING}  # work for a later run
 
 _FINAL = {
     "not_chart": NOT_CHART,
@@ -44,6 +46,7 @@ _FINAL = {
 }
 _LABELS = {*_FINAL, "chart", "unsure", "unavailable", "skipped"}
 _NAME = re.compile(r"[0-9a-f]{64}\.[a-z0-9]+")
+LAST_DATE = 253_402_300_799_999  # the end of the year 9999, in milliseconds
 
 
 def _named(row: Json, key: str = "file") -> bool:
@@ -51,79 +54,217 @@ def _named(row: Json, key: str = "file") -> bool:
     return bool(_NAME.fullmatch(row[key]))
 
 
-def _email_ok(r: Json) -> bool:
-    return (
-        isinstance(r["id"], str)
-        and type(r["date_ms"]) is int
-        and all(isinstance(r[k], str) for k in ("from", "subject", "text", "html"))
-        and all(_named(im) for im in r["images"])
-    )
-
-
-def _read_ok(r: Json) -> bool:
-    """Everything the results need. Rows from before 0.2 have less in them; `upgrade` fills that in."""
-    current = bool(r.get("schema"))
-    res = r["result"]
-    if not (_named(r) and isinstance(r["email"], str) and isinstance(res["charts"], list)):
+# Every check below lists what later steps rely on. A row that fails is reported with its line number, and
+# `email-charts repair` can set it aside. A missing field raises KeyError, which counts as a failure.
+def _current(r: Json) -> bool:
+    """Is this row in today's format? Rows from before 0.2 have no "schema" at all, and less in them."""
+    if "schema" not in r:
         return False
-    if current and not (
-        type(res["is_chart"]) is bool
-        and isinstance(res["sender_says"], str)
-        and isinstance(res["presence"], dict)
-        and isinstance(r["models"], list)
-        and isinstance(r["second_look"], str)
-    ):
-        return False
-    return _charts_ok(res["charts"], current)
-
-
-def _charts_ok(charts: list[Json], current: bool) -> bool:
-    for c in charts:
-        if current and not all(isinstance(c[k], str) for k in schema.METADATA):
-            return False
-        for x in c["levels"] if current else c.get("levels", []):
-            if not isinstance(x["value"], str) or not isinstance(x.get("what", ""), str):
-                return False
-            if current and (x["status"] not in schema.STATUSES or not x["evidence"]):
-                return False
+    if type(r["schema"]) is int and r["schema"] > schema.SCHEMA_VERSION:
+        raise WorkspaceError("this workspace was used by a newer version of email-charts")
+    if type(r["schema"]) is not int or r["schema"] != schema.SCHEMA_VERSION:
+        raise ValueError("no such format")
     return True
 
 
-def _partial_ok(r: Json) -> bool:
-    if "answer" in r:  # one model's second look
-        named = _named(r) and all(isinstance(r[k], str) for k in ("asked", "prompt", "email"))
-        return named and isinstance(r["answer"], dict) and isinstance(r["call"], dict)
-    got = r["reading"]
+def _texts(r: Json, *keys: str) -> bool:
+    return all(isinstance(r[k], str) for k in keys)
+
+
+def _all_text(value: Any) -> bool:
+    return isinstance(value, list) and all(isinstance(x, str) for x in value)
+
+
+def _count(value: Any) -> bool:
+    return type(value) is int and value >= 0
+
+
+def _email_ok(r: Json) -> bool:
+    _current(r)  # the same fields in every version
     return (
-        _named(r)
-        and all(isinstance(r[k], str) for k in ("asked", "model", "prompt", "email"))
-        and isinstance(r["call"], dict)
-        and type(got["is_chart"]) is bool
-        and isinstance(got["sender_says"], str)
-        and all(isinstance(c[k], str) for c in got["charts"] for k in schema.METADATA)
+        _texts(r, "id", "from", "subject", "text", "html")
+        and bool(r["id"])
+        and _count(r["date_ms"])
+        and r["date_ms"] <= LAST_DATE
+        and isinstance(r["images"], list)
+        and all(_named(im) and im["sha256"] == im["file"].split(".")[0] for im in r["images"])
+        and _count(r.get("linked_images", 0))
+        and isinstance(r.get("unparsed", ""), str)
+    )
+
+
+def _sorted_ok(r: Json) -> bool:
+    current = _current(r)
+    if not _named(r) or r["label"] not in _LABELS or (current and r["label"] == "skipped"):
+        return False
+    if r["label"] == "repeat":
+        return _named(r, "of") and r["of"] != r["file"]
+    if current and r["label"] in schema.LABELS:  # decided by Claude
+        return _texts(r, "pixels", "model")
+    return _texts({"pixels": "", "why": "", **r}, "pixels", "why")
+
+
+_SECOND_LOOK = re.compile(r"(done|not needed)|(not done|not counted|failed): .*", re.S)
+
+
+def _read_ok(r: Json) -> bool:
+    current, res = _current(r), r["result"]
+    if not (_named(r) and _texts(r, "email") and isinstance(res["charts"], list)):
+        return False
+    if not current:  # what `upgrade` needs
+        return (
+            "second_look" not in r
+            and _texts({"model": "", **r}, "model")
+            and all(map(_old_chart_ok, res["charts"]))
+        )
+    return (
+        type(res["is_chart"]) is bool
+        and res["is_chart"] == bool(res["charts"])
+        and _texts(res, "sender_says")
+        and _all_text(res.get("sender_says_readings", []))
+        and res["presence"]["status"] in schema.STATUSES
+        and all(type(x) is bool for x in res["presence"]["readings"])
+        and _all_text(r["models"])
+        and _all_text(r["requested"])
+        and 1 <= len(r["models"]) == len(r["requested"]) == len(r["raw"])
+        and all(map(_reading_ok, r["raw"]))
+        and all(isinstance(c, dict) for c in r["calls"])
+        and _texts(r, "pipeline", "config", "prompt", "at", "second_look")
+        and bool(_SECOND_LOOK.fullmatch(r["second_look"]))
+        and all(_chart_ok(c, reader.different(r["models"])) for c in res["charts"])
+        and (r["second_look"] == "done" or not _uses(res, schema.SECOND_LOOK))
+    )
+
+
+def _uses(result: Json, status: str) -> bool:
+    return any(x["status"] == status for c in result["charts"] for x in c["levels"])
+
+
+def _old_chart_ok(c: Json) -> bool:
+    lists = ("written_notes", "indicators", "uncertain")
+    return (
+        _texts({**dict.fromkeys(schema.METADATA, ""), **c}, *schema.METADATA)
+        and all(_all_text(c.get(k, [])) for k in lists)
         and all(
-            isinstance(x["value"], str) and isinstance(x["what"], str)
-            for c in got["charts"]
-            for x in c["levels"]
+            _texts({"what": "", **x}, "value", "what") and type(x.get("sure", False)) is bool
+            for x in c.get("levels", [])
         )
     )
 
 
-def _check_ok(r: Json) -> bool:
-    counts = (
-        ("same", "all", "confirmed_same", "confirmed_all") if r.get("schema") else ("same", "all")
+def _facts_ok(c: Json) -> bool:
+    """What a reading and a finished chart have in common."""
+    return (
+        _texts(c, *schema.METADATA)
+        and (not c["chart_date"] or schema.check_date(c["chart_date"]))
+        and c["direction"] in schema.DIRECTIONS
+        and all(_all_text(c[k]) for k in ("written_notes", "indicators", "uncertain"))
+        and isinstance(c["levels"], list)
+        and all(_texts(x, "value", "what") and bool(x["value"]) for x in c["levels"])
     )
-    return _named(r) and all(type(r[k]) is int for k in counts)
+
+
+def _reading_ok(got: Json) -> bool:
+    return (
+        type(got["is_chart"]) is bool
+        and isinstance(got["charts"], list)
+        and got["is_chart"] == bool(got["charts"])
+        and _texts(got, "sender_says")
+        and all(map(_facts_ok, got["charts"]))
+    )
+
+
+def _chart_ok(c: Json, distinct: bool) -> bool:
+    """A finished chart. `distinct`: were the readings by two models known to be different?"""
+    facts = [c["metadata"][k] for k in schema.METADATA]
+    if "match" in c:
+        facts.append(c["match"])
+    return (
+        _facts_ok(c)
+        and all(f["status"] in schema.STATUSES for f in facts)
+        and (distinct or not any(f["status"] in schema.CONFIRMED for f in facts))
+        and _all_text(c.get("arithmetic", []))
+        and all(_level_ok(x, distinct) for x in c["levels"])
+    )
+
+
+def _level_ok(x: Json, distinct: bool) -> bool:
+    """The status must be the last one in the evidence, and a confirmed one must have its evidence."""
+    steps = [e for e in x["evidence"] if "status" in e]
+    if not (
+        _texts(x, "role")
+        and x["status"] in schema.STATUSES
+        and steps
+        and steps[-1]["status"] == x["status"]
+        and x["sure"] is schema.is_confirmed(x)
+        and all(_said_ok(e.get("readings", [])) for e in steps)
+    ):
+        return False
+    if x["status"] == schema.CORROBORATED:
+        said = steps[-1]["readings"]
+        return distinct and len(said) == 2 and all(said)
+    if x["status"] == schema.SECOND_LOOK:
+        votes = steps[-1]["votes"]
+        yes = [v["model"] for v in votes if v["real"] is True and v["answer"] == "yes"]
+        copies = [v for v in votes if v["real"] is False]
+        return (
+            distinct
+            and reader.different(yes)
+            and bool(copies)
+            and all(v["answer"] == "no" for v in copies)
+        )
+    return True
+
+
+def _said_ok(said: Any) -> bool:
+    return isinstance(said, list) and all(s is None or _texts(s, "value", "what") for s in said)
+
+
+def _partial_ok(r: Json) -> bool:
+    _current(r)
+    call = r["call"]
+    if not (_named(r) and _texts(r, "asked", "prompt", "email") and _texts(call, "model")):
+        return False
+    if call["requested"] != r["asked"]:
+        return False
+    if "answer" in r:  # one model's second look
+        schema.verdicts(r["answer"], 0)  # raises if it can't be used
+        return True
+    return _reading_ok(r["reading"])
+
+
+def _check_ok(r: Json) -> bool:
+    if not _named(r) or not 0 <= r["same"] <= r["all"] or not _count(r["all"]):
+        return False
+    if not _current(r):
+        return _count(r["same"])
+    sure, all_sure = r["confirmed_same"], r["confirmed_all"]
+    return (
+        all(map(_count, (r["same"], sure, all_sure)))
+        and r["all"] > 0
+        and sure <= all_sure <= r["all"]
+        and sure <= r["same"]
+    )
+
+
+def _problem_ok(r: Json) -> bool:
+    _current(r)
+    return _named(r) and r["stage"] in ("sort", "read") and _texts({"why": "", **r}, "why")
+
+
+def _run_ok(r: Json) -> bool:
+    _current(r)
+    return _texts(r, "command") and _count(r.get("exit_code", 0))
 
 
 CHECKS: dict[str, store.Check] = {
     "emails.jsonl": _email_ok,
-    "sorted.jsonl": lambda r: _named(r) and r["label"] in _LABELS,
+    "sorted.jsonl": _sorted_ok,
     "reads.jsonl": _read_ok,
     "partial.jsonl": _partial_ok,
-    "problems.jsonl": lambda r: _named(r) and isinstance(r["stage"], str),
+    "problems.jsonl": _problem_ok,
     "checks.jsonl": _check_ok,
-    "runs.jsonl": lambda r: isinstance(r["command"], str),
+    "runs.jsonl": _run_ok,
 }
 
 
@@ -132,7 +273,11 @@ def rows(cfg: Config, name: str) -> list[Json]:
 
 
 def add(cfg: Config, name: str, row: Json) -> None:
-    store.append(cfg.path(name), {"schema": schema.SCHEMA_VERSION, **row})
+    """Save a row, but never one that the next run would call damaged."""
+    row = {"schema": schema.SCHEMA_VERSION, **row}
+    if not store.passes(CHECKS[name], json.loads(json.dumps(row))):
+        raise ValueError(f"a row for {name} is not in the expected form")
+    store.append(cfg.path(name), row)
 
 
 def prepare(cfg: Config) -> None:
@@ -202,8 +347,10 @@ class State:
 
     def _lost(self, name: str) -> bool:
         """Is this a repeat of an image that turned out to be unusable?"""
-        label = self.sorted.get(self.origin(name), {}).get("label", "")
-        return label in ("repeat", "unavailable", "unreadable", "unsupported", "excluded")
+        origin = self.origin(name)
+        label = self.sorted.get(origin, {}).get("label", "")  # "": its record is gone
+        lost = ("", "repeat", "unavailable", "unreadable", "unsupported", "excluded")
+        return label in lost and origin not in self.reads
 
     def of(self, name: str) -> str:
         """The state of one image."""

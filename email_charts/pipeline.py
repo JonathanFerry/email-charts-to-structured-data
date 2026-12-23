@@ -104,6 +104,11 @@ class Runner:
                 raise
 
 
+def _by(model: str, facts: Json) -> Json:
+    """Facts about a call, with the model that was asked for and the one that answered ("" if unknown)."""
+    return {**facts, "requested": model, "model": str(facts.get("model") or "")}
+
+
 def _open(cfg: Config, name: str) -> Any:
     return images.open_rgb(cfg.path("images", name), name.split(".")[0])
 
@@ -151,10 +156,16 @@ def sort(cfg: Config, ask: Ask | None = None) -> int:
     ask = ask or reader.ask
     s = workspace.state(cfg)
     queue: list[Batchable] = []
+    failed = 0
     for t in triage(cfg, s):
         if not t.label:
             queue.append(t)
             continue
+        if t.label == "unavailable":
+            failed += 1
+            print(
+                f"  image {t.file[:12]} can't be used now: {t.why}. The next fetch tries to get it again"
+            )
         extra = {"of": t.of} if t.of else {"why": t.why}
         if s.sorted.get(t.file, {}).get("label") != "unavailable" or t.label != "unavailable":
             workspace.add(cfg, "sorted.jsonl", {"file": t.file, "label": t.label, **extra})
@@ -162,9 +173,11 @@ def sort(cfg: Config, ask: Ask | None = None) -> int:
 
     def one(batch: list[Batchable]) -> None:
         sheet = images.b64png(images.sheet([_open(cfg, t.file) for t in batch]))
-        labels = run.call(lambda: reader.sort_sheet(cfg.sort_model, sheet, len(batch), ask))
+        labels, facts = run.call(lambda: reader.sort_sheet(cfg.sort_model, sheet, len(batch), ask))
+        who = _by(cfg.sort_model, facts)
+        by = {k: who[k] for k in ("requested", "model")}
         for t, label in zip(batch, labels, strict=True):
-            row = {"file": t.file, "label": label, "pixels": t.pixels, "model": cfg.sort_model}
+            row = {"file": t.file, "label": label, "pixels": t.pixels, **by}
             workspace.add(cfg, "sorted.jsonl", row)
 
     # One picture can make a whole sheet fail. So what failed before goes on smaller sheets, then alone.
@@ -172,7 +185,6 @@ def sort(cfg: Config, ask: Ask | None = None) -> int:
     for size, tried in ((SHEET, 0), (5, 1), (1, 2)):
         part = [t for t in queue if min(2, s.problems[t.file]) == tried]
         sheets += [part[i : i + size] for i in range(0, len(part), size)]
-    failed = 0
     for batch, why in run.each(one, sheets, lambda b: s.problems[b[0].file] > 1):
         if why:
             failed += len(batch)
@@ -184,26 +196,51 @@ def sort(cfg: Config, ask: Ask | None = None) -> int:
 
 # --- Read -----------------------------------------------------------------------------------------
 def too_blurry(result: Json) -> bool:
-    """Do the readings clash on a third or more of a picture's numbers?
+    """Do the readings clash on a third or more of a picture's numbers, and on at least three?
 
     Then the ones they agree on are often wrong too. Judged before any arithmetic, which could hide a
-    clash by filling in the digits.
+    clash by filling in the digits. The share is of clashes plus confirmed numbers.
     """
-    levels = [x for c in result["charts"] for x in c["levels"]]
-    clash = sum("?" in x["value"] and not _same_twice(x) for x in levels)
-    return clash >= 3 and 3 * clash >= clash + sum(is_confirmed(x) for x in levels)
+    clash = sum(map(_clashes, result["charts"]))
+    sure = sum(is_confirmed(x) for c in result["charts"] for x in c["levels"])
+    return clash >= 3 and 3 * clash >= clash + sure
 
 
-def _same_twice(level: Json) -> bool:
-    """Did both readings give this very value? Then a covered digit is no clash."""
-    said = [r and numbers.plain(r["value"]) for r in level["evidence"][0].get("readings") or []]
-    return len(said) == 2 and said[0] == said[1]
+def _clashes(chart: Json) -> int:
+    """Labels of one chart for which the readings give different numbers.
+
+    That is where some digits differ, and where each reading has a readable number that the other one
+    lacks, at the same place between the numbers both have: two of those are one clash, not two.
+    """
+    digits = 0
+    lone: tuple[list[float], list[float]] = ([], [])
+    both: list[float] = []
+    for x in chart["levels"]:
+        said = x["evidence"][0].get("readings") or []
+        if x["evidence"][0].get("about") == "digits":
+            digits += 1
+        given = next((r for r in said if r), None)
+        size = _size(given["value"]) if given else None
+        if given is None or size is None or not numbers.is_printed(given["value"], given["what"]):
+            continue
+        if len(said) == 2 and None in said:
+            lone[int(said[0] is None)].append(size)
+        else:
+            both.append(size)
+    place = [Counter(sum(b < v for b in both) for v in side) for side in lone]
+    return digits + (place[0] & place[1]).total()
 
 
-def combine(one: Json, two: Json | None = None, independent: bool = True) -> Json:
+def _size(value: str) -> float | None:
+    """The price in a label, for its place among the others; hidden digits count as 5."""
+    found = numbers.numbers(value.replace("?", "5"))
+    return float(found[-1]) if found else None
+
+
+def combine(one: Json, two: Json | None = None, distinct: bool = True) -> Json:
     """Reconcile the readings of one picture. No AI is involved, so the same readings always give the
     same result."""
-    result = merge.readings(one, two, independent) if two else merge.single(one)
+    result = merge.readings(one, two, distinct) if two else merge.single(one)
     result["unclear"] = too_blurry(result)
     for c in result["charts"]:
         if result["unclear"]:
@@ -236,7 +273,7 @@ def _read(
         if saved and (old := saved.get(_key(cfg, name, model, e["id"]))):
             return old
         got, facts = run.call(lambda: reader.read_chart(model, views, subject, text, ask))
-        part = {"asked": model, "model": facts.get("model") or model, "reading": got, "call": facts}
+        part = {"asked": model, "reading": got, "call": _by(model, facts)}
         if saved is not None:  # on disk at once: whatever happens next, it is not paid for twice
             key = _key(cfg, name, model, e["id"])
             saved[key] = part
@@ -253,7 +290,7 @@ def _read(
         def request() -> tuple[Json, Json]:
             got, facts = ask(model, imgs, prompt, schema_)
             schema.verdicts(got, 0)  # raises if the answer is not usable at all
-            return got, facts
+            return got, _by(model, facts)
 
         got, facts = run.call(request)
         if saved is not None:
@@ -265,29 +302,30 @@ def _read(
     parts = [ask_one(cfg.read_model)]
     if cfg.second_model:
         parts.append(ask_one(cfg.second_model))  # never shown the first answer
-    # Two names can lead to the same model. Then the readings are not independent.
-    models = [p["model"] for p in parts]
-    independent = len(set(models)) > 1
-    result = combine(
-        parts[0]["reading"], parts[1]["reading"] if len(parts) > 1 else None, independent
-    )
+    # Two names can lead to one model, so only the model named on each answer counts.
+    models = [p["call"]["model"] for p in parts]
+    distinct = reader.different(models)
+    result = combine(parts[0]["reading"], parts[1]["reading"] if len(parts) > 1 else None, distinct)
     calls, second_look = [p["call"] for p in parts], "not needed"
     stop: StopRun | ReaderError | None = None
     if result["unclear"]:
         second_look = "not done: picture too unclear"
-    elif not independent:
-        second_look = "not done: it takes two different models"
+    elif not distinct:
+        second_look = "not done: the readings are not known to come from two different models"
     else:
         try:
             asked = (cfg.read_model, cfg.second_model)
             more = crosscheck.settle(result, asked, views, look)
             calls += more
-            second_look = "done" if more else second_look
+            if more:
+                known = len(more) == 1 or reader.different([c.get("model") for c in more])
+                second_look = "done" if known else crosscheck.SAME_MODEL
         except (ReaderError, StopRun) as err:  # both readings count; only this step is repeated
             second_look, stop = f"failed: {err}", err
     row = {
         "file": name,
         "email": e["id"],
+        "requested": [p["asked"] for p in parts],
         "models": models,
         "pipeline": __version__,
         "config": cfg.identity,
@@ -324,6 +362,8 @@ def read(cfg: Config, limit: int | None = None, ask: Ask | None = None) -> tuple
         )
         waiting = [f for f in waiting if f not in s.reads]  # one reading must not replace two
     todo = waiting[: cfg.max_reads if limit is None else limit]
+    if left := len(waiting) - len(todo):
+        print(f"  {left} more images wait to be read: this run reads at most {len(todo)}")
     saved, run = _saved_parts(cfg), Runner(cfg.parallel)
 
     def one(name: str) -> None:
@@ -370,7 +410,7 @@ class Agreement:
 
 
 _FIELDS = (
-    *("symbol", "timeframe", "chart_date", "shows"),
+    *("symbol", "timeframe", "chart_date", "source", "shows"),
     *("first_year", "last_year", "direction"),
 )
 
@@ -395,15 +435,24 @@ def _facts(c: Json) -> tuple[Counter[Any], Counter[Any]]:
 
 def agreement(a: Json, b: Json) -> Agreement:
     """Compare two results of one picture chart by chart. A number counts only on the chart and kind of
-    label it was given for, and as often as it was given."""
+    label it was given for, and as often as it was given. Charts that contradict each other, that could be
+    paired in more than one way, or that nothing identifies share nothing.
+
+    Compared: the eight fields of a chart and its numbers. Not compared: notes, indicators, what the sender
+    says, remarks on what was unclear, and statuses other than confirmed.
+    """
     out = Agreement()
     left_a, left_b = dict(enumerate(a["charts"])), dict(enumerate(b["charts"]))
     matched = []
     for i, x in list(left_a.items()):  # identical entries first, however little is in them
+        if not merge.identified(x, x):
+            continue
         if (j := next((j for j, y in left_b.items() if _facts(x) == _facts(y)), None)) is not None:
             matched.append((left_a.pop(i), left_b.pop(j)))
     rest_a, rest_b = list(left_a), list(left_b)
     for p in merge.pairs(list(left_a.values()), list(left_b.values())):
+        if p.conflict or not p.certain or not p.known:
+            continue  # not known to be the same chart, so nothing on them can agree
         matched.append((left_a.pop(rest_a[p.first]), left_b.pop(rest_b[p.second])))
     empty: Json = {**dict.fromkeys(_FIELDS, ""), "levels": []}
     both = [
@@ -414,7 +463,7 @@ def agreement(a: Json, b: Json) -> Agreement:
     if not both or bool(a["charts"]) != bool(b["charts"]):
         out.add(Agreement(int(not both), 1, differences=[] if not both else ["chart or no chart"]))
     for x, y in both:
-        for k in ("symbol", "shows"):  # the same thing in other words is no difference
+        for k in ("symbol", "source", "shows"):  # the same thing in other words is no difference
             if x[k] and y[k] and merge.same_field(k, x[k], y[k]):
                 y = {**y, k: x[k]}
         (fx, sx), (fy, sy) = _facts(x), _facts(y)

@@ -236,7 +236,7 @@ class NeverConfirmed(unittest.TestCase):
 
     def test_one_model_twice_is_not_two_witnesses(self):
         a = reading(chart("AAA", "100"))
-        r = pipeline.combine(a, a, independent=False)
+        r = pipeline.combine(a, a, distinct=False)
         self.assertEqual(statuses(r)[0][2], OBSERVED)
         self.assertEqual(r["charts"][0]["metadata"]["symbol"]["status"], OBSERVED)
 
@@ -277,7 +277,7 @@ class Digits(unittest.TestCase):
 
     def test_clashing_digits_become_question_marks(self):
         a = reading(chart("AAA", "5,731.51", "318.52", "99.1", "5"))
-        b = reading(chart("AAA", "318.51", "5731.81", "99.1", "7.25"))
+        b = reading(chart("AAA", "318.51", "5731.81", "99.1"))
         self.assertEqual(
             [x[1:] for x in statuses(combine(a, b))],
             [
@@ -285,7 +285,6 @@ class Digits(unittest.TestCase):
                 ("318.5?", DISPUTED),
                 ("99.1", CORROBORATED),
                 ("5", UNCONFIRMED),
-                ("7.25", UNCONFIRMED),
             ],
         )
 

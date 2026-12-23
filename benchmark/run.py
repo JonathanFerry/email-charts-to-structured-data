@@ -24,7 +24,18 @@ from typing import Any
 from . import charts, score, simulate
 
 MODELS = ("opus", "sonnet")
-TARGET = 0.975  # confirmed numbers right; fixed before the first version was tested
+# What a live run has to reach on the holdout set, all of it. The first was fixed before the first version was
+# tested; the others before the third holdout set was used. Without them, confirming little would be enough.
+CRITERIA = {
+    "confirmed numbers right": 0.975,
+    "labels confirmed right": 0.75,
+    "labels listed right": 0.90,
+    "facts given that are right": 0.95,
+    "true facts given right": 0.90,
+    "panels found": 0.95,
+    "pictures with a chart noticed": 0.95,
+    "pictures said to have a chart that do": 0.95,
+}
 ROOT = os.path.dirname(charts.HERE)
 
 
@@ -107,7 +118,10 @@ def live(todo: list[charts.Item], folder: str, ask: Any = None) -> list[dict[str
         print(f"{waiting} pictures are not finished. Run the same command again to go on.")
         return None
     nothing: dict[str, Any] = {"is_chart": False, "charts": []}
-    return [s.reads[f]["result"] if f in s.reads else nothing for f in names.values()]
+    return [
+        {**(s.reads[f]["result"] if f in s.reads else nothing), "sorted": s.sorted[f]["label"]}
+        for f in names.values()
+    ]
 
 
 def _role_of(what: str, value: str) -> str:
@@ -153,11 +167,17 @@ def older(ref: str, split: str) -> dict[str, Any]:
     return dict(json.loads(p.stdout))
 
 
+def judged(m: dict[str, Any]) -> dict[str, tuple[float, float, bool]]:
+    """Each criterion: what is needed, what was reached, and whether that is enough."""
+    shares = {k: m["all"][k]["share"] or 0.0 for k in CRITERIA}
+    return {k: (least, shares[k], shares[k] >= least) for k, least in CRITERIA.items()}
+
+
 def show(name: str, m: dict[str, Any]) -> None:
     print(f"\n{name}")
     for k, v in m["all"].items():
         if isinstance(v, dict) and v["of"]:
-            print(f"  {k:34}{v['good']:5} of {v['of']:5}  {100 * v['share']:5.1f}%"
+            print(f"  {k:42}{v['good']:5} of {v['of']:5}  {100 * v['share']:5.1f}%"
                   f"  (95%: {100 * v['low']:.1f} to {100 * v['high']:.1f})")  # fmt: skip
     print(f"  {'by category':22}{'confirmed right':>18}{'labels confirmed':>20}")
     for c in charts.CATEGORIES[:-1]:
@@ -212,9 +232,10 @@ def main() -> int:
             show(f"Version {a.compare}, {a.split} set", out[a.compare])
     show(f"This version, {a.split} set", out["this version"])
     if a.live:
-        got = out["this version"]["all"]["confirmed numbers right"]
-        met = got["share"] is not None and got["share"] >= TARGET
-        print(f"\nTarget {100 * TARGET}%: {'met' if met else 'not met'}")
+        out["criteria"] = judged(out["this version"])
+        print("\nFixed beforehand, all needed:")
+        for name, (least, share, met) in out["criteria"].items():
+            print(f"  {'met    ' if met else 'NOT MET'} {name}: {share:.1%}, at least {least:.1%}")
     if a.json:
         with open(a.json, "w", encoding="utf-8") as fh:
             json.dump(out, fh, indent=1)

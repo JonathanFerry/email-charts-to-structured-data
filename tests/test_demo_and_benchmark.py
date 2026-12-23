@@ -119,7 +119,7 @@ class Scoring(unittest.TestCase):
         self.assertEqual((c["facts"], c["facts right"], c["facts left blank"]), (3, 2, 3))
         nothing = charts.Item("y", "not a chart", False, [])
         self.assertEqual(score.grade(nothing, {"charts": []}, roles.role)["no chart"], 1)
-        self.assertEqual(score.grade(self.it, {"charts": []}, roles.role)["chart missed"], 1)
+        self.assertEqual(score.grade(self.it, {"charts": []}, roles.role)["picture missed"], 1)
 
     def test_the_printed_words_belong_to_the_number(self):
         last, cursor = (

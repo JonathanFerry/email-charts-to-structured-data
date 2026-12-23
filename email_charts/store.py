@@ -17,7 +17,7 @@ import time
 from collections.abc import Callable
 from types import TracebackType
 
-from .errors import WorkspaceError
+from .errors import InvalidAnswer, WorkspaceError
 from .schema import Json
 
 Check = Callable[[Json], bool]
@@ -55,22 +55,22 @@ def load(path: str, check: Check | None = None) -> list[Json]:
         if not line.strip():
             continue
         row = _parse(line)
-        if row is None or (check and not _passes(check, row)):
+        if row is None or (check and not passes(check, row)):
             raise WorkspaceError(
                 f"{os.path.basename(path)} is damaged at line {n}. Nothing was changed. Restore the file "
                 "from a backup, or run `email-charts repair` to set the damaged lines aside."
             )
         rows.append(row)
     last = _parse(tail) if tail.strip() else None
-    if last is not None and (not check or _passes(check, last)):
+    if last is not None and (not check or passes(check, last)):
         rows.append(last)
     return rows
 
 
-def _passes(check: Check, row: Json) -> bool:
+def passes(check: Check, row: Json) -> bool:
     try:
         return bool(check(row))
-    except (KeyError, TypeError, AttributeError):
+    except (KeyError, TypeError, AttributeError, ValueError, IndexError, InvalidAnswer):
         return False
 
 
@@ -134,7 +134,7 @@ def repair(path: str, check: Check | None = None) -> int:
         if not line.strip():
             continue
         row = _parse(line)
-        (good if row is not None and (not check or _passes(check, row)) else bad).append(line)
+        (good if row is not None and (not check or passes(check, row)) else bad).append(line)
     if bad:
         _set_aside(path, bad)
         write(path, b"".join(line + b"\n" for line in good))

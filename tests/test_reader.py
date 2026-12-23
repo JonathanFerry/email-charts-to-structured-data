@@ -20,6 +20,7 @@ INIT = {
     "model": "model-1",
     "claude_code_version": "9.9",
 }
+SAID = {"type": "assistant", "message": {"model": "model-1"}}
 ANSWER = {
     "type": "result",
     "structured_output": {"items": []},
@@ -40,7 +41,7 @@ class Ask(unittest.TestCase):
             return reader.ask("haiku", ["AAAA"], "x", reader.SORT)
 
     def test_nothing_is_switched_on(self):
-        answer, facts = self.ask(INIT, ANSWER)
+        answer, facts = self.ask(INIT, SAID, ANSWER)
         cmd, kw = self.run_call.call_args.args[0], self.run_call.call_args.kwargs
         for flag in ("--tools", "--setting-sources"):
             self.assertEqual(cmd[cmd.index(flag) + 1], "")

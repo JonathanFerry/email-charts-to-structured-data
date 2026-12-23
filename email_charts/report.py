@@ -68,6 +68,7 @@ def _export(e: Json, name: str, read: Json, n: int, c: Json) -> Json:
         "provenance": {
             "read_with_email": read["email"],
             "models": read["models"],
+            "models_requested": read.get("requested", []),
             "claude_code": sorted(
                 {k["claude_code"] for k in read.get("calls", []) if k.get("claude_code")}
             ),
@@ -193,12 +194,19 @@ def _summary(cfg: Config, s: workspace.State, rows: list[Json], run: Json) -> Js
         "emails_too_malformed_to_read": sum(bool(e.get("unparsed")) for e in s.emails),
         "images": {"total": sum(images.values()), **images},
         "unfinished": sum(n for k, n in images.items() if k in workspace.OPEN),
+        "unfinished_after_a_problem": sum(images[k] for k in workspace.TROUBLE),
         "linked_images_not_downloaded": sum(e.get("linked_images", 0) for e in s.emails),
         "chart_entries": len(rows),
         "charts": len({r["chart_id"] for r in rows}),
         "numbers": {k: status[k] for k in schema.STATUSES},
         "second_looks_failed": sum(r["second_look"].startswith("failed") for r in s.reads.values()),
     }
+
+
+def unfinished(d: Json) -> str:
+    """How many images are not done, and whether that is because of a problem or only not their turn yet."""
+    bad, n = d["unfinished_after_a_problem"], d["unfinished"]
+    return f"{n} ({bad} after a problem, {n - bad} not started yet)" if n else "0"
 
 
 def _summary_page(d: Json, months: list[str], rows: list[Json]) -> str:
@@ -214,7 +222,7 @@ def _summary_page(d: Json, months: list[str], rows: list[Json]) -> str:
             f"- Emails: {d['emails']}",
             f"- Different charts: {d['charts']}",
             f"- Numbers on them: {total}, of which confirmed: {sure}",
-            f"- Images still to finish: {d['unfinished']}",
+            f"- Images still to finish: {unfinished(d)}",
             f"- Emails too malformed to read: {d['emails_too_malformed_to_read']}",
             f"- Images on the web or written into the HTML, not read: {d['linked_images_not_downloaded']}",
             "\n## Every image\n",

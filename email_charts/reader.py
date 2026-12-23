@@ -180,6 +180,34 @@ def preflight(model: str) -> str:
     return str(isolated(events).get("claude_code_version", ""))
 
 
+def model_id(name: Any) -> str:
+    """One form for one model: without the date, platform prefix or context size around it. "" for anything that
+    does not name a version: an alias such as "opus" says what was asked for, not what answered."""
+    if not isinstance(name, str):
+        return ""
+    t = re.sub(r"^.*(?=claude-)", "", name.strip().lower())
+    t = re.sub(r"\[.*\]$|[-@][0-9]{8}(-v[0-9:]+)?$|-v[0-9]+:[0-9]+$", "", t)
+    t = re.sub(r"[-@][0-9]{8}$", "", t)
+    return t if re.search(r"[0-9]", t) else ""
+
+
+def different(names: list[Any]) -> bool:
+    """Are these known to be two or more different models? A missing or doubtful name proves nothing."""
+    ids = [model_id(n) for n in names]
+    return len(ids) > 1 and all(ids) and len(set(ids)) == len(ids)
+
+
+def _answered(events: list[Json]) -> str:
+    """The model named on the answer itself; "" if none is, or more than one."""
+    said = {
+        m
+        for e in events
+        if e.get("type") == "assistant" and isinstance(e.get("message"), dict)
+        if (m := e["message"].get("model")) and m != "<synthetic>"
+    }
+    return str(said.pop()) if len({model_id(m) for m in said}) == 1 else ""
+
+
 def ask(
     model: str, images: list[str], text: str, answer: Json, timeout: float = TIMEOUT
 ) -> tuple[Any, Json]:
@@ -202,7 +230,7 @@ def ask(
         raise InvalidAnswer("Claude's answer was not usable: it is not in the requested form")
     used = {k: v for k, v in (result.get("usage") or {}).items() if k.endswith("_tokens") and v}
     return result["structured_output"], {
-        "model": start.get("model") or model,
+        "model": _answered(events),
         "claude_code": start.get("claude_code_version", ""),
         "tokens": used,
         "list_price_usd": result.get("total_cost_usd"),
@@ -226,9 +254,9 @@ def _failure(why: str) -> Exception:
     )
 
 
-def sort_sheet(model: str, sheet_b64: str, n: int, ask: Ask = ask) -> list[str]:
-    answer, _ = ask(model, [sheet_b64], SORT_PROMPT.format(n=n), SORT)
-    return schema.sort_labels(answer, n)
+def sort_sheet(model: str, sheet_b64: str, n: int, ask: Ask = ask) -> tuple[list[str], Json]:
+    answer, facts = ask(model, [sheet_b64], SORT_PROMPT.format(n=n), SORT)
+    return schema.sort_labels(answer, n), facts
 
 
 def read_chart(
