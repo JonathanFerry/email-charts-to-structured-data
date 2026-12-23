@@ -288,7 +288,7 @@ def _read(
     def look(model: str, imgs: list[str], prompt: str, schema_: Json, timeout: int = 0) -> Any:
         """One model's second look: retried by itself and saved, like a reading."""
         key = (name, model, hashlib.sha256(prompt.encode()).hexdigest()[:16], "second look")
-        if saved and (old := saved.get(key)):
+        if saved and (old := saved.get(key)) and old["call"]["model"]:  # a nameless one can't count
             return old["answer"], old["call"]
 
         def request() -> tuple[Json, Json]:
@@ -350,7 +350,7 @@ def _key(cfg: Config, name: str, model: str, email: str) -> tuple[str, str, str,
 
 def _saved_parts(cfg: Config) -> dict[Any, Json]:
     return {
-        (r["file"], r["asked"], r["prompt"], r["email"]): r
+        (r["file"], r["asked"], r["prompt"], r["email"]): workspace.upgrade_part(r)
         for r in workspace.rows(cfg, "partial.jsonl")
     }
 
@@ -504,10 +504,8 @@ class CheckResult:
     now: Agreement
     ever: Agreement
     ever_checked: int
-    old_readings: (
-        int  # in this sample, from before 0.2: "confirmed" meant less then, so not compared
-    )
-    older: int  # rows from before 0.2, measured in a way that could not tell charts apart
+    old_readings: int  # in this sample, by an earlier version or an unnamed model: "confirmed" is not compared
+    older: int  # checks by earlier versions, whose rules were not the same
 
 
 def check(
@@ -529,7 +527,7 @@ def check(
         if got.stop:  # not comparable with a complete reading
             raise got.stop
         r = agreement(s.reads[name]["result"], got.row["result"])
-        if s.reads[name]["second_look"] == "legacy":
+        if workspace.by_weaker_rules(s.reads[name]):
             r.confirmed_same = r.confirmed_all = 0
         results[name] = r
         row = {"file": name, "seed": seed, "at": _now(), "config": cfg.identity, **vars(r)}
@@ -543,7 +541,7 @@ def check(
     for r in results.values():
         now.add(r)
     ever, rows = Agreement(), workspace.rows(cfg, "checks.jsonl")
-    current = [r for r in rows if r.get("schema")]
+    current = [r for r in rows if r.get("schema") == schema.SCHEMA_VERSION]
     for x in current:
         ever.add(Agreement(x["same"], x["all"], x["confirmed_same"], x["confirmed_all"]))
     return CheckResult(
@@ -554,6 +552,6 @@ def check(
         now,
         ever,
         len(current),
-        sum(s.reads[f]["second_look"] == "legacy" for f in results),
+        sum(workspace.by_weaker_rules(s.reads[f]) for f in results),
         len(rows) - len(current),
     )

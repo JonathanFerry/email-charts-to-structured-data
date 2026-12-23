@@ -145,13 +145,15 @@ def _show_check(r: pipeline.CheckResult) -> None:
         print(f"  This time: {r.now}")
     if r.old_readings:
         print(
-            f"  {r.old_readings} of these were first read by a version before 0.2, so confirmed numbers are "
-            "not compared for them."
+            f"  {r.old_readings} of these were first read by an earlier version or by an unnamed model, so confirmed "
+            "numbers are not compared for them."
         )
     if r.ever_checked:
         print(f"  All {r.ever_checked} checks so far: {r.ever}")
     if r.older:
-        print(f"  {r.older} checks by a version before 0.2 are not counted: they measured less.")
+        print(
+            f"  {r.older} checks by earlier versions are not counted: their rules were not the same."
+        )
     print("Agreement shows how repeatable the readings are, not whether they are right.")
 
 

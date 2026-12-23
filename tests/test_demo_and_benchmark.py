@@ -182,6 +182,7 @@ class Benchmark(unittest.TestCase):
             self.assertIsNone(run.live(todo[:3], d, broken))
             again = Claude()
             results = run.live(todo[:3], d, again)
+            who = run._answered(d)
             with self.assertRaisesRegex(SystemExit, "another --folder"):
                 run.live(todo[:2], d, again)
             with mock.patch.object(run, "MODELS", ("opus", "haiku")):
@@ -197,6 +198,10 @@ class Benchmark(unittest.TestCase):
                     run.live(todo[:3], d, again)
         self.assertEqual({r["sorted"] for r in results}, {"chart"})
         self.assertIn("not finished", out.getvalue())
+        asked = {"opus -> opus-1": 3, "sonnet -> sonnet-1": 3}
+        self.assertEqual(who["requests by model asked for -> model that answered"], asked)
+        self.assertEqual(who["pictures sorted by"], {"haiku -> haiku-1": 3})
+        self.assertEqual((who["claude_code"], who["second look"]), (["9.9"], {"not needed": 3}))
         self.assertEqual(
             {m for k, m in again.calls if k == "read"}, {"sonnet"}
         )  # not paid for twice

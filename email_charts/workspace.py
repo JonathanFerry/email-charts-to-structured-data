@@ -56,15 +56,22 @@ def _named(row: Json, key: str = "file") -> bool:
 
 # Every check below lists what later steps rely on. A row that fails is reported with its line number, and
 # `email-charts repair` can set it aside. A missing field raises KeyError, which counts as a failure.
-def _current(r: Json) -> bool:
-    """Is this row in today's format? Rows from before 0.2 have no "schema" at all, and less in them."""
+def _format(r: Json) -> int:
+    """The format of a row: 3 is today's. 2 is that of versions leading up to 0.2, some of which did not record
+    which model answered. Rows from before 0.2 have no "schema" at all, which is 0 here."""
     if "schema" not in r:
-        return False
+        return 0
     if type(r["schema"]) is int and r["schema"] > schema.SCHEMA_VERSION:
         raise WorkspaceError("this workspace was used by a newer version of email-charts")
-    if type(r["schema"]) is not int or r["schema"] != schema.SCHEMA_VERSION:
+    if type(r["schema"]) is not int or r["schema"] not in (2, schema.SCHEMA_VERSION):
         raise ValueError("no such format")
-    return True
+    return int(r["schema"])
+
+
+def _nameless(r: Json, holder: Json) -> bool:
+    """Is this a row of the 0.2 previews that did not record which model was asked and which one answered? In
+    today's format that is damage."""
+    return _format(r) == 2 and "requested" not in holder
 
 
 def _texts(r: Json, *keys: str) -> bool:
@@ -83,12 +90,11 @@ def _count(value: Any) -> bool:
 
 
 def _email_ok(r: Json) -> bool:
-    current = _current(r)
     return (
         _texts(r, "id", "from", "subject", "text", "html")
         and bool(r["id"])
         and type(r["date_ms"]) is int
-        and (not current or 0 <= r["date_ms"] <= LAST_DATE)  # `state` corrects the old ones
+        and (_format(r) < 3 or 0 <= r["date_ms"] <= LAST_DATE)  # `state` corrects the old ones
         and isinstance(r["images"], list)
         and all(_named(im) and im["sha256"] == im["file"].split(".")[0] for im in r["images"])
         and _count(r.get("linked_images", 0))
@@ -97,13 +103,14 @@ def _email_ok(r: Json) -> bool:
 
 
 def _sorted_ok(r: Json) -> bool:
-    current = _current(r)
+    current = _format(r)
     if not _named(r) or r["label"] not in _LABELS or (current and r["label"] == "skipped"):
         return False
     if r["label"] == "repeat" or "of" in r:
         return r["label"] == "repeat" and _named(r, "of") and r["of"] != r["file"]
     if current and r["label"] in schema.LABELS:  # decided by Claude
-        return _texts(r, "pixels", "requested", "model")
+        asked = () if _nameless(r, r) else ("requested",)  # there, "model" is the one asked for
+        return _texts(r, "pixels", "model", *asked)
     return _texts({"pixels": "", "why": "", **r}, "pixels", "why")
 
 
@@ -111,7 +118,7 @@ _SECOND_LOOK = re.compile(r"(done|not needed)|(not done|not counted|failed): .*"
 
 
 def _read_ok(r: Json) -> bool:
-    current, res = _current(r), r["result"]
+    current, res = _format(r), r["result"]
     if not (_named(r) and _texts(r, "email") and isinstance(res["charts"], list)):
         return False
     if not current:  # what `upgrade` needs
@@ -120,24 +127,35 @@ def _read_ok(r: Json) -> bool:
             and _texts({"model": "", **r}, "model")
             and all(map(_old_chart_ok, res["charts"]))
         )
-    return (
+    complete = (
         type(res["is_chart"]) is bool
         and res["is_chart"] == bool(res["charts"])
         and _texts(res, "sender_says")
         and _all_text(res.get("sender_says_readings", []))
         and res["presence"]["status"] in schema.STATUSES
         and all(type(x) is bool for x in res["presence"]["readings"])
-        and (reader.different(r["models"]) or res["presence"]["status"] not in schema.CONFIRMED)
         and _all_text(r["models"])
-        and _all_text(r["requested"])
-        and 1 <= len(r["models"]) == len(r["requested"]) == len(r["raw"])
+        and 1 <= len(r["models"]) == len(r["raw"])
         and all(map(_reading_ok, r["raw"]))
         and res["is_chart"] == any(got["is_chart"] for got in r["raw"])
         and isinstance(r["calls"], list)
-        and all(map(_call_ok, r["calls"]))
         and _texts(r, "pipeline", "config", "prompt", "at", "second_look")
         and bool(_SECOND_LOOK.fullmatch(r["second_look"]))
-        and all(_chart_ok(c, reader.different(r["models"])) for c in res["charts"])
+        and all(map(_chart_ok, res["charts"]))
+    )
+    if not complete or _nameless(r, r):  # `upgrade` takes back what a nameless row confirmed
+        return (
+            complete
+            and all(map(_nameless_call_ok, r["calls"]))
+            and [c["model"] for c in r["calls"][: len(r["models"])]] == r["models"]
+            and all(_has_evidence(x) for c in res["charts"] for x in c["levels"] if x["sure"])
+        )
+    return (
+        (reader.different(r["models"]) or res["presence"]["status"] not in schema.CONFIRMED)
+        and _all_text(r["requested"])
+        and len(r["requested"]) == len(r["models"])
+        and all(map(_call_ok, r["calls"]))
+        and all(_proved(c, reader.different(r["models"])) for c in res["charts"])
         and [(c["requested"], c["model"]) for c in r["calls"][: len(r["models"])]]
         == list(zip(r["requested"], r["models"], strict=True))
         and all(_backed(x, c, r) for c in res["charts"] for x in c["levels"] if x["sure"])
@@ -147,6 +165,20 @@ def _read_ok(r: Json) -> bool:
 
 def _call_ok(c: Json) -> bool:
     return _texts({"claude_code": "", **c}, "requested", "model", "claude_code")
+
+
+def _has_evidence(x: Json) -> bool:
+    """Is what a confirmation rested on still there?"""
+    last = _steps(x)[-1]
+    if x["status"] == schema.CORROBORATED:
+        return len(last["readings"]) == 2 and all(last["readings"])
+    return bool(last["votes"]) and all(
+        _texts(v, "model", "shown", "answer") and type(v["real"]) is bool for v in last["votes"]
+    )
+
+
+def _nameless_call_ok(c: Json) -> bool:
+    return "requested" not in c and _texts({"claude_code": "", **c}, "model", "claude_code")
 
 
 def _backed(x: Json, c: Json, r: Json) -> bool:
@@ -205,32 +237,53 @@ def _reading_ok(got: Json) -> bool:
     )
 
 
-def _chart_ok(c: Json, distinct: bool) -> bool:
-    """A finished chart. `distinct`: were the readings by two models known to be different?"""
-    facts = [c["metadata"][k] for k in schema.METADATA]
-    if "match" in c:
-        facts.append(c["match"])
+def _stated(c: Json) -> list[Json]:
+    """Where a chart has a status, apart from its numbers."""
+    return [c["metadata"][k] for k in schema.METADATA] + ([c["match"]] if "match" in c else [])
+
+
+def _chart_ok(c: Json) -> bool:
+    """A finished chart, whoever read it."""
     return (
         _facts_ok(c)
-        and all(f["status"] in schema.STATUSES for f in facts)
-        and (distinct or not any(f["status"] in schema.CONFIRMED for f in facts))
+        and all(f["status"] in schema.STATUSES for f in _stated(c))
         and _all_text(c.get("arithmetic", []))
-        and all(_level_ok(x, distinct) for x in c["levels"])
+        and all(map(_level_ok, c["levels"]))
     )
 
 
-def _level_ok(x: Json, distinct: bool) -> bool:
-    """The status must be the last one in the evidence, and a confirmed one must have its evidence."""
-    steps = [e for e in x["evidence"] if "status" in e]
-    if not (
+def _level_ok(x: Json) -> bool:
+    """The status must be the last one in the evidence."""
+    if not all(
+        isinstance(e, dict) and all(isinstance(v, dict) for v in e.get("votes", []))
+        for e in x["evidence"]
+    ):
+        return False
+    steps = _steps(x)
+    return bool(
         _texts(x, "role")
         and x["status"] in schema.STATUSES
         and steps
         and steps[-1]["status"] == x["status"]
         and x["sure"] is schema.is_confirmed(x)
         and all(_said_ok(e.get("readings", [])) for e in steps)
-    ):
-        return False
+    )
+
+
+def _steps(x: Json) -> list[Json]:
+    return [e for e in x["evidence"] if "status" in e]
+
+
+def _proved(c: Json, distinct: bool) -> bool:
+    """Does everything confirmed on a chart have its evidence? `distinct`: were the readings by two models
+    known to be different?"""
+    return (distinct or not any(f["status"] in schema.CONFIRMED for f in _stated(c))) and all(
+        _level_proved(x, distinct) for x in c["levels"]
+    )
+
+
+def _level_proved(x: Json, distinct: bool) -> bool:
+    steps = _steps(x)
     if x["status"] == schema.CORROBORATED:
         said = steps[-1]["readings"]
         return distinct and len(said) == 2 and all(said) and _same_label(x, *said)
@@ -264,11 +317,13 @@ def _said_ok(said: Any) -> bool:
 
 
 def _partial_ok(r: Json) -> bool:
-    _current(r)
     call = r["call"]
-    if not (_named(r) and _texts(r, "asked", "prompt", "email") and _call_ok(call)):
+    if not (_named(r) and _texts(r, "asked", "prompt", "email")):
         return False
-    if call["requested"] != r["asked"]:
+    if _nameless(r, call):
+        if not _nameless_call_ok(call):
+            return False
+    elif not _call_ok(call) or call["requested"] != r["asked"]:
         return False
     if "answer" in r:  # one model's second look
         schema.verdicts(r["answer"], 10**6)  # raises if it can't be used
@@ -279,7 +334,7 @@ def _partial_ok(r: Json) -> bool:
 def _check_ok(r: Json) -> bool:
     if not _named(r) or not 0 <= r["same"] <= r["all"] or not _count(r["all"]):
         return False
-    if not _current(r):
+    if not _format(r):
         return _count(r["same"])
     sure, all_sure = r["confirmed_same"], r["confirmed_all"]
     return (
@@ -291,12 +346,12 @@ def _check_ok(r: Json) -> bool:
 
 
 def _problem_ok(r: Json) -> bool:
-    _current(r)
+    _format(r)
     return _named(r) and r["stage"] in ("sort", "read") and _texts({"why": "", **r}, "why")
 
 
 def _run_ok(r: Json) -> bool:
-    _current(r)
+    _format(r)
     return _texts(r, "command") and _count(r.get("exit_code", 0))
 
 
@@ -335,15 +390,15 @@ def prepare(cfg: Config) -> None:
         store.write(cfg.path(".gitignore"), "*\n")
 
 
-# --- Records from versions before 0.2 -------------------------------------------------------------
+# --- Records from earlier versions ----------------------------------------------------------------
 def upgrade(row: Json) -> Json:
     """An old reading in the current shape, in memory only: the file is never rewritten.
 
     The old rules could confirm a number too easily and did not record why, so what they confirmed
     becomes "legacy", never one of the current confirmed statuses.
     """
-    if row.get("schema"):
-        return row
+    if _format(row):
+        return _without_names(row) if _nameless(row, row) else row
     known = ("file", "email", "model", "raw", "result")  # nothing else in an old row was checked
     row = copy.deepcopy({k: v for k, v in row.items() if k in known})
     result = row["result"]
@@ -366,6 +421,46 @@ def upgrade(row: Json) -> Json:
         ]
     row.update(schema=1, models=[row["model"]] if row.get("model") else [], second_look="legacy")
     return row
+
+
+def _without_names(row: Json) -> Json:
+    """A finished reading of a 0.2 preview, in memory only. Which model gave each answer was not recorded, only
+    which one the session began with, so nothing shows that two different ones agreed. The names stay blank,
+    and what was confirmed becomes "legacy"."""
+    row = copy.deepcopy(row)
+    row["models_recorded"] = row["models"]
+    row["requested"] = row["models"] = [""] * len(row["raw"])
+    row["calls"] = [_nameless_call(c, "") for c in row["calls"]]
+    found = [f for c in row["result"]["charts"] for f in _stated(c)]
+    for f in (row["result"]["presence"], *found):
+        if f["status"] in schema.CONFIRMED:
+            f["status"] = schema.LEGACY
+    for c in row["result"]["charts"]:
+        c.pop("cross_checked", None)
+        for v in (v for x in c["levels"] for e in x["evidence"] for v in e.get("votes", [])):
+            v.update(asked=v["model"], model="")  # it held the name that was asked for
+    for x in (x for c in row["result"]["charts"] for x in c["levels"] if x["sure"]):
+        why = "confirmed by a preview of 0.2 that did not record which model answered"
+        merge.set_status(x, schema.LEGACY, why=why)
+    return row
+
+
+def by_weaker_rules(read: Json) -> bool:
+    """Was this reading, after `upgrade`, made by an earlier version, or without the name of a model that
+    answered? Then what it confirms can't be compared."""
+    return read["second_look"] == "legacy" or not all(read["models"])
+
+
+def _nameless_call(call: Json, asked: str) -> Json:
+    return {**call, "requested": asked, "model": "", "recorded_model": call["model"]}
+
+
+def upgrade_part(row: Json) -> Json:
+    """A saved single answer. Without the name of the model that gave it, it is used and not asked for again, but
+    it can't confirm anything."""
+    if not _nameless(row, row["call"]):
+        return row
+    return {**row, "call": _nameless_call(row["call"], row["asked"])}
 
 
 # --- State ----------------------------------------------------------------------------------------

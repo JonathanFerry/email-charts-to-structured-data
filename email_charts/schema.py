@@ -17,7 +17,8 @@ from .errors import InvalidAnswer
 
 Json = dict[str, Any]
 
-SCHEMA_VERSION = 2
+# 2 was also written by an unfinished 0.2, without the names of the models that answered. See workspace.upgrade.
+SCHEMA_VERSION = 3
 
 # --- Verification statuses, one per observation -----------------------------------------------------
 OBSERVED = "observed"  # one model read it; nothing has checked it
@@ -28,7 +29,7 @@ SECOND_LOOK = "second_look"  # both models then picked it out from altered copie
 INFERRED = "inferred"  # not (fully) read: worked out from the other levels of a percentage ladder
 DISPUTED = "disputed"  # the evidence conflicts
 UNCONFIRMED = "unconfirmed"  # not enough evidence either way
-LEGACY = "legacy"  # called confirmed by a version before 0.2, whose rules were weaker
+LEGACY = "legacy"  # called confirmed by an earlier version, whose rules or records were weaker
 
 STATUSES = (OBSERVED, CORROBORATED, SECOND_LOOK, INFERRED, DISPUTED, UNCONFIRMED, LEGACY)
 CONFIRMED = frozenset({CORROBORATED, SECOND_LOOK})

@@ -26,7 +26,7 @@ CI also checks lint, types, the lowest supported dependency versions, known vuln
 | Whole steps, with stand-ins for Gmail and Claude | `test_fetch`, `test_reader`, `test_pipeline`, `test_report`, `test_cli` |
 | Hostile input, damage and recovery | `test_robustness` |
 | Demo, benchmark and leak guard | `test_demo_and_benchmark` |
-| One test or more for every finding of the second audit | `test_audit_regressions` |
+| One test or more for every finding of the second and third audit | `test_audit_regressions`, `test_final_audit` |
 
 ## What the tests can't show
 
@@ -36,7 +36,25 @@ How well Claude reads charts ([validation](validation.md)), and changes at Googl
 
 Before release, separate reviewers (AI, working only from the code and the requirements) tried to break the new version. Four rounds reproduced 58 findings: values that only look alike (`1.5M` and `1.5B`), different series with a shared word (`CPI (US)` and `PPI (US)`), second looks on charts whose identity was in doubt, digits that rounding leaves open, blocked runs, and gaps in the tests, shown by breaking the code on purpose. All were fixed, with tests: see `test_robustness.py`, `test_merge.Names`, `test_values_that_only_look_alike` and `test_crosscheck.WhichChart`.
 
-A second audit then looked at the result, and three more reviewers at the repairs. Those findings are in the first table below.
+A second audit then looked at the result, and three more reviewers at the repairs. A third audit found three more. Those findings are in the first two tables below.
+
+## Defects found by the third audit
+
+Each was reproduced first, and its tests fail on the version before (`3abe249`). All are in `test_final_audit.py`.
+
+| Defect | Cause | Tests |
+|---|---|---|
+| "2-day returns" and "2-year returns" with the same number confirmed each other | spans of time were compared without their unit | `Spans` |
+| Sorting got credit for a true chart that it had left out as too small | every result except "not a chart" counted as passed on | `Sorting`, `SortingInARun` |
+| A workspace of commit `860d0cd` was reported as damaged | new fields became required without a new format number | `PreviewRecords` |
+
+The records for the last one were written by the code of `860d0cd` itself, on made-up pictures: [how](../tests/fixtures/make_preview.py).
+
+A separate reviewer (AI) then tried to break the repairs, twice, and reproduced 17 findings, among them spans written as "YoY" or "Nasdaq 10 day", and averages on price charts that were taken for a difference. 16 were fixed, each with tests. What is left errs on the safe side, or is rare:
+
+- Trading days are not converted: "5-day" and "1-week returns", or "252-day" and "1-year volatility", count as different, so a number is left unconfirmed.
+- A maturity that is only in the symbol (`US10Y`) is not compared with the description.
+- An unknown spelling of a unit ("2-dy") is not seen as a span.
 
 ## Defects found by the second audit
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 
 _DASH = "\u2212\u2013\u2014\u2012\ufe63\uff0d"  # minus signs and dashes used as one
 _THOUSANDS = re.compile(r"(?<![0-9?.,])(?!0)[0-9?]{1,3}(?:,[0-9?]{3})+(?![0-9?,])")
@@ -447,13 +448,158 @@ def measured(text: str) -> frozenset[str]:
     return frozenset(out)
 
 
-_SPAN = re.compile(r"\b([0-9]+)[- ]?(?:d|days?|w|weeks?|months?|y|yrs?|years?)\b", re.I)
+# --- Spans of time in a description: "2-year", "50d", "200 DMA", "50-, 100- and 200-day" ---------------
+_ONES = "one two three four five six seven eight nine".split()
+_TENS = "twenty thirty forty fifty sixty seventy eighty ninety".split()
+_WORDS = {w: n for n, w in enumerate(_ONES, 1)}
+_WORDS |= {"ten": 10, "eleven": 11, "twelve": 12, "fifteen": 15, "eighteen": 18, "hundred": 100}
+_WORDS |= {w: 10 * n for n, w in enumerate(_TENS, 2)}
+_WORDS |= {f"{t}-{o}": _WORDS[t] + _WORDS[o] for t in _TENS for o in _ONES}
+_WORDS |= {"one-hundred": 100, "two-hundred": 200}
+_WORD = "|".join(sorted((w.replace("-", "[ -]") for w in _WORDS), key=len, reverse=True))
+_DIGITS = r"(?!(?:19|20)[0-9]{2}\b)[0-9]{1,4}(?:\.[0-9]+)?"  # not the year 2024
+_AND = r"-?\s*(?:,\s*and\b|,\s*or\b|[,/&-]|\band\b|\bor\b|\bto\b)\s*"
+_MINUTE, _HOUR, _DAY = 1, 60, 1440
+_UNITS = {  # name: (pattern, how many, of minutes or months)
+    "minutes": (r"min(?:ute)?s?", _MINUTE, "min"),
+    "hours": (r"hours?|hrs?", _HOUR, "min"),
+    "days": (r"days?|sessions?|d(?:s?ma|ema)", _DAY, "min"),
+    "weeks": (r"weeks?|wks?|wma", 7 * _DAY, "min"),
+    "months": (r"months?|mos?|mths?|mnths?", 1, "mo"),
+    "quarters": (r"quarters?", 3, "mo"),
+    "years": (r"years?|yrs?", 12, "mo"),
+    "decades": (r"decades?", 120, "mo"),
+}
+_LETTERS = {"h": "hours", "d": "days", "w": "weeks", "y": "years", "M": "months"}
+_SPAN = re.compile(
+    rf"(?<![\w.$])(?P<n>(?:{_DIGITS}|{_WORD})(?:{_AND}(?:{_DIGITS}|{_WORD})){{0,9}})[\s-]*"
+    r"(?:(?:trading|business|calendar|consecutive|straight|full)[\s-]+)?"
+    rf"(?:{'|'.join(f'(?P<{k}>{v[0]})' for k, v in _UNITS.items())})\b",
+    re.I,
+)
+_SHORT = re.compile(  # "10Y", "50 d"; not "2 y-axes" or "10M shares"
+    rf"(?<![\w.$])(?P<n>{_DIGITS}(?:{_AND}{_DIGITS}){{0,9}})[ -]?(?P<unit>[hdwyHDWYmM])\b"
+    r"(?![ -]?(?:ax[ei]s|scale|shares?|contracts?|barrels?|units?|people|jobs|tons?|ounces?|b/d|bpd)\b)"
+)
+_MONTHS = "1 2 3 4 5 6 9 12 15 18 24 30 36 48 60".split()  # 20M is an amount
+_CURVE = re.compile(r"\b([0-9]{1,2})([ymsYMS])([0-9]{1,2})([ysYS])\b")  # "2s10s", "3m10y"
+_INDEX = re.compile(  # the 500 of an index is no length
+    r"\b(?:S\s?&\s?P|SP|Russell|Nasdaq|Nikkei|FTSE|CSI|Wilshire|Stoxx|TOPIX|KOSPI|DAX|CAC|IBEX|Dow|Fortune)"
+    r"[\s-]*[0-9]{2,4}\b(?![\s-]*(?:[dwy]|days?|weeks?|months?|years?|yrs?|[dsew]?ma)\b)",
+    re.I,
+)
+_LAST = re.compile(r"\b(past|last|previous|prior|trailing) (?=(day|week|month|quarter|year|decade)\b)", re.I)  # fmt: skip
+_JOINED = re.compile(r"[\s,/&+()-]*(?:(?:and|or|the|its|a)[\s,/&+()-]+)*", re.I)
+# What is measured over a span of time, directly after the span ("2-day price change") or before it ("change over
+# the past 2 days"). Averages, lines and time axes are not attached like this.
+_FILL = r"(?:(?:price|total|percent(?:age)?|net|fund|inflation|(?!(?:and|or|with|lines?|averages?|support|resistance|chart|data|[dsew]?ma)\b)\w+)\W+){0,2}"  # fmt: skip
+_OVER = r"(?:(?:over|in|for|during|of|on|from|vs|versus|since|the|past|last|previous|prior|trailing|rolling)\W+)*"
+_MOVE = (
+    r"(?:changes?|chg|returns?|gains?|loss(?:es)?|declines?|drops?|rises?|falls?|advances?|increases?|decreases?|yields?|"
+    r"rates?|roc|volatility|momentum|growth|spreads?|moves?|inflation|(?:in|out)?flows?)\b"
+)
+_ATTACHED = re.compile(rf"\W*{_FILL}(?:{_MOVE}|(?:performance|treasur(?:y|ies)|notes?|bonds?|bills?)\b)", re.I)  # fmt: skip
+_AFTER_MOVE = re.compile(rf"\b{_MOVE}\W+{_OVER}$", re.I)
+# Without a number: "annual returns", "YoY". A daily yield is one drawn every day, so there it says nothing.
+_TURN = (
+    r"(?:changes?|chg|returns?|gains?|loss(?:es)?|declines?|increases?|decreases?|growth|moves?|inflation|"
+    r"performance|(?:in|out)?flows?)\b"
+)
+_EVERY = {
+    rf"(?:daily(?=\W+{_FILL}{_TURN})|day[- ](?:over|on)[- ]day|dod)": (1.0 * _DAY, "min"),
+    rf"(?:weekly(?=\W+{_FILL}{_TURN})|week[- ](?:over|on)[- ]week|wow)": (7.0 * _DAY, "min"),
+    rf"(?:monthly(?=\W+{_FILL}{_TURN})|month[- ](?:over|on)[- ]month|mom|m/m)": (1.0, "mo"),
+    rf"(?:quarterly(?=\W+{_FILL}{_TURN})|quarter[- ](?:over|on)[- ]quarter|qoq|q/q)": (3.0, "mo"),
+    rf"(?:(?:annual|yearly)(?=\W+{_FILL}{_TURN})|year[- ](?:over|on)[- ]year|yoy|y/y)": (
+        12.0,
+        "mo",
+    ),
+    r"(?:ytd|year[- ]to[- ]date)": (0.0, "this year"),
+}
+_PRICE = re.compile(r"\b(prices?|candles?|candlesticks?|clos(e|es|ing))\b", re.I)
+# Here the average is not drawn over a price: it is what is measured.
+_AGAINST = re.compile(
+    r"(\b(percent(age)?|share|number|proportion)\b|%)( of)?( \w+){0,2} (stocks|members|issues|components|constituents|"
+    r"companies)\b|((?<![0-9])(?<![0-9] )%|\b(percent(age)?|distance|deviation))( of)?( price)? (above|below|from)\b",
+    re.I,
+)
+
+Span = tuple[float, str]
+
+
+def _count(text: str) -> float:
+    return float(_WORDS.get(re.sub(r"\s+", "-", text.lower()), 0) or text)
+
+
+@lru_cache(4096)
+def spans(text: str) -> tuple[frozenset[Span], frozenset[Span], frozenset[Span]]:
+    """The spans of time a description names, in minutes or months: 2 days are not 2 years, but 12 months are
+    one year. A small m can be either, so it keeps its letter.
+
+    Three sets: all of them; those a change, return, yield and the like is measured over; and those that say what
+    kind of change it is, as in "2-day returns", "annual returns" and "YoY".
+    """
+    text = re.sub(r"[\u2010-\u2015\u2212]", "-", text)
+    text = _INDEX.sub("", text)
+    text = _LAST.sub(r"\1 1 ", text)
+    text = _CURVE.sub(
+        lambda m: f"{m[1]}{m[2].replace('s', 'y')} and {m[3]}{m[4].replace('s', 'y')}", text
+    )
+    amounts = bool(re.search(r"\b(volumes?|turnover|shares|contracts)\b", text, re.I))
+    runs: list[list[re.Match[str]]] = []  # "2-day and 5-day returns" is one run: both are attached
+    for m in sorted([*_SPAN.finditer(text), *_SHORT.finditer(text)], key=lambda m: m.start()):
+        if m.re is _SHORT and m["unit"] == "M" and (amounts or m["n"] not in _MONTHS):  # fmt: skip
+            continue  # millions
+        near = runs and _JOINED.fullmatch(text, runs[-1][-1].end(), m.start())
+        runs[-1].append(m) if near else runs.append([m])
+    named, over, kind = set(), set(), set()
+    for run in runs:
+        found = set()
+        for m in run:
+            letter = m["unit"] if m.re is _SHORT else ""
+            name = _LETTERS.get(letter, _LETTERS.get(letter.lower(), "")) or str(m.lastgroup)
+            times, unit = (1, "m") if letter == "m" else _UNITS[name][1:]
+            for n in re.findall(rf"{_DIGITS}|{_WORD}", m["n"], re.I):
+                found.add((_count(n) * times, unit))
+        named |= found
+        if _ATTACHED.match(text, run[-1].end()):
+            kind |= found
+        elif _AFTER_MOVE.search(text, 0, run[0].start()):
+            over |= found
+    for words, every in _EVERY.items():
+        if re.search(rf"\b{words}\b", text, re.I):
+            kind.add(every)
+    return frozenset(named), frozenset(over | kind), frozenset(kind)
+
+
+def _fits(p: Span, q: Span) -> bool:
+    """Can these be one span? 52 weeks are a year and 30 days a month, but 50 days are not 51."""
+    if "m" in (p[1], q[1]) and p[1] != q[1]:
+        letter, other = (p, q) if p[1] == "m" else (q, p)
+        return any(_fits((letter[0], unit), other) for unit in ("min", "mo"))
+    if p[1] == q[1] or not {p[1], q[1]} <= {"min", "mo"}:
+        return p == q
+    a, b = (n * (365.25 * _DAY / 12 if unit == "mo" else 1) for n, unit in (p, q))
+    return abs(a - b) <= 0.02 * max(a, b)
+
+
+def _differ_in(x: frozenset[Span], y: frozenset[Span]) -> bool:
+    """Has each a span that the other lacks? If only one has more, it says more, and nothing contradicts."""
+    return any(not any(_fits(p, q) for q in y) for p in x) and any(
+        not any(_fits(p, q) for q in x) for p in y
+    )
 
 
 def other_spans(a: str, b: str) -> bool:
-    """Do the descriptions name different spans, as in "2-year yield" and "10-year yield"? Not if both show a
-    price: then each may have picked another of the averages drawn over it."""
-    price = r"\b(prices?|candles?|candlesticks?|clos(e|es|ing))\b"
-    x, y = (set(_SPAN.findall(s)) for s in (a, b))
-    both = re.search(price, a, re.I) and re.search(price, b, re.I)
-    return bool(x - y and y - x and not both)
+    """Do the descriptions name different spans, as in "2-year yield" and "10-year yield", or "2-day return" and
+    "2-year return"? If both show a price, each may have picked another of the averages drawn over it, or
+    judged the length of the time axis differently. Then only what a change is measured over counts."""
+    (named, over, kind), (named_b, over_b, kind_b) = spans(a), spans(b)
+    if all(_PRICE.search(s) and not _AGAINST.search(s) for s in (a, b)):
+        named, named_b = over, over_b
+    return _differ_in(named, named_b) or _differ_in(kind, kind_b)
+
+
+def measures(name: str) -> bool:
+    """Does a name itself say what is measured, as in "S&P 500 2-day returns"? "AAPL 1D" has only a bar size."""
+    return bool(spans(name)[1])

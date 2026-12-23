@@ -78,7 +78,7 @@ In test 4, 52 of 249 numbers (21%) were left unconfirmed, and 242 of 256 facts s
 
 Version 0.2 has stricter rules for what counts as confirmed. It has been tested on drawn charts, whose right answers are known, but **not yet on new real ones**:
 
-- **Claude reading 280 drawn charts:** all 1459 confirmed numbers were right, and they cover 93.8% of the 1555 labels. These charts are clean, so expect worse on real email. The rules of 0.1 do nearly as well on them (99.6% right). A few rules have changed since, so a repeat on new charts is planned.
+- **Claude reading 280 drawn charts:** all 1459 confirmed numbers were right, and they cover 93.8% of the 1555 labels. These charts are clean, so expect worse on real email. The rules of 0.1 do nearly as well on them (99.6% right). The rules have changed since, so a final test on 300 new drawn charts is planned.
 - **Old and new rules on the same readings:**
 
 | Same readings, old and new rules | 0.1: confirmed numbers right | 0.2: confirmed numbers right | Share of all numbers confirmed right |
@@ -131,7 +131,7 @@ A result looks like this (from the demo):
 
 ## Tests
 
-322 tests cover 99% of the code, branches included. They need no account and no network. CI runs them on Linux (Python 3.11 to 3.14), macOS and Windows, along with lint, type, package, dependency and private-data checks. [Testing strategy and defects found](docs/testing.md)
+345 tests cover 99% of the code, branches included. They need no account and no network. CI runs them on Linux (Python 3.11 to 3.14), macOS and Windows, along with lint, type, package, dependency and private-data checks. [Testing strategy and defects found](docs/testing.md)
 
 ## More
 

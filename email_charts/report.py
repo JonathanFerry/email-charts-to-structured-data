@@ -69,6 +69,7 @@ def _export(e: Json, name: str, read: Json, n: int, c: Json) -> Json:
             "read_with_email": read["email"],
             "models": read["models"],
             "models_requested": read.get("requested", []),
+            "models_recorded_before": read.get("models_recorded", []),
             "claude_code": sorted(
                 {k["claude_code"] for k in read.get("calls", []) if k.get("claude_code")}
             ),

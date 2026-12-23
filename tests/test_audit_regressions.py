@@ -11,7 +11,7 @@ from unittest import mock
 
 from benchmark import charts, roles, run, score, simulate
 from email_charts import __main__ as cli
-from email_charts import crosscheck, numbers, pipeline, reader, report, store, workspace
+from email_charts import crosscheck, numbers, pipeline, reader, report, schema, store, workspace
 from email_charts.errors import EXIT_OK, EXIT_PARTIAL, WorkspaceError
 from email_charts.schema import (
     CONFIRMED,
@@ -497,7 +497,7 @@ class Records(Case):
                     self.refused(name, lambda r, b=bad: r.update(schema=b))
 
     def test_a_row_from_a_newer_version_is_never_set_aside(self):
-        store.append(self.cfg.path("reads.jsonl"), {"schema": 3, "new": 1})
+        store.append(self.cfg.path("reads.jsonl"), {"schema": schema.SCHEMA_VERSION + 1, "new": 1})
         before = self.text("reads.jsonl")
         for step in (workspace.state, cli._repair):
             with self.assertRaisesRegex(WorkspaceError, "newer version"):

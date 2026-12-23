@@ -18,6 +18,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+from collections import Counter
 from dataclasses import asdict
 from typing import Any
 
@@ -124,11 +125,49 @@ def live(todo: list[charts.Item], folder: str, ask: Any = None) -> list[dict[str
             raise SystemExit(
                 f"{model} was answered by more than one model: {', '.join(sorted(by))}"
             )
-    nothing: dict[str, Any] = {"is_chart": False, "charts": []}
-    return [
-        {**(s.reads[f]["result"] if f in s.reads else nothing), "sorted": s.sorted[f]["label"]}
-        for f in names.values()
-    ]
+    return [_outcome(s, f) for f in names.values()]
+
+
+def _commit() -> str:
+    """The commit this runs from, "-changed" if files differ from it, "" outside a repository."""
+
+    def git(*args: str) -> str:
+        try:
+            p = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True)
+        except OSError:  # no git here
+            return ""
+        return p.stdout.strip() if not p.returncode else ""
+
+    changed = git("status", "--porcelain", "--untracked-files=no")
+    return git("rev-parse", "HEAD") + ("-changed" if changed else "")
+
+
+def _answered(folder: str) -> dict[str, Any]:
+    """Who answered, how often, and which program asked: from the records of a finished live run."""
+    from email_charts import config, workspace
+
+    s = workspace.state(config.Config([], "", folder, send_to_claude=True))
+    calls = [c for r in s.reads.values() for c in r["calls"]]
+    sorts = Counter(
+        f"{r['requested']} -> {r['model']}" for r in s.sorted.values() if "requested" in r
+    )
+    return {
+        "requests by model asked for -> model that answered": dict(
+            Counter(f"{c['requested']} -> {c['model']}" for c in calls)
+        ),
+        "pictures sorted by": dict(sorts),
+        "second look": dict(Counter(r["second_look"] for r in s.reads.values())),
+        "claude_code": sorted({c.get("claude_code", "") for c in calls}),
+        "read": sorted(r["at"] for r in s.reads.values())[:: max(1, len(s.reads) - 1)],
+    }
+
+
+def _outcome(s: Any, name: str) -> dict[str, Any]:
+    """What the pipeline made of one picture. A repeat has the result of the image it repeats."""
+    first = s.origin(name)
+    got = s.reads[first]["result"] if first in s.reads else {"is_chart": False, "charts": []}
+    repeats = s.sorted[first]["label"] if first != name else ""
+    return {**got, "sorted": s.sorted[name]["label"], "repeats": repeats}
 
 
 def _role_of(what: str, value: str) -> str:
@@ -215,7 +254,11 @@ def main() -> int:
         print("The holdout set has changed since it was locked.", file=sys.stderr)
         return 1
     n = len(charts.CATEGORIES) * min(a.limit or 10**6, charts.PER_CATEGORY[a.split])
-    out: dict[str, Any] = {"split": a.split, "holdout": charts.locked()}
+    out: dict[str, Any] = {
+        "split": a.split,
+        "pictures": n,
+        "holdout": charts.locked(),
+    }
     if a.live:
         print(
             f"Live: {n} made-up pictures: {2 * n} to {4 * n} requests to {' and '.join(MODELS)}, and about "
@@ -227,17 +270,19 @@ def main() -> int:
         from email_charts import reader
 
         reader.preflight(MODELS[0])
+        out |= {"commit": _commit(), "code": _code()}
         out["kind"] = "live readings, automatic grading against the drawing instructions"
         todo = chosen(a.split, a.limit)
         results = live(todo, os.path.abspath(a.folder))
         if results is None:
             return 1
         out["this version"] = graded(todo, results)
+        out["answers"] = _answered(os.path.abspath(a.folder))
     else:
         print(
             "SIMULATED readers with made-up mistakes. This is not a measure of how well Claude reads."
         )
-        out["kind"] = "simulation"
+        out |= {"kind": "simulation", "commit": _commit(), "code": _code()}
         out["this version"] = run(a.split, a.limit)
         if a.compare:
             out[a.compare] = older(a.compare, a.split, a.limit)

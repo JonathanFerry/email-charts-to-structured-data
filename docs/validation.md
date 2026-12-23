@@ -7,7 +7,7 @@ Four kinds of evidence, which answer different questions:
 | Live tests on private charts | how often is a confirmed number right? | done for 0.1 |
 | The same saved private readings under old and new rules | do the new rules let fewer wrong numbers through? | done |
 | Drawn charts, simulated readers | do the rules handle each kind of mistake? | done |
-| Drawn charts, live readings | how well does Claude read clean charts with known answers? | done once, on an earlier state of 0.2; [a repeat is proposed](#next-live-test-proposed-not-run) |
+| Drawn charts, live readings | how well does Claude read clean charts with known answers? | done once in full, on an earlier state of 0.2; [the final test is not run yet](#final-live-test-not-run-yet) |
 
 Software tests with stand-ins show that the program does what it should. They say nothing about how well Claude reads.
 
@@ -55,6 +55,8 @@ Read this with care. It covers the first comparison and the arithmetic, not the 
 
 **Scoring.** A confirmed number is right only with the right digits, on the right chart, as a kind of label it can be. Each true label, panel and fact counts once, so a copy can't earn credit twice. Everything listed is in a denominator, and so is every label, panel and fact that was missed. Confirming less therefore shows up at once as fewer labels confirmed. Three things are counted separately: pictures (is there a chart?), panels (was each chart found?) and sorting (did the first step pass the picture on?).
 
+Sorting has four outcomes. *Passed on*: labelled a chart, or unsure. *Left out*: labelled not a chart, or too small or too large to be one; for a true chart that is a miss. *Not usable*: the file is missing, damaged or of an unsupported format; nothing was decided, so it earns no credit. *Repeat*: it shares the outcome of the picture it repeats. Every picture stays in the denominator, whatever happened to it.
+
 ### Simulated readers
 
 `benchmark/simulate.py` makes two readings from the truth with made-up mistakes: misread digits, missed labels, numbers put on the wrong chart, the wrong kind of label, charts that aren't there, and mistakes both readers share. The rates were chosen by hand and are pessimistic: live readings on the second set were far better. **This measures the rules, not Claude.**
@@ -97,7 +99,9 @@ Third holdout set, run once, after the last change to the rules:
 
 Of the 9 confirmations that are still wrong, 7 are numbers that are in the picture but on another chart or kind of label, and 2 are numbers that are not in it. The simulator was written with 0.1's known weak spots in mind, so it favours 0.2.
 
-**What this doesn't show.** The code from before the second audit (`860d0cd`) gives exactly the same numbers here, because the simulated readers don't make the kinds of mistakes that audit was about: one model under two names, near-identical names, unusual wordings. Those fixes are covered by [tests](testing.md#defects-found-by-the-second-audit), not by this table.
+**What this doesn't show.** The code from before the second audit (`860d0cd`) and from before the third (`3abe249`) gives exactly the same numbers here, because the simulated readers don't make the kinds of mistakes those audits were about: one model under two names, near-identical names, "2-day" for "2-year". Those fixes are covered by [tests](testing.md#defects-found-by-the-third-audit), not by this table.
+
+All numbers of this run, with the commit and checksums: [`benchmark/results/simulated-holdout.json`](../benchmark/results/simulated-holdout.json).
 
 ```bash
 python -m benchmark.run                                      # development set
@@ -126,9 +130,15 @@ Nearly all labels that weren't confirmed have covered digits: 45 of 140 were con
 - **The model names came from Claude Code's start-up report.** Since the second audit they are taken from the answer itself, so this run can't prove which model answered.
 - **The current rules were not what ran.** Applied afterwards to the same saved answers, they confirm 1513 of 1513 right, 97.3% of all labels and 100 of 140 covered ones. That is not a blind result: the rules were changed after this run was known.
 
-### Next live test: proposed, not run
+### Practice run, 2026-12-23
 
-It would use only drawn charts, and it needs the account owner's approval because of the usage.
+The 90 pictures of the development set went through commit `3abe249`, before the third audit: 168 reading requests and 5 for sorting. The answers named `claude-opus-5` and `claude-sonnet-5`. All 497 confirmed numbers were right (99.2 to 100.0%), and they cover 497 of 509 labels (97.6%). 611 of 612 facts were right, and sorting was right for all 90. The other 12 labels have covered digits. The rules of 0.1 confirm 506 of 507 right on the same answers. Today's rules, applied afterwards to the saved answers, give the same result as the run.
+
+This is a set for trying things out, so it is no proof. The final test on the third holdout set was then started on the same commit, and stopped when the third audit asked for changes. 88 of its 300 pictures had been read. Those answers were neither scored nor looked at, and will not be used.
+
+### Final live test: not run yet
+
+It uses only drawn charts, and it needs the account owner's approval because of the usage. Program and criteria are fixed before it starts.
 
 | Stage | Pictures | Requests | Decides |
 |---|---|---|---|
@@ -137,6 +147,6 @@ It would use only drawn charts, and it needs the account owner's approval becaus
 
 Two are needed per picture, and two more where a second look is needed. Failed requests are tried again and come on top.
 
-Fixed beforehand, in `benchmark/run.py`, and all needed: at least 97.5% of confirmed numbers right, 75% of labels confirmed, 90% of labels listed, 95% of facts right, 90% of true facts given, 95% of panels found, and 95% each for noticing charts and for not seeing charts that aren't there. The 97.5% is the original target; the others were set after the first live run, before the third set was run by anything. The rules of 0.1 would be scored on the same answers. A miss is published like a pass. The simulated readers above would miss three of these (75% confirmed, 90% listed, 95% of facts right), as they make more mistakes than Claude did.
+Fixed beforehand, in `benchmark/run.py`, and all needed: at least 97.5% of confirmed numbers right, 75% of labels confirmed, 90% of labels listed, 95% of facts right, 90% of true facts given, 95% of panels found, and 95% each for noticing charts and for not seeing charts that aren't there. None of them has changed since they were set. The 97.5% is the original target; the others were set after the first live run, before the third set was run by anything. The rules of 0.1 would be scored on the same answers. A miss is published like a pass. The simulated readers above would miss three of these (75% confirmed, 90% listed, 95% of facts right), as they make more mistakes than Claude did.
 
-`python -m benchmark.run --split holdout --live` prints the number of requests and stops, unless `--yes-use-my-claude-account` is added. A folder with answers from other pictures, models or code is refused, answers are saved as they come, and there is no score until every picture is done.
+`python -m benchmark.run --split holdout --live` prints the number of requests and stops, unless `--yes-use-my-claude-account` is added. A folder with answers from other pictures, models or code is refused, answers are saved as they come, and there is no score until every picture is done. The result file (`--json`) records the commit, checksums of the program and of the pictures, the models asked for and those that answered, and every measure with its interval.

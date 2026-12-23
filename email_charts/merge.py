@@ -80,7 +80,11 @@ def conflict(x: Json, y: Json) -> str:
     if a and b and a != b:
         return "timeframe"
     p, q = numbers.measured(x["shows"]), numbers.measured(y["shows"])
-    return "shows" if (p and q and not p & q) or numbers.other_spans(x["shows"], y["shows"]) else ""
+    named = (  # one reader may put "2-year returns" in the name
+        f"{c['symbol']}: {c['shows']}" if numbers.measures(c["symbol"]) else c["shows"]
+        for c in (x, y)
+    )
+    return "shows" if (p and q and not p & q) or numbers.other_spans(*named) else ""
 
 
 # Found in the description of almost any series, so sharing them shows nothing.

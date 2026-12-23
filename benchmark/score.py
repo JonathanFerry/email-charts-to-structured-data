@@ -19,6 +19,23 @@ ROLES = {
 }
 
 
+# What each result of sorting means for a picture. "left out" is a decision that it is no chart, by Claude or
+# because of its size. "failed" is no decision: the picture could not be used, so it earns no credit either way.
+SORTED = {
+    "chart": "passed on", "unsure": "passed on",
+    "not_chart": "left out", "excluded": "left out",
+    "unavailable": "failed", "unreadable": "failed", "unsupported": "failed",
+}  # fmt: skip
+
+
+def sorting(label: str, repeats: str = "") -> str:
+    """What became of a picture. A repeat shares the fate of the image it repeats, whose label is `repeats`;
+    without one, nothing was decided. An unknown label is an error, not a pass."""
+    if label == "repeat":
+        return SORTED[repeats] if repeats else "failed"
+    return SORTED[label]
+
+
 DASHES = {ord(d): "-" for d in "\u2212\u2013\u2014"}  # used for a minus
 SPLIT = re.compile(r"[0-9.] +[0-9.]")  # "8 82.56" is not 882.56
 
@@ -134,8 +151,9 @@ def grade(it: Item, result: dict[str, Any], role_of: Any) -> Counter[str]:
         c["false picture" if charts else "no chart"] += 1
     if label := result.get("sorted"):  # live runs only
         c[
-            f"sort {'chart' if it.is_chart else 'other'} {'out' if label == 'not_chart' else 'on'}"
+            f"sort {'chart' if it.is_chart else 'other'} {sorting(label, result.get('repeats', ''))}"
         ] += 1
+        c["sort repeat"] += label == "repeat"
     who = pair(charts, it.panels, role_of)
     c["panels"], c["charts"], c["panels found"] = len(it.panels), len(charts), len(who)
     c["labels"] = sum(len(p.labels) for p in it.panels)
@@ -172,6 +190,8 @@ def metrics(c: Counter[str]) -> dict[str, Any]:
         c[f"{k} {v}"] for k in ("inferred", "open") for v in ("right", "misplaced", "wrong")
     )
     listed_right = c["confirmed right"] + c["inferred right"] + c["open right"]
+    # Every sorted picture counts, also one that could not be used or that repeats another.
+    sorted_ = {k: sum(c[f"sort {k} {v}"] for v in set(SORTED.values())) for k in ("chart", "other")}
     inferred = sum(c[f"inferred {v}"] for v in ("right", "misplaced", "wrong"))
     return {
         "pictures": c["pictures"],
@@ -197,11 +217,13 @@ def metrics(c: Counter[str]) -> dict[str, Any]:
         "charts given that are a panel": _share(c["panels found"], c["charts"]),
         "panels found": _share(c["panels found"], c["panels"]),
         "sorting: pictures with a chart passed on": _share(
-            c["sort chart on"], c["sort chart on"] + c["sort chart out"]
+            c["sort chart passed on"], sorted_["chart"]
         ),
-        "sorting: other pictures left out": _share(
-            c["sort other out"], c["sort other on"] + c["sort other out"]
+        "sorting: other pictures left out": _share(c["sort other left out"], sorted_["other"]),
+        "sorting: pictures it could not use": _share(
+            c["sort chart failed"] + c["sort other failed"], sum(sorted_.values())
         ),
+        "sorting: repeats of another picture": _share(c["sort repeat"], sum(sorted_.values())),
     }
 
 

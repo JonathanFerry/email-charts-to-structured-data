@@ -19,7 +19,7 @@ Every number has exactly one `status`. Only the two marked "yes" count as confir
 | `inferred` | no | hidden or doubtful, worked out from the other labels of a percentage ladder |
 | `disputed` | no | the evidence conflicts: other digits, another kind of label, another chart, or the arithmetic |
 | `unconfirmed` | no | not enough evidence: one reading only, an estimate, unreadable digits, an unclear picture, part of the scale or a quote line, or nothing shows that both readings mean the same chart |
-| `legacy` | no | confirmed by a version before 0.2, whose rules were weaker |
+| `legacy` | no | confirmed by an earlier version, whose rules or records were weaker |
 
 "Confirmed" means that two AI models agree under these rules. It is not a guarantee. The two models come from the same company and see the same picture, so their mistakes are not independent: both can make the same one.
 
@@ -27,7 +27,7 @@ Every number has exactly one `status`. Only the two marked "yes" count as confir
 
 | Field | Meaning |
 |---|---|
-| `schema` | version of this format, now 2 |
+| `schema` | version of this format, now 3 |
 | `chart_id` | image hash (16 characters) and the chart's place in the picture |
 | `email_id`, `email_time_utc`, `email_subject` | the email this line is about |
 | `image`, `image_sha256` | the file in `workspace/images/` and the hash of its original content |
@@ -41,7 +41,7 @@ Every number has exactly one `status`. Only the two marked "yes" count as confir
 | `sender_says`, `sender_says_readings` | what the email said about the chart, and both models' versions of it; blank for repeats |
 | `email_text_excerpt` | for repeats, the start of that email's own text, copied without AI |
 | `presence` | whether both readings found a chart |
-| `provenance` | email read with, the models that answered (`models`, `""` if unknown) and the names that were asked for (`models_requested`), Claude Code version, tool version, settings and prompt codes, time, second look, and where the original readings are |
+| `provenance` | email read with, the models that answered (`models`, `""` if unknown) and the names that were asked for (`models_requested`), the names an unfinished 0.2 had recorded (`models_recorded_before`, see [below](#older-workspaces)), Claude Code version, tool version, settings and prompt codes, time, second look, and where the original readings are |
 
 Each entry of `levels` has `id`, `value`, `what` (the reader's words), `role` (the kind of label), `status`, `sure` (true if confirmed, kept for older programs) and `evidence`: every step that led to the status, with both original readings, the arithmetic, and each model's answer about the real number and its altered copies.
 
@@ -54,3 +54,11 @@ Each entry of `levels` has `id`, `value`, `what` (the reader's words), `role` (t
 ## Older workspaces
 
 A workspace made before 0.2 works as it is, and its files are not rewritten. Two things change in the results: numbers it had confirmed are listed as `legacy`, and images it had skipped as too small are looked at again.
+
+Unfinished versions of 0.2 wrote format 2. Some of them (such as commit `860d0cd`) saved the model that a session began with, but not which model gave each answer. Those records are used as they are, with nothing sent to Claude again:
+
+- The answering models stay blank, and the old names are kept apart. Nothing is guessed.
+- What they had confirmed is listed as `legacy`. Other statuses don't change.
+- A picture they had only half finished is completed from its saved answers, but its numbers can't be confirmed.
+
+Records of format 2 that do name the answering models count in full. New records have format 3, where a missing name is damage.
