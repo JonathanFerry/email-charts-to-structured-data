@@ -11,7 +11,7 @@ from unittest import mock
 
 from benchmark import charts, roles, run, score, simulate
 from email_charts import __main__ as cli
-from email_charts import crosscheck, numbers, pipeline, reader, store, workspace
+from email_charts import crosscheck, numbers, pipeline, reader, report, store, workspace
 from email_charts.errors import EXIT_OK, EXIT_PARTIAL, WorkspaceError
 from email_charts.schema import (
     CONFIRMED,
@@ -241,6 +241,21 @@ class Scoring(unittest.TestCase):
         )  # the second panel is missing
         self.assertEqual((c["confirmed right"], c["panels found"]), (1, 1))
 
+    def test_other_ways_to_write_a_bar_size(self):
+        p = panel("AAAA", ("5.25", "line", 0.5))
+        q = panel("AAAA", ("7.25", "line", 0.5), timeframe="Weekly", date="2025-05-05")
+        for bars in ("Daily", "daily", "1D", "D"):
+            c = self.grade([p, q], [{**given(p, ("7.25", "line")), "timeframe": bars, "chart_date": ""}])  # fmt: skip
+            self.assertEqual((c["confirmed right"], c["facts right"]), (0, 5), bars)
+        self.assertEqual((roles.bars("1M"), roles.bars("1m")), ("Monthly", "1m"))
+
+    def test_ways_to_write_a_label(self):
+        last, cursor = charts.Label("882.56", "last price", 0), charts.Label("7.5", "cursor", 0)
+        for label, value, right in ((last, "Last: 882.56", True), (last, "8 82.56", False), (cursor, "Cursor 7.5", True),
+                                    (cursor, "7.50", False)):  # fmt: skip
+            self.assertEqual(score.matches(label, value), right, value)
+        self.assertEqual({roles.role(w, "") for w in ("hover readout", "cross-hair")}, {"cursor"})
+
     def test_as_many_labels_as_possible_are_paired(self):
         p = panel("AAAA", ("5.25", "last price", 0.2), ("5.25", "line", 0.5))
         c = self.grade([p], [given(p, ("5.25", "tag"), ("5.25", "last price"))])
@@ -290,6 +305,11 @@ class Scoring(unittest.TestCase):
     def test_every_criterion_is_a_measured_one(self):
         m = run.run("dev", 1)
         self.assertEqual(set(run.judged(m)), set(run.CRITERIA))
+        short = {
+            k: {"good": 1169, "of": 1199} for k in run.CRITERIA
+        }  # 97.498%, which rounds to 97.5%
+        self.assertFalse(run.judged({"all": short})["confirmed numbers right"][2])
+        self.assertTrue(run.judged({"all": short})["labels confirmed right"][2])
         nothing = {"all": score.metrics(Counter())}
         self.assertFalse(any(met for _, _, met in run.judged(nothing).values()))
 
@@ -439,7 +459,7 @@ class Records(Case):
         """Take away or break every field of every kind of row, except the ones that may be absent."""
         free = {
             "emails.jsonl": {"schema", "linked_images", "unparsed"},
-            "sorted.jsonl": {"schema", "why", "requested"},
+            "sorted.jsonl": {"schema", "why"},
             "reads.jsonl": set(),
             "partial.jsonl": {"schema"},
             "problems.jsonl": {"schema", "why"},
@@ -449,7 +469,7 @@ class Records(Case):
             for key in self.rows(name)[-1]:
                 if key not in optional:
                     self.refused(name, lambda r, k=key: r.pop(k))
-                if key not in ("seed", "at", "config", "differences", "requested"):
+                if key not in ("seed", "at", "config", "differences"):
                     self.refused(name, lambda r, k=key: r.update({k: {"a": None}}))
 
     def test_a_format_that_does_not_exist(self):
@@ -474,7 +494,7 @@ class Records(Case):
 
     def test_labels_and_repeats(self):
         name = self.rows("sorted.jsonl")[0]["file"]
-        for bad in ({"label": "new"}, {"label": "skipped"}, {"label": "repeat"}, {"label": "repeat", "of": name}, {"label": "repeat", "of": "../x"}):  # fmt: skip
+        for bad in ({"label": "new"}, {"label": "skipped"}, {"label": "repeat"}, {"label": "repeat", "of": name}, {"label": "repeat", "of": "../x"}, {"of": []}):  # fmt: skip
             self.refused("sorted.jsonl", lambda r, b=bad: r.update(b))
 
     def test_a_repeat_of_an_image_without_a_record_is_sorted_again(self):
@@ -493,12 +513,36 @@ class Records(Case):
             for v in r["result"]["charts"][0]["levels"][1]["evidence"][-1]["votes"]:
                 v["model"] = "sonnet-1"
 
+        def said(entries):
+            both = [{"value": v, "what": w} for v, w in entries]
+            return level(0, evidence=[{"status": CORROBORATED, "readings": both}])
+
+        def vote(real, **change):
+            def broken(r):
+                step = r["result"]["charts"][0]["levels"][1]["evidence"][-1]
+                for v in step["votes"]:
+                    if v["real"] is real:
+                        v.update(change)
+
+            return broken
+
+        def only_presence(r):  # everything else is as it would be with one model
+            r.update(models=["m-1", "m-1"], second_look="not needed")
+            c = r["result"]["charts"][0]
+            for f in (*c["metadata"].values(), c["match"]):
+                f["status"] = OBSERVED
+            c["levels"] = []
+
         row = self.rows("reads.jsonl")[-1]
         self.assertEqual(statuses(row["result"]), [CORROBORATED, SECOND_LOOK])
         for change in (
             level(0, status=UNCONFIRMED), level(0, sure=False), level(0, status="certain"), level(0, evidence=[]),
             level(0, evidence=[{"status": CORROBORATED, "readings": [{"value": "1", "what": ""}, None]}]),
-            level(1, evidence=[{"status": SECOND_LOOK}]), votes, level(0, value=""),
+            level(1, evidence=[{"status": SECOND_LOOK}]), votes, level(0, value=""), level(0, value="999"), level(1, value="999"),
+            said([("1", "line"), ("2", "cursor")]), said([("11.25", "line"), ("11.25", "cursor")]), vote(False, answer="yes"),
+            vote(True, shown="999"), lambda r: r["calls"][0].update(claude_code=["x"]), lambda r: r.update(calls="x"),
+            lambda r: [got.update(charts=[], is_chart=False) for got in r["raw"]], lambda r: r["raw"][0]["charts"][0].pop("levels"),
+            only_presence, lambda r: r["result"]["charts"][0].update(arithmetic=-1), lambda r: r["result"].update(sender_says_readings=[1]),
             lambda r: r.update(models=["opus-1", "opus-1"]), lambda r: r.update(models=["opus", "sonnet"]),
             lambda r: r.update(models=["opus-1"]), lambda r: r.update(second_look="not needed"), lambda r: r.update(second_look="?"),
             lambda r: r["result"].update(is_chart=False), lambda r: r["result"]["presence"].update(status="x"),
@@ -511,18 +555,33 @@ class Records(Case):
     def test_a_corrupt_saved_answer(self):
         for change in (
             lambda r: r.update(answer={"items": [{"number": 1}]}), lambda r: r.update(answer="yes"),
+            lambda r: r["call"].update(claude_code=["x"]),
         ):  # fmt: skip
             self.refused("partial.jsonl", change)
         store.write(self.cfg.path("partial.jsonl"), json.dumps(self.rows("partial.jsonl")[0]) + "\n")  # fmt: skip
         for change in (
             lambda r: r["reading"].update(charts=[]), lambda r: r["reading"]["charts"][0].pop("levels"),
             lambda r: r["reading"]["charts"][0].update(uncertain=[1]),
+            lambda r: r["reading"]["charts"][0]["levels"][0].update(value="\ud800"),
         ):  # fmt: skip
             self.refused("partial.jsonl", change)
 
     def test_counts_that_can_not_be(self):
-        for bad in ({"same": 99}, {"same": -1}, {"all": 0, "same": 0}, {"confirmed_same": 9}, {"confirmed_all": 999}, {"all": True}):  # fmt: skip
+        for bad in ({"same": 99}, {"same": -1}, {"all": 0, "same": 0}, {"confirmed_same": 9}, {"confirmed_all": 999}, {"all": True}, {"same": 0, "confirmed_same": 1}):  # fmt: skip
             self.refused("checks.jsonl", lambda r, b=bad: r.update(b))
+
+    def test_a_bad_last_line_without_a_line_break_is_reported_too(self):
+        with open(self.cfg.path("sorted.jsonl"), "a", encoding="utf-8") as fh:
+            fh.write('{"schema": 2, "file": "x"}')
+        with self.assertRaisesRegex(WorkspaceError, "damaged at line 2"):
+            workspace.state(self.cfg)
+        self.assertEqual(cli._repair(self.cfg), EXIT_OK)
+        workspace.state(self.cfg)
+
+    def test_text_that_can_not_be_written_is_replaced_not_refused(self):
+        row = {**self.rows("emails.jsonl")[0], "subject": "a\ud800b"}
+        workspace.add(self.cfg, "emails.jsonl", row)
+        self.assertEqual(workspace.state(self.cfg).emails[0]["subject"], "a?b")
 
     def test_nothing_is_saved_that_the_next_run_would_refuse(self):
         with self.assertRaisesRegex(ValueError, "expected form"):
@@ -534,9 +593,34 @@ class Records(Case):
         old = {"file": new["file"], "email": "1", "model": "opus", "result": {"charts": [c]}}
         store.write(self.cfg.path("reads.jsonl"), json.dumps(old) + "\n")
         for name in ("emails.jsonl", "sorted.jsonl"):
-            rows = [{k: v for k, v in r.items() if k != "schema"} for r in self.rows(name)]
+            rows = [
+                {k: -5 if k == "date_ms" else v for k, v in r.items() if k != "schema"}
+                for r in self.rows(name)
+            ]
             store.write(self.cfg.path(name), "".join(json.dumps(r) + "\n" for r in rows))
         self.assertEqual(statuses(workspace.state(self.cfg).reads[new["file"]]["result"]), ["legacy", UNCONFIRMED])  # fmt: skip
+        self.assertEqual(workspace.state(self.cfg).emails[0]["date_ms"], 0)
+        odd = {**old, "calls": "x"}  # never written by that version: left out, not a crash
+        store.write(self.cfg.path("reads.jsonl"), json.dumps(odd) + "\n")
+        self.assertEqual(self.report()["chart_entries"], 1)
+        for change in ({"arithmetic": -1}, {"symbol": 5}, {"uncertain": "x"}, {"levels": [{"value": 5}]}):  # fmt: skip
+            self.refused("reads.jsonl", lambda r, x=change: r["result"]["charts"][0].update(x))
+
+    def report(self):
+        return report.build(self.cfg)
+
+
+class LongAndOdd(Case):
+    def test_a_second_look_at_many_numbers(self):
+        found = [f"{n}1.25" for n in range(10, 60)]
+        two = {"opus": reading(chart("AAA", "11.25", *found)), "sonnet": reading(chart("AAA", "11.25"))}  # fmt: skip
+        self.process({"1": mail("a", png(picture(1)))}, Claude(two, real=found))
+        row = self.rows("reads.jsonl")[-1]
+        self.assertEqual((row["second_look"], statuses(row["result"]).count(SECOND_LOOK)), ("done", 50))  # fmt: skip
+
+    def test_an_email_with_an_endless_picture_type(self):
+        odd = mail("a", png(picture(1))).replace(b"image/png", b"image/" + b"a" * 300)
+        self.assertEqual(self.fetch({"1": odd, "2": mail("b")})[1], (2, 0))
 
 
 class ExitCodes(Case):

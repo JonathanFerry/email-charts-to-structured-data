@@ -48,6 +48,13 @@ def _bytes(path: str) -> bytes:
         raise WorkspaceError(f"cannot read {os.path.basename(path)}: {type(e).__name__}") from e
 
 
+def _damaged(path: str, line: int) -> WorkspaceError:
+    return WorkspaceError(
+        f"{os.path.basename(path)} is damaged at line {line}. Nothing was changed. Restore the file "
+        "from a backup, or run `email-charts repair` to set the damaged lines aside."
+    )
+
+
 def load(path: str, check: Check | None = None) -> list[Json]:
     lines, tail = _split(_bytes(path))
     rows = []
@@ -56,13 +63,12 @@ def load(path: str, check: Check | None = None) -> list[Json]:
             continue
         row = _parse(line)
         if row is None or (check and not passes(check, row)):
-            raise WorkspaceError(
-                f"{os.path.basename(path)} is damaged at line {n}. Nothing was changed. Restore the file "
-                "from a backup, or run `email-charts repair` to set the damaged lines aside."
-            )
+            raise _damaged(path, n)
         rows.append(row)
     last = _parse(tail) if tail.strip() else None
-    if last is not None and (not check or passes(check, last)):
+    if last is not None:  # complete, only the line break is missing
+        if check and not passes(check, last):
+            raise _damaged(path, len(lines) + 1)
         rows.append(last)
     return rows
 

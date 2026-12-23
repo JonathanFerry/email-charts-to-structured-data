@@ -190,6 +190,12 @@ class Benchmark(unittest.TestCase):
             with mock.patch.object(run, "_code", lambda: "changed"):
                 with self.assertRaisesRegex(SystemExit, "another --folder"):
                     run.live(todo[:3], d, again)
+            os.unlink(os.path.join(d, "images", sorted(os.listdir(os.path.join(d, "images")))[0]))
+            self.assertEqual(run.live(todo[:3], d, again), results)  # a lost picture is drawn again
+            with mock.patch.object(charts, "render", lambda it: it.id.encode()):
+                with self.assertRaisesRegex(SystemExit, "another --folder"):
+                    run.live(todo[:3], d, again)
+        self.assertEqual({r["sorted"] for r in results}, {"chart"})
         self.assertIn("not finished", out.getvalue())
         self.assertEqual(
             {m for k, m in again.calls if k == "read"}, {"sonnet"}
@@ -199,6 +205,37 @@ class Benchmark(unittest.TestCase):
         self.assertEqual(
             got["labels confirmed right"]["good"], 0
         )  # the stand-in doesn't know the answers
+
+    def test_one_name_answered_by_two_models_is_no_result(self):
+        class Changing(Claude):
+            def __call__(self, model, *args, **kw):
+                answer, facts = super().__call__(model, *args, **kw)
+                return answer, {**facts, "model": f"{model}-{1 + (self.count('read') > 2)}"}
+
+        with tempfile.TemporaryDirectory() as d, redirect_stdout(io.StringIO()):
+            with self.assertRaisesRegex(SystemExit, "more than one model"):
+                run.live(run.chosen("dev", 1)[:3], d, Changing())
+
+    def test_a_live_run_that_misses_a_criterion_says_so(self):
+        nothing = [{"charts": [], "sorted": "not_chart"}] * len(charts.items("holdout"))
+        with (
+            mock.patch.object(sys, "argv", ["x", "--live", "--split", "holdout", "--yes-use-my-claude-account"]),
+            mock.patch.object(run, "live", lambda todo, folder: nothing),
+            mock.patch("email_charts.reader.preflight"),
+            redirect_stdout(io.StringIO()) as out,
+        ):  # fmt: skip
+            self.assertEqual(run.main(), run.EXIT_NOT_MET)
+        self.assertIn("NOT MET confirmed numbers right", out.getvalue())
+
+    def test_wrong_options(self):
+        for args in (["--limit", "-1"], ["--live", "--compare", "x"], ["--compare", "nosuch", "--limit", "1"]):  # fmt: skip
+            with (
+                mock.patch.object(sys, "argv", ["x", *args]),
+                redirect_stderr(io.StringIO()),
+                redirect_stdout(io.StringIO()),
+            ):
+                with self.assertRaises(SystemExit):
+                    run.main()
 
     def test_a_changed_holdout_set_is_refused(self):
         with (

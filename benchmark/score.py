@@ -8,6 +8,7 @@ from collections import Counter, defaultdict
 from typing import Any
 
 from .charts import PREFIX, Item, Label, Panel
+from .roles import bars
 
 # A reader may call a line's number a tag. It may not call a cursor readout anything else.
 ROLES = {
@@ -18,15 +19,22 @@ ROLES = {
 }
 
 
+SPLIT = re.compile(r"[0-9.] +[0-9.]")  # "8 82.56" is not 882.56
+
+
 def plain(value: str) -> str:
     """Commas go only where they separate thousands. Written apart from the code being scored."""
-    return re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", value).replace("$", "").replace(" ", "")
+    return re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", value).replace("$", "")
 
 
 def matches(label: Label, value: str) -> bool:
     """The number, with or without the word printed in front of it: "Last 882.56" is what the picture says."""
-    want = {plain(label.value), plain(PREFIX.get(label.role, "") + label.value).lower()}
-    return plain(value).lower() in want
+    said = plain(value).lower().strip()
+    if word := PREFIX.get(label.role, "").strip(" :").lower():
+        said = said.removeprefix(word).lstrip(" :")
+    return "".join(said.split(" ")) == plain(label.value).replace(" ", "") and not SPLIT.search(
+        said
+    )
 
 
 def wilson(good: int, n: int) -> tuple[float, float]:
@@ -54,7 +62,7 @@ def _is(ch: dict[str, Any], p: Panel, panels: list[Panel]) -> bool:
     if ch["symbol"] != p.symbol:
         return False
     for key, name in (("timeframe", "timeframe"), ("chart_date", "date")):
-        said = ch.get(key)
+        said = bars(ch.get(key) or "")
         others = {getattr(q, name) for q in panels if q is not p and q.symbol == p.symbol}
         if said and said != getattr(p, name) and said in others:
             return False
@@ -62,7 +70,10 @@ def _is(ch: dict[str, Any], p: Panel, panels: list[Panel]) -> bool:
 
 
 def _facts_right(ch: dict[str, Any], p: Panel) -> int:
-    return sum(bool(ch.get(k)) and ch[k] == getattr(p, name) for k, name in FACTS)
+    return sum(
+        bool(ch.get(k)) and (bars(ch[k]) if k == "timeframe" else ch[k]) == getattr(p, name)
+        for k, name in FACTS
+    )
 
 
 def pair(charts: list[dict[str, Any]], panels: list[Panel], role_of: Any) -> dict[int, int]:

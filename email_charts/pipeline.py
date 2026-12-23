@@ -293,7 +293,7 @@ def _read(
 
         def request() -> tuple[Json, Json]:
             got, facts = ask(model, imgs, prompt, schema_)
-            schema.verdicts(got, 0)  # raises if the answer is not usable at all
+            schema.verdicts(got, crosscheck.asked(prompt))  # raises if it is not usable at all
             return got, _by(model, facts)
 
         got, facts = run.call(request)

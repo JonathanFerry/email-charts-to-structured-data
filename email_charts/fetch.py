@@ -186,7 +186,7 @@ def parse(raw: bytes, img_dir: str) -> Json:
         if kind.startswith("image/") and data:
             sha = hashlib.sha256(data).hexdigest()
             # Named by content, never by the sender's file name.
-            name = sha + "." + (re.sub(r"[^a-z0-9]", "", kind.split("/")[1].lower()) or "img")
+            name = sha + "." + (re.sub(r"[^a-z0-9]", "", kind.split("/")[1].lower())[:10] or "img")
             path = os.path.join(img_dir, name)
             if not _intact(path, sha):
                 store.write(path, data)

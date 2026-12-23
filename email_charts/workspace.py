@@ -12,7 +12,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any
 
-from . import merge, reader, schema, store
+from . import merge, numbers, reader, schema, store
 from .config import Config
 from .errors import WorkspaceError
 from .schema import Json
@@ -68,11 +68,14 @@ def _current(r: Json) -> bool:
 
 
 def _texts(r: Json, *keys: str) -> bool:
-    return all(isinstance(r[k], str) for k in keys)
+    return _all_text([r[k] for k in keys])
 
 
 def _all_text(value: Any) -> bool:
-    return isinstance(value, list) and all(isinstance(x, str) for x in value)
+    """Half of a character pair is no text: it can't be written or sent."""
+    return isinstance(value, list) and all(
+        isinstance(x, str) and x.encode() is not None for x in value
+    )
 
 
 def _count(value: Any) -> bool:
@@ -80,12 +83,12 @@ def _count(value: Any) -> bool:
 
 
 def _email_ok(r: Json) -> bool:
-    _current(r)  # the same fields in every version
+    current = _current(r)
     return (
         _texts(r, "id", "from", "subject", "text", "html")
         and bool(r["id"])
-        and _count(r["date_ms"])
-        and r["date_ms"] <= LAST_DATE
+        and type(r["date_ms"]) is int
+        and (not current or 0 <= r["date_ms"] <= LAST_DATE)  # `state` corrects the old ones
         and isinstance(r["images"], list)
         and all(_named(im) and im["sha256"] == im["file"].split(".")[0] for im in r["images"])
         and _count(r.get("linked_images", 0))
@@ -97,10 +100,10 @@ def _sorted_ok(r: Json) -> bool:
     current = _current(r)
     if not _named(r) or r["label"] not in _LABELS or (current and r["label"] == "skipped"):
         return False
-    if r["label"] == "repeat":
-        return _named(r, "of") and r["of"] != r["file"]
+    if r["label"] == "repeat" or "of" in r:
+        return r["label"] == "repeat" and _named(r, "of") and r["of"] != r["file"]
     if current and r["label"] in schema.LABELS:  # decided by Claude
-        return _texts(r, "pixels", "model")
+        return _texts(r, "pixels", "requested", "model")
     return _texts({"pixels": "", "why": "", **r}, "pixels", "why")
 
 
@@ -124,16 +127,23 @@ def _read_ok(r: Json) -> bool:
         and _all_text(res.get("sender_says_readings", []))
         and res["presence"]["status"] in schema.STATUSES
         and all(type(x) is bool for x in res["presence"]["readings"])
+        and (reader.different(r["models"]) or res["presence"]["status"] not in schema.CONFIRMED)
         and _all_text(r["models"])
         and _all_text(r["requested"])
         and 1 <= len(r["models"]) == len(r["requested"]) == len(r["raw"])
         and all(map(_reading_ok, r["raw"]))
-        and all(isinstance(c, dict) for c in r["calls"])
+        and res["is_chart"] == any(got["is_chart"] for got in r["raw"])
+        and isinstance(r["calls"], list)
+        and all(map(_call_ok, r["calls"]))
         and _texts(r, "pipeline", "config", "prompt", "at", "second_look")
         and bool(_SECOND_LOOK.fullmatch(r["second_look"]))
         and all(_chart_ok(c, reader.different(r["models"])) for c in res["charts"])
         and (r["second_look"] == "done" or not _uses(res, schema.SECOND_LOOK))
     )
+
+
+def _call_ok(c: Json) -> bool:
+    return _texts({"claude_code": "", **c}, "requested", "model", "claude_code")
 
 
 def _uses(result: Json, status: str) -> bool:
@@ -144,7 +154,7 @@ def _old_chart_ok(c: Json) -> bool:
     lists = ("written_notes", "indicators", "uncertain")
     return (
         _texts({**dict.fromkeys(schema.METADATA, ""), **c}, *schema.METADATA)
-        and all(_all_text(c.get(k, [])) for k in lists)
+        and all(_all_text(c.get(k, [])) for k in (*lists, "arithmetic"))
         and all(
             _texts({"what": "", **x}, "value", "what") and type(x.get("sure", False)) is bool
             for x in c.get("levels", [])
@@ -202,18 +212,30 @@ def _level_ok(x: Json, distinct: bool) -> bool:
         return False
     if x["status"] == schema.CORROBORATED:
         said = steps[-1]["readings"]
-        return distinct and len(said) == 2 and all(said)
+        return distinct and len(said) == 2 and all(said) and _same_label(x, *said)
     if x["status"] == schema.SECOND_LOOK:
         votes = steps[-1]["votes"]
-        yes = [v["model"] for v in votes if v["real"] is True and v["answer"] == "yes"]
+        real = [v for v in votes if v["real"] is True]
+        yes = [v["model"] for v in real if v["answer"] == "yes" and v["shown"] == x["value"]]
         copies = [v for v in votes if v["real"] is False]
         return (
             distinct
+            and len(yes) == len(real)
             and reader.different(yes)
             and bool(copies)
             and all(v["answer"] == "no" for v in copies)
         )
     return True
+
+
+def _same_label(x: Json, a: Json, b: Json) -> bool:
+    """Do both readings give this value, on labels that can be the same?"""
+    kinds = (numbers.role(s["what"], s["value"]) for s in (a, b))
+    return (
+        x["value"] in (a["value"], b["value"])
+        and numbers.same_value(a["value"], b["value"])
+        and numbers.same_role(*kinds)
+    )
 
 
 def _said_ok(said: Any) -> bool:
@@ -223,12 +245,12 @@ def _said_ok(said: Any) -> bool:
 def _partial_ok(r: Json) -> bool:
     _current(r)
     call = r["call"]
-    if not (_named(r) and _texts(r, "asked", "prompt", "email") and _texts(call, "model")):
+    if not (_named(r) and _texts(r, "asked", "prompt", "email") and _call_ok(call)):
         return False
     if call["requested"] != r["asked"]:
         return False
     if "answer" in r:  # one model's second look
-        schema.verdicts(r["answer"], 0)  # raises if it can't be used
+        schema.verdicts(r["answer"], 10**6)  # raises if it can't be used
         return True
     return _reading_ok(r["reading"])
 
@@ -274,8 +296,9 @@ def rows(cfg: Config, name: str) -> list[Json]:
 
 def add(cfg: Config, name: str, row: Json) -> None:
     """Save a row, but never one that the next run would call damaged."""
-    row = {"schema": schema.SCHEMA_VERSION, **row}
-    if not store.passes(CHECKS[name], json.loads(json.dumps(row))):
+    text = json.dumps({"schema": schema.SCHEMA_VERSION, **row}, ensure_ascii=False)
+    row = json.loads(text.encode("utf-8", "replace"))  # exactly what will be read back
+    if not store.passes(CHECKS[name], row):
         raise ValueError(f"a row for {name} is not in the expected form")
     store.append(cfg.path(name), row)
 
@@ -300,7 +323,8 @@ def upgrade(row: Json) -> Json:
     """
     if row.get("schema"):
         return row
-    row = copy.deepcopy(row)
+    known = ("file", "email", "model", "raw", "result")  # nothing else in an old row was checked
+    row = copy.deepcopy({k: v for k, v in row.items() if k in known})
     result = row["result"]
     result.setdefault("is_chart", bool(result["charts"]))
     result.setdefault("sender_says", "")
@@ -393,6 +417,8 @@ class State:
 def state(cfg: Config) -> State:
     identity(cfg)  # refuses a workspace from a newer version
     emails = list({e["id"]: e for e in rows(cfg, "emails.jsonl")}.values())
+    for e in emails:
+        e["date_ms"] = min(max(e["date_ms"], 0), LAST_DATE)
     s = State(
         emails=sorted(emails, key=lambda e: (e["date_ms"], e["id"])),
         sorted={r["file"]: r for r in rows(cfg, "sorted.jsonl")},

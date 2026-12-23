@@ -187,6 +187,11 @@ def settle(
     return used
 
 
+def asked(prompt: str) -> int:
+    """How many entries a question lists. Each is on a line of its own."""
+    return prompt.removeprefix(PROMPT).count("\n") + 1
+
+
 def _line(text: str) -> str:
     """One line, so text from a picture can't add entries to the list."""
     return re.sub(r"[\s|]+", " ", text)[:200]
