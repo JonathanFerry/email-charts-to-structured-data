@@ -19,7 +19,7 @@ def open_rgb(path):
 
 def fingerprint(im):
     """Same pixels, same fingerprint, whatever the file format. Near-copies are deliberately not matched:
-    in a test on 4,841 real email images they were rare, and one changed digit can look smaller than re-saving does."""
+    in a test on several thousand real email images they were rare, and one changed digit can look smaller than re-saving does."""
     return hashlib.sha256(repr(im.size).encode() + im.tobytes()).hexdigest()
 
 
