@@ -128,7 +128,7 @@ class Commands(Case):
         self.assertEqual(self.main("check", "--seed", "3"), 0)
         said = self.out.getvalue()
         self.assertIn("Check (seed 3): 1 images read again, 0 failed", said)
-        self.assertIn("This time: 7 of 7 (100.0%) facts agree", said)
+        self.assertIn("This time: 9 of 9 (100.0%) facts agree", said)
         self.assertIn("not whether they are right", said)
 
     def test_damage_is_reported_not_papered_over(self):

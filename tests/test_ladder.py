@@ -42,17 +42,40 @@ class Inference(unittest.TestCase):
         base = ["0.00% (2,000.00)", "25.00% (1,749.99)", "50.00% (1,499.97)", "100.00% (999.95)"]
         self.assertEqual(run(base, ["61.80% (1,3?1.98)"])[0][-1], ("61.80% (1,381.98)", INFERRED))
 
+    def test_a_digit_that_rounding_leaves_open_is_not_filled_in(self):
+        base = ["0% (1,000.00)", "25% (1,500.00)", "50% (2,000.00)", "100% (3,000.00)"]
+        for hidden in ("66.66% (2,333.3?)", "61.80% (2,236.0?)"):
+            self.assertEqual(run(base, [hidden])[0][-1], (hidden, UNCONFIRMED))
+
+    def test_it_may_choose_between_two_readings_but_not_overrule_both(self):
+        base = [
+            (v, "ladder level")
+            for v in ("0% (100.00)", "23.60% (123.60)", "50% (150.00)", "100% (200.00)")
+        ]
+
+        def last(x, y):
+            r = pipeline.combine(
+                reading(chart("AAA", *base, (x, "ladder level"))),
+                reading(chart("AAA", *base, (y, "ladder level"))),
+            )
+            return r["charts"][0]["levels"][-1]
+
+        got = last("61.80% (162.80)", "61.80% (165.80)")
+        self.assertEqual((got["value"], got["status"]), ("61.80% (16?.80)", DISPUTED))
+        got = last("61.80% (161.80)", "61.80% (165.80)")
+        self.assertEqual((got["value"], got["status"]), ("61.80% (161.80)", INFERRED))
+
     def test_leaves_ambiguous_labels_alone(self):
         self.assertEqual(run(OK, ["??.?0% (1,???.00)"])[0][-1], ("??.?0% (1,???.00)", UNCONFIRMED))
 
     def test_other_number_formats(self):
         got = run(
             ["0.00% (318.40)", "12.50% (278.60)", "50.00% (159.20)", "100.00% (0.00)"],
-            ["23.60% (243.??)"],
+            ["23.60% (2?3.26)"],
         )
         self.assertEqual(got[0][-1], ("23.60% (243.26)", INFERRED))
         got = run(
-            ["1 (181.370)", "0.786 (155.664)", "0.5 (121.310)", "0 (61.250)"], ["0.618 (135.4?4)"]
+            ["1 (181.370)", "0.786 (155.664)", "0.5 (121.310)", "0 (61.250)"], ["0.618 (1?5.484)"]
         )
         self.assertEqual(got[0][-1], ("0.618 (135.484)", INFERRED))
 

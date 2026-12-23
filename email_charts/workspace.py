@@ -22,6 +22,7 @@ UNAVAILABLE = "file missing or locked, will be tried again"
 WAITING = "waiting to be read"
 FAILED = "failed, will be tried again"
 CHART = "chart, read"
+HALF = "chart, read, second look still to be done"
 NO_CHART = "read, no chart in it"
 NOT_CHART = "sorted as not a chart"
 REPEAT = "repeat of another image"
@@ -30,9 +31,9 @@ UNSUPPORTED = "format not supported"
 UNREADABLE = "damaged"
 STATES = (
     *(CHART, NO_CHART, NOT_CHART, REPEAT, EXCLUDED, UNSUPPORTED, UNREADABLE),
-    *(PENDING, WAITING, FAILED, UNAVAILABLE),
+    *(PENDING, WAITING, FAILED, UNAVAILABLE, HALF),
 )
-OPEN = frozenset({PENDING, WAITING, FAILED, UNAVAILABLE})  # work for a later run
+OPEN = frozenset({PENDING, WAITING, FAILED, UNAVAILABLE, HALF})  # work for a later run
 
 _FINAL = {
     "not_chart": NOT_CHART,
@@ -59,10 +60,35 @@ def _email_ok(r: Json) -> bool:
     )
 
 
+def _read_ok(r: Json) -> bool:
+    """Everything the results need. Rows from before 0.2 have less in them; `upgrade` fills that in."""
+    current = bool(r.get("schema"))
+    res = r["result"]
+    if not (_named(r) and isinstance(r["email"], str) and isinstance(res["charts"], list)):
+        return False
+    if current and not (
+        type(res["is_chart"]) is bool
+        and isinstance(res["sender_says"], str)
+        and isinstance(res["presence"], dict)
+        and isinstance(r["models"], list)
+        and isinstance(r["second_look"], str)
+    ):
+        return False
+    for c in res["charts"]:
+        if current and not all(isinstance(c[k], str) for k in schema.METADATA):
+            return False
+        for x in c["levels"] if current else c.get("levels", []):
+            if not isinstance(x["value"], str) or not isinstance(x.get("what", ""), str):
+                return False
+            if current and (x["status"] not in schema.STATUSES or not x["evidence"]):
+                return False
+    return True
+
+
 CHECKS: dict[str, store.Check] = {
     "emails.jsonl": _email_ok,
     "sorted.jsonl": lambda r: _named(r) and r["label"] in _LABELS,
-    "reads.jsonl": lambda r: _named(r) and isinstance(r["result"]["charts"], list),
+    "reads.jsonl": _read_ok,
     "partial.jsonl": lambda r: _named(r) and isinstance(r["reading"]["charts"], list),
     "problems.jsonl": lambda r: _named(r) and isinstance(r["stage"], str),
     "checks.jsonl": lambda r: _named(r) and type(r["same"]) is int and type(r["all"]) is int,
@@ -82,6 +108,11 @@ def prepare(cfg: Config) -> None:
     """Create the folders, closed to other accounts: they hold your emails."""
     os.makedirs(cfg.workspace, mode=0o700, exist_ok=True)
     os.makedirs(cfg.path("images"), mode=0o700, exist_ok=True)
+    ours = os.path.exists(cfg.path("emails.jsonl")) or not os.path.exists(cfg.path(".gitignore"))
+    if os.name == "posix" and ours and os.stat(cfg.workspace).st_mode & 0o077:
+        os.chmod(cfg.workspace, 0o700)  # made by a version before 0.2, or by hand
+    if not os.path.exists(cfg.path(".gitignore")):  # in case the folder is inside a repository
+        store.write(cfg.path(".gitignore"), "*\n")
 
 
 # --- Records from versions before 0.2 -------------------------------------------------------------
@@ -125,11 +156,33 @@ class State:
     problems: Counter[str]
     first: dict[str, Json] = field(default_factory=dict)  # image -> the first email it came in
 
+    @property
+    def done(self) -> set[str]:
+        """Images with nothing left to do: read, and the second look didn't fail."""
+        return {f for f, r in self.reads.items() if not r["second_look"].startswith("failed")}
+
+    def origin(self, name: str) -> str:
+        """The image this one repeats, or itself. A repeat can point to another repeat."""
+        seen = {name}
+        while (nxt := self.sorted.get(name, {}).get("of", name)) not in seen:
+            seen.add(nxt)
+            name = nxt
+        return name
+
+    def _lost(self, name: str) -> bool:
+        """Is this a repeat of an image that turned out to be unusable?"""
+        label = self.sorted.get(self.origin(name), {}).get("label", "")
+        return label in ("repeat", "unavailable", "unreadable", "unsupported", "excluded")
+
     def of(self, name: str) -> str:
         """The state of one image."""
         if name in self.reads:
+            if name not in self.done:
+                return HALF
             return CHART if self.reads[name]["result"]["is_chart"] else NO_CHART
         label = self.sorted.get(name, {}).get("label", "")
+        if label == "repeat" and self._lost(name):
+            return FAILED if self.problems[name] else PENDING
         if label in _FINAL:
             return _FINAL[label]
         if self.problems[name]:
@@ -145,19 +198,22 @@ class State:
     def unsorted(self) -> list[str]:
         """Images without a lasting label. The old "skipped" is looked at again: its rule was wrong."""
         again = ("unavailable", "skipped", "")
-        return [f for f in self.first if self.sorted.get(f, {}).get("label", "") in again]
+        labels = {f: self.sorted.get(f, {}).get("label", "") for f in self.first}
+        return [f for f, k in labels.items() if k in again or (k == "repeat" and self._lost(f))]
 
     def unread(self) -> list[str]:
         """Newest first, but images that failed before go last, so they can't block the rest."""
+        done = self.done
         todo = [
             f
             for f, r in self.sorted.items()
-            if r["label"] in ("chart", "unsure") and f in self.first and f not in self.reads
+            if r["label"] in ("chart", "unsure") and f in self.first and f not in done
         ]
         return sorted(todo, key=lambda f: (self.problems[f], -self.first[f]["date_ms"], f))
 
 
 def state(cfg: Config) -> State:
+    identity(cfg)  # refuses a workspace from a newer version
     emails = list({e["id"]: e for e in rows(cfg, "emails.jsonl")}.values())
     s = State(
         emails=sorted(emails, key=lambda e: (e["date_ms"], e["id"])),
@@ -168,9 +224,9 @@ def state(cfg: Config) -> State:
     for e in s.emails:
         for im in e["images"]:
             s.first.setdefault(im["file"], e)
-    unsorted = set(s.unsorted())
+    unsorted, done = set(s.unsorted()), s.done
     for r in rows(cfg, "problems.jsonl"):  # a problem counts until that stage succeeds
-        if r["file"] in unsorted if r["stage"] == "sort" else r["file"] not in s.reads:
+        if r["file"] in unsorted if r["stage"] == "sort" else r["file"] not in done:
             s.problems[r["file"]] += 1
     return s
 
@@ -183,12 +239,28 @@ def identity(cfg: Config) -> Json:
     except FileNotFoundError:
         return {}
     except (OSError, ValueError) as e:
-        raise WorkspaceError(f"workspace.json cannot be read: {type(e).__name__}") from e
+        raise WorkspaceError(
+            f"workspace.json is damaged ({type(e).__name__}); `email-charts repair` sets it aside"
+        ) from e
     if not isinstance(got, dict) or not isinstance(got.get("schema"), int):
-        raise WorkspaceError("workspace.json is damaged")
+        raise WorkspaceError("workspace.json is damaged; `email-charts repair` sets it aside")
     if got["schema"] > schema.SCHEMA_VERSION:
         raise WorkspaceError("this workspace was made by a newer version of email-charts")
+    if not all(isinstance(got.get(k), str) and got[k] for k in ("account", "salt")):
+        raise WorkspaceError("workspace.json is damaged; `email-charts repair` sets it aside")
     return got
+
+
+def repair_identity(cfg: Config) -> bool:
+    """Set a damaged workspace.json aside. The next fetch checks the account against the saved emails."""
+    try:
+        identity(cfg)
+        return False
+    except WorkspaceError as e:
+        if "newer version" in str(e):
+            raise
+    os.replace(cfg.path("workspace.json"), cfg.path("workspace.json.recovered"))
+    return True
 
 
 def claim(cfg: Config, address: str) -> str:

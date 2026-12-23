@@ -29,7 +29,7 @@ class Opening(unittest.TestCase):
         self.assertEqual(self.label(good[: len(good) // 2]), "unreadable")
         with mock.patch.object(images, "MAX_PIXELS", 100):
             self.assertEqual(self.label(good), "excluded")
-        with mock.patch("PIL.Image.open", side_effect=PermissionError(13, "x")):
+        with mock.patch.object(images, "open", side_effect=PermissionError(13, "x"), create=True):
             self.assertEqual(self.label(good), "unavailable")
         with mock.patch("PIL.Image.open", side_effect=Image.DecompressionBombError):
             self.assertEqual(self.label(good), "excluded")

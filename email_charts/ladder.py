@@ -16,10 +16,11 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from decimal import Decimal
+from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal
 from typing import NamedTuple
 
 from .merge import set_status
+from .numbers import plain
 from .schema import DISPUTED, INFERRED, Json, is_confirmed
 
 LABEL = re.compile(
@@ -33,6 +34,7 @@ USUAL = tuple(
     )
 )
 ANCHORS = 4
+MOST = 10_000
 
 
 @dataclass
@@ -64,10 +66,22 @@ class Line(NamedTuple):
     def price(self, share: Decimal) -> Decimal:
         return self.base + self.slope * share
 
+    def reach(self, places: int) -> Decimal:
+        """How far rounding can move a printed price from the computed one."""
+        return self.tolerance + Decimal(3) / 2 / Decimal(10**places)
+
+    def prices(self, share: str, places: int) -> list[str]:
+        """Every price that could be printed for this percentage, or none if that is too many to tell."""
+        unit, exact = Decimal(1) / 10**places, self.price(Decimal(share))
+        low = ((exact - self.reach(places)) / unit).to_integral_value(ROUND_CEILING)
+        high = ((exact + self.reach(places)) / unit).to_integral_value(ROUND_FLOOR)
+        if high - low > MOST:
+            return []
+        return [f"{(low + k) * unit:.{places}f}" for k in range(int(high - low) + 1)]
+
     def fits(self, label: Label) -> bool:
         return bool(
-            abs(self.price(Decimal(label.share)) - Decimal(label.price))
-            <= self.tolerance + Decimal(3) / 2 / 10**label.places
+            abs(self.price(Decimal(label.share)) - Decimal(label.price)) <= self.reach(label.places)
         )
 
 
@@ -124,7 +138,9 @@ def _misread(seen: str, true: str) -> int | None:
 
 
 def _candidates(label: Label, found: list[Line]) -> set[tuple[str, str]]:
-    """The (share, price) pairs that explain what was read: every visible digit fits, or all but one."""
+    """The (share, price) pairs that explain what was read: every visible digit fits, or all but one.
+
+    Every price that rounding allows is tried, so a hidden last digit usually has several answers."""
     seen = sum(ch.isdigit() for ch in label.price)
     if seen < 2 or seen + sum(ch.isdigit() for ch in label.share) < 4:
         return set()
@@ -139,16 +155,12 @@ def _candidates(label: Label, found: list[Line]) -> set[tuple[str, str]]:
             if Decimal(share) in line.shares:
                 continue  # the ladder already has this label
             a = _misread(label.share, share)
-            # Rounding can shift the last digit, so prices next to the computed one count too. The one that
-            # keeps the most digits as they were read wins, then the nearest.
-            unit = Decimal(1) / 10**label.places
-            near = [f"{line.price(Decimal(share)) + k * unit:.{label.places}f}" for k in (0, 1, -1)]
-            tried = [(b, p) for p in near if (b := _misread(label.price, p)) is not None]
-            if a is None or not tried:
+            if a is None:
                 continue
-            b, price = min(tried, key=lambda bp: bp[0])
-            if a + b <= 1:
-                options.setdefault(a + b, set()).add((share, price))
+            for price in line.prices(share, label.places):
+                b = _misread(label.price, price)
+                if b is not None and a + b <= 1:
+                    options.setdefault(a + b, set()).add((share, price))
     return options[min(options)] if options else set()
 
 
@@ -179,6 +191,16 @@ def apply(levels: list[Json]) -> list[str]:
     return notes
 
 
+def _was_read(value: str, level: Json) -> bool:
+    """Where the two readings differ, arithmetic may choose between them but not overrule both."""
+    said = [plain(r["value"]) for r in level["evidence"][0].get("readings") or [] if r]
+    if len(said) < 2 or not len(said[0]) == len(said[1]) == len(plain(value)):
+        return True
+    return all(
+        p == q or v in (p, q) or "?" in (p, q) for v, p, q in zip(plain(value), *said, strict=True)
+    )
+
+
 def _judge(level: Json, label: Label, found: list[Line]) -> list[str]:
     value = level["value"]
     if label.known:
@@ -190,6 +212,8 @@ def _judge(level: Json, label: Label, found: list[Line]) -> list[str]:
             return [f"{value} repeats a percentage of another ladder"]
     answers = _candidates(label, found)
     worked_out = _written(*next(iter(answers)), value) if len(answers) == 1 else ""
+    if worked_out and not _was_read(worked_out, level):
+        worked_out = ""
     if is_confirmed(level):
         extra = {"suggested": worked_out} if worked_out else {}
         set_status(level, DISPUTED, about="arithmetic", why="contradicts the other levels", **extra)

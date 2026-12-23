@@ -9,13 +9,12 @@ from __future__ import annotations
 
 import random
 import re
-from collections import Counter
 from collections.abc import Callable, Iterator
 from typing import Any, NamedTuple
 
 from . import merge, numbers, reader, schema
 from .numbers import plain
-from .schema import SECOND_LOOK, UNCONFIRMED, Json
+from .schema import CORROBORATED, SECOND_LOOK, UNCONFIRMED, Json
 
 ANSWERS = reader.obj(
     items=reader.arr(
@@ -54,6 +53,10 @@ def altered(value: str, taken: set[str], rng: random.Random, n: int = COPIES) ->
     """Up to n copies of the label, each with one digit changed to a similar-looking one."""
     spots = [m.start() for m in re.finditer(r"[0-9]", value)]
     rng.shuffle(spots)
+    if (bracket := value.find("(")) > 0:  # "61.80% (138.20)": test the price and the percentage
+        price = [i for i in spots if i > bracket]
+        share = [i for i in spots if i < bracket]
+        spots = [*price[:1], *share[:1], *price[1:], *share[1:]]
     out: list[str] = []
     for choice in range(2):
         for i in spots:
@@ -82,30 +85,31 @@ def _taken(result: Json) -> set[str]:
 
 
 def questions(result: Json) -> Iterator[Question]:
-    """The levels worth asking about: those only one reading has. The altered copies test digits, so they
-    can't settle a dispute about which panel or kind of label a number belongs to. One that can't be told from another entry, or can't get two proper
-    altered copies, stays open."""
+    """The levels worth asking about: those only one reading has, on a chart both readings describe. The
+    altered copies test digits, so they can't settle which chart or kind of label a number belongs to. One
+    that can't be told from another entry, or can't get two proper altered copies, stays open."""
     taken = _taken(result)
     rng = random.Random("|".join(sorted(taken)))  # the same picture always gets the same copies
-    seen = Counter(
-        (n, plain(lv["value"]), lv["role"])
-        for n, c in enumerate(result["charts"])
-        for lv in c["levels"]
-    )
-    for n, c in enumerate(result["charts"]):
-        for lv in c["levels"]:
-            if lv["status"] != UNCONFIRMED:
-                continue
-            if numbers.why_not_a_number(lv["value"], lv["what"]):
-                continue
-            if seen[n, plain(lv["value"]), lv["role"]] > 1:
-                _note(lv, "not asked: listed twice, so it is ambiguous")
-                continue
-            copies = altered(lv["value"], taken, rng)
-            if len(copies) < COPIES:
-                _note(lv, "not asked: no safe altered copies")
-                continue
-            yield Question(c, lv, copies)
+    everything = [(c, lv) for c in result["charts"] for lv in c["levels"]]
+    for c, lv in everything:
+        if lv["status"] != UNCONFIRMED or numbers.why_not_a_number(lv["value"], lv["what"]):
+            continue
+        if c.get("match", {}).get("status") != CORROBORATED:
+            _note(lv, "not asked: the readings don't agree on which chart this is")
+            continue
+        if any(
+            other is not lv
+            and set(numbers.numbers(other["value"])) == set(numbers.numbers(lv["value"]))
+            and (d is c or not merge.conflict(c, d))
+            for d, other in everything
+        ):
+            _note(lv, "not asked: listed twice, so it is ambiguous")
+            continue
+        copies = altered(lv["value"], taken, rng)
+        if len(copies) < COPIES:
+            _note(lv, "not asked: no safe altered copies")
+            continue
+        yield Question(c, lv, copies)
 
 
 def _note(level: Json, why: str) -> None:
@@ -156,9 +160,9 @@ def settle(
                 votes=votes[k],
             )
             q.chart.setdefault("cross_checked", []).append(q.level["value"])
-            q.chart["uncertain"] = [
-                u for u in q.chart["uncertain"] if not u.startswith(q.level["value"] + ": ")
-            ]
+            settled = f"{q.level['value']}: {merge.ONE_SIDED}"
+            if settled in q.chart["uncertain"]:
+                q.chart["uncertain"].remove(settled)
         else:
             q.level["evidence"].append({"second_look": "not passed", "votes": votes[k]})
     return used

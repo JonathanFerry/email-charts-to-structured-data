@@ -44,7 +44,7 @@ class Fetching(Case):
             (HttpError(429), LimitError),
         ):
             with self.assertRaises(kind) as e:
-                self.fetch({"1": error, "2": mail("b")})
+                self.fetch({"1": error, "2": error})
             self.assertNotIn("secret", str(e.exception))
         self.assertEqual(self.rows("emails.jsonl"), [])
 

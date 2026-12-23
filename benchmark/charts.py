@@ -17,6 +17,8 @@ from dataclasses import asdict, dataclass, field
 from PIL import Image, ImageDraw, ImageFilter
 
 PER_CATEGORY = {"dev": 6, "holdout": 20}
+# The first holdout set was run during a code review, before the rules were final, so it was replaced.
+SEEDS = {"holdout": "holdout-2"}
 CATEGORIES = (
     *(
         "plain",
@@ -91,7 +93,7 @@ def _gap(others: list[float], bottom: float, top: float) -> float:
 
 
 def item(split: str, category: str, n: int) -> Item:
-    rng = random.Random(f"{split}/{category}/{n}")
+    rng = random.Random(f"{SEEDS.get(split, split)}/{category}/{n}")
     if category == "not a chart":
         return Item(f"{split}-{category}-{n}".replace(" ", "_"), category, False, [])
     panels = []

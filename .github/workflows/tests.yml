@@ -66,7 +66,10 @@ jobs:
       - name: No private data in any version of any file
         run: python scripts/leak_guard.py --history
       - name: Known vulnerabilities in dependencies
-        run: pip-audit --skip-editable
+        # CVE-2026-137940 (no fixed Pillow yet) is in ImageMath's divide, which this tool never uses.
+        run: |
+          ! grep -rn ImageMath --include='*.py' .
+          pip-audit --skip-editable --ignore-vuln CVE-2026-137940
       - name: Simulated benchmark on the development set
         run: python -m benchmark.run
 

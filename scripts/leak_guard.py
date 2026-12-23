@@ -17,6 +17,7 @@ import sys
 
 NAMES = re.compile(
     r"(^|/)(config\.toml|(client|token|credentials)[^/]*\.json|\.env[^/]*|workspace[^/]*/.*|"
+    r"workspace\.json|run\.json|results/(\d{4}-\d{2}|SUMMARY)\.md|"
     r"[^/]*\.(jsonl|recovered|eml|mbox|png|jpe?g|gif|webp|bmp|tiff?|pdf|bundle))$",
     re.I,
 )
@@ -72,7 +73,15 @@ def history() -> list[tuple[str, bytes]]:
             out.append((f"{name} ({sha[:9]})", git("cat-file", "blob", sha)))
     for sha in git("rev-list", "--all").decode().split():
         out.append((f"commit {sha[:9]}", git("show", "-s", "--format=%an %ae%n%cn %ce%n%B", sha)))
+    tags = "--format=%(refname) %(taggername) %(taggeremail)%0a%(contents)"
+    out.append(("tags", git("for-each-ref", tags, "refs/tags")))
     return out
+
+
+def every_name() -> set[str]:
+    """Every path in every commit. A file that was renamed later has more than one."""
+    log = git("log", "--all", "-m", "--root", "--name-only", "--format=", "-z")
+    return {n.strip("\n") for n in log.decode("utf-8", "replace").split("\0") if n.strip("\n")}
 
 
 def main() -> int:
@@ -85,10 +94,15 @@ def main() -> int:
             words = [w.strip() for w in fh if w.strip()]
     found = 0
     items = tracked() + (history() if a.history else [])
-    for name, data in items:
-        if NAMES.search(re.sub(r" \([0-9a-f]{9}\)$", "", name)):
+    names = {n for n, _ in tracked()} | (every_name() if a.history else set())
+    for n, name in enumerate(sorted(names), start=1):
+        if NAMES.search(name):
             found += 1
             print(f"{name}: a kind of file that must stay private")
+        for _, kind in problems(name.encode(), words):  # so the name itself can't be shown
+            found += 1
+            print(f"file name {n} of {len(names)} in A-Z order: {kind}")
+    for name, data in items:
         for line, kind in problems(data, words):
             found += 1
             print(f"{name}, line {line}: {kind}")

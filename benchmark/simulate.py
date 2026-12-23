@@ -93,7 +93,7 @@ def read(it: Item, model: str) -> dict[str, Any]:
         _shared(it),
     )
     flip = rng.random() < rate.chart
-    if it.is_chart == flip:
+    if flip:
         if it.is_chart:
             return {"is_chart": False, "charts": [], "sender_says": ""}
         ghost = Panel("TEXT", "", "", "", "", "", [Label("12.50", "line", 0.5)])

@@ -223,7 +223,7 @@ class SecondLook(Case):
 
     def test_failure_keeps_both_readings(self):
         ai = Claude(self.ONE_SIDED, fail={"look": ReaderError("x")})
-        self.assertEqual(self.process(mails(1), ai), (1, 0))
+        self.assertEqual(self.process(mails(1), ai), (0, 1))
         self.assertEqual(self.statuses(), ([CORROBORATED, UNCONFIRMED], "failed: x"))
 
     def test_a_limit_keeps_both_readings_and_stops(self):
@@ -271,12 +271,42 @@ class OneReading(Case):
 class Unclear(unittest.TestCase):
     def test_threshold(self):
         for clash, sure, unclear in ((3, 6, True), (3, 7, False), (2, 1, False), (0, 5, False)):
-            levels = [{"value": "1?", "status": "disputed"}] * clash
-            levels += [{"value": "15", "status": CORROBORATED}] * sure
+            said = [{"value": "15"}, {"value": "17"}]
+            levels = [
+                {"value": "1?", "status": "disputed", "evidence": [{"readings": said}]}
+            ] * clash
+            levels += [{"value": "15", "status": CORROBORATED, "evidence": [{}]}] * sure
             self.assertEqual(pipeline.too_blurry({"charts": [{"levels": levels}]}), unclear)
+
+    def test_a_digit_both_find_covered_is_no_clash(self):
+        c = reading(chart("AAA", "1?.50", "2?.50", "3?.50", "41.5", "42.5", "43.5", "44.5"))
+        r = pipeline.combine(c, copy.deepcopy(c))
+        self.assertFalse(r["unclear"])
 
 
 class Agreement(unittest.TestCase):
+    def test_nothing_that_differs_is_hidden(self):
+        blank = dict.fromkeys(
+            ("timeframe", "chart_date", "first_year", "last_year", "direction"), ""
+        )
+        a, b = chart("AAA", "5"), chart("", shows="Bond yields", **blank)
+        self.assertLess((r := self.score(reading(a, b), reading(a))).same, r.all)
+        two = [reading(chart("AAA", x, shows="Candles"), chart("AAA", y, shows="RSI oscillator"))
+               for x, y in (("100", "50"), ("50", "100"))]  # fmt: skip
+        self.assertLess((r := self.score(*two)).same, r.all)
+        base = [
+            (v, "ladder level")
+            for v in ("0% (100.00)", "23.60% (123.60)", "50% (150.00)", "100% (200.00)")
+        ]
+        full, hidden = pipeline.combine(reading(chart("AAA", *base, "61.80% (1?1.80)"))), None
+        hidden = copy.deepcopy(full)
+        hidden["charts"][0]["levels"][-1]["status"] = "inferred"
+        self.assertLess((r := pipeline.agreement(full, hidden)).same, r.all)
+
+    def test_other_scripts_agree_with_themselves(self):
+        r = self.score(*[reading(chart("\u65e5\u7d4c", "5"), chart("\u91d1", "7"))] * 2)
+        self.assertEqual(r.same, r.all)
+
     def score(self, a, b):
         r = pipeline.agreement(
             pipeline.combine(a, copy.deepcopy(a)), pipeline.combine(b, copy.deepcopy(b))
@@ -310,12 +340,12 @@ class Agreement(unittest.TestCase):
         a = pipeline.combine(reading(chart("AAA", "5")), reading(chart("AAA", "5")))
         b = pipeline.combine(reading(chart("AAA", "5")), reading(chart("AAA")))
         r = pipeline.agreement(a, b)
-        self.assertEqual((r.same, r.all, r.confirmed_same, r.confirmed_all), (7, 7, 0, 1))
+        self.assertEqual((r.same, r.all, r.confirmed_same, r.confirmed_all), (9, 9, 0, 1))
 
     def test_missing_charts_count_against(self):
         r = self.score(reading(chart("AAA", "5")), reading())
         self.assertEqual(r.same, 0)
-        self.assertEqual(r.all, 8)
+        self.assertEqual(r.all, 10)
         self.assertEqual(vars(self.score(reading(), reading()))["all"], 1)
 
     def test_different_symbols_never_agree(self):
@@ -328,11 +358,11 @@ class Checking(Case):
         self.process(mails(4), Claude())
         a = pipeline.check(self.cfg, 2, Claude(), seed=7)
         self.assertEqual((a.seed, len(a.sample), a.checked, a.failed), (7, 2, 2, 0))
-        self.assertEqual((a.now.same, a.now.all), (14, 14))
+        self.assertEqual((a.now.same, a.now.all), (18, 18))
         other = Claude(reading(chart("AAA", "9")))
         b = pipeline.check(self.cfg, 9, other, seed=7)
         self.assertEqual((b.checked, b.ever_checked), (2, 4))
-        self.assertEqual((b.now.same, b.now.all, b.ever.same, b.ever.all), (12, 16, 26, 30))
+        self.assertEqual((b.now.same, b.now.all, b.ever.same, b.ever.all), (16, 20, 34, 38))
         self.assertFalse(set(a.sample) & set(b.sample))
         self.assertEqual(pipeline.check(self.cfg, 9, Claude()).checked, 0)
 
@@ -349,7 +379,7 @@ class Checking(Case):
         name = self.rows("reads.jsonl")[0]["file"]
         store.append(self.cfg.path("checks.jsonl"), {"file": name, "same": 50, "all": 50})
         r = pipeline.check(self.cfg, 5, Claude())
-        self.assertEqual((r.older, r.ever_checked, r.ever.all), (1, 1, 7))
+        self.assertEqual((r.older, r.ever_checked, r.ever.all), (1, 1, 9))
 
 
 class OlderWorkspaces(Case):

@@ -4,10 +4,10 @@ import copy
 import random
 import unittest
 
-from email_charts import crosscheck, merge, numbers
+from email_charts import crosscheck, merge, numbers, pipeline
 from email_charts.errors import InvalidAnswer, LimitError
 from email_charts.schema import CORROBORATED, DISPUTED, SECOND_LOOK, UNCONFIRMED
-from tests.support import asked_about
+from tests.support import asked_about, chart, reading
 
 
 def result(*levels, symbol="AAA"):
@@ -17,6 +17,7 @@ def result(*levels, symbol="AAA"):
             {
                 "symbol": symbol,
                 "timeframe": "",
+                "match": {"status": CORROBORATED},
                 "written_notes": [],
                 "uncertain": [
                     f"{v}: only one of two readings has it on this chart" for v, _ in levels
@@ -138,7 +139,58 @@ class SecondLook(unittest.TestCase):
         self.assertEqual(len(asked[0]), 3)
 
 
+class WhichChart(unittest.TestCase):
+    """Altered copies test digits, so nothing is asked where the chart or the entry itself is in doubt."""
+
+    def look(self, a, b, real):
+        r = pipeline.combine(a, b)
+        crosscheck.settle(r, ("a", "b"), [], answering(lambda m, v: "yes" if v in real else "no"))
+        return {
+            (c["shows"], x["value"], x["what"], x["status"])
+            for c in r["charts"]
+            for x in c["levels"]
+        }
+
+    def confirmed(self, *args):
+        return [x for x in self.look(*args) if x[3] == SECOND_LOOK]
+
+    def test_not_when_the_symbol_is_disputed(self):
+        a, b = reading(chart("AAA", "100", "200", "300")), reading(chart("BBB", "100", "200"))
+        self.assertEqual(self.confirmed(a, b, {"300"}), [])
+
+    def test_not_when_the_pairing_is_a_toss_up(self):
+        a = reading(chart("AAA", "5.25", "7.10"), chart("AAA", "5.25", "8.44"))
+        b = reading(chart("AAA", "5.25"), chart("AAA", "5.25"))
+        self.assertEqual(self.confirmed(a, b, {"7.10", "8.44"}), [])
+
+    def test_not_when_only_one_reading_has_the_chart(self):
+        a, b = reading(chart("AAA", "5.25"), chart("BBB", "7.10")), reading(chart("AAA", "5.25"))
+        self.assertEqual(self.confirmed(a, b, {"7.10"}), [])
+
+    def test_not_when_the_same_number_is_listed_again(self):
+        a = reading(chart("AAA", ("5.25", "line"), ("5.25", "tag")))
+        self.assertEqual(self.confirmed(a, reading(chart("AAA", ("5.25", "line"))), {"5.25"}), [])
+        a = reading(
+            chart("AAA", "5.25", "7.10", shows="Price"),
+            chart("AAA", "5.25", "9.90", shows="Volume"),
+        )
+        b = reading(
+            chart("AAA", "5.25", "7.10", shows="Price"), chart("AAA", "9.90", shows="Volume")
+        )
+        self.assertEqual(self.confirmed(a, b, {"5.25"}), [])
+
+    def test_otherwise_it_works(self):
+        a, b = reading(chart("AAA", "5.25", "7.10")), reading(chart("AAA", "5.25"))
+        self.assertEqual(len(self.confirmed(a, b, {"7.10"})), 1)
+
+
 class AlteredCopies(unittest.TestCase):
+    def test_ladder_labels_have_price_and_percentage_tested(self):
+        for seed in range(200):
+            copies = crosscheck.altered("61.80% (138.20)", set(), random.Random(seed))
+            self.assertEqual(sum(c.endswith("(138.20)") for c in copies), 1)
+            self.assertEqual(sum(c.startswith("61.80%") for c in copies), 1)
+
     def test_each_differs_by_one_digit_and_is_not_a_real_label(self):
         for seed in range(50):
             taken = {"57.26", "67.25", "57.35"}

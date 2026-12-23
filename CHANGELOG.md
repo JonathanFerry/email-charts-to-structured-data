@@ -1,0 +1,38 @@
+# Changelog
+
+Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, a new middle number can change behaviour.
+
+## [Unreleased] 0.2.0
+
+A review of version 0.1 found that it could call a number confirmed on too little evidence. This version fixes that and hardens everything around it. [Each defect and its test](docs/testing.md#defects-found-in-01)
+
+### Changed: what counts as confirmed
+- A number is confirmed only on the same chart and a compatible kind of label, one entry for one entry.
+- Single readings, estimates, words and values worked out by arithmetic are never confirmed.
+- Every number has a status and its evidence. `sure` is still there and is true only for confirmed ones.
+- `check` compares chart by chart, reports this run and all runs separately, and has `--seed`. Older checks are not counted.
+
+### Changed: you need to do something
+- Set `send_to_claude = true` in `config.toml`. Until then nothing is sent, and the tool stops with exit code 3.
+- `second_model` must differ from `read_model`.
+
+### Added
+- `plan`, `repair`, `--seed` and `--version`; `send_email_text`; documented exit codes.
+- `run.json` with counts that add up, settings and checksums; IDs and provenance for every number.
+- A workspace lock, a check that the Gmail account is the same, retries with growing waits.
+- An offline demo and a benchmark of drawn charts with known answers and a locked holdout set.
+- Tests on Windows.
+
+### Fixed
+- Wide, low charts were thrown away as too small.
+- A damaged line in a workspace file was skipped silently, and one cut off inside a character stopped every later run.
+- Claude Code's automatic memory was still on, although the README said otherwise.
+- One malformed email, one hostile picture or one very long text could block every later run.
+- An attachment that only claimed to be a picture could start another program (Ghostscript).
+- Links and addresses written in unusual ways were sent to Claude, or became links in the Markdown.
+- Missing or cut-off picture files are downloaded again.
+- Older workspaces keep working. Numbers they had confirmed are listed as `legacy`.
+
+## 0.1.0 - 2026-12-23
+
+First version: fetch, sort, read twice, second look, report. Not released publicly.

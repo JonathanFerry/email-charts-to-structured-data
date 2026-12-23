@@ -23,11 +23,24 @@ class ImageProblem(Exception):
         self.label = label
 
 
-def open_rgb(path: str) -> Image.Image:
+# The formats emails use for pictures. Others stay closed: opening an EPS file, for one, starts another
+# program on code that came with the email.
+FORMATS = ("PNG", "JPEG", "GIF", "WEBP", "BMP", "TIFF")
+
+
+def open_rgb(path: str, sha256: str = "") -> Image.Image:
+    """The picture on white. With `sha256`, the file must still be the one that was saved."""
+    try:
+        with open(path, "rb") as fh:
+            data = fh.read()
+    except OSError as e:  # the file system, not the picture
+        raise ImageProblem("unavailable", f"cannot open ({type(e).__name__})") from None
+    if sha256 and hashlib.sha256(data).hexdigest() != sha256:
+        raise ImageProblem("unavailable", "the saved file has changed or was cut off")
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", Image.DecompressionBombWarning)
-            with Image.open(path) as im:
+            with Image.open(io.BytesIO(data), formats=FORMATS) as im:
                 if im.size[0] * im.size[1] > MAX_PIXELS:
                     raise ImageProblem("excluded", "larger than 40 million pixels")
                 im.seek(0)
@@ -36,11 +49,9 @@ def open_rgb(path: str) -> Image.Image:
         raise ImageProblem("unsupported", "not a picture format this tool can open") from None
     except Image.DecompressionBombError:
         raise ImageProblem("excluded", "larger than 40 million pixels") from None
-    except OSError as e:
-        if e.errno is not None:  # the file system, not the picture
-            raise ImageProblem("unavailable", f"cannot open ({type(e).__name__})") from None
-        raise ImageProblem("unreadable", "the picture is damaged") from None
-    except (ValueError, SyntaxError, EOFError, IndexError, OverflowError):
+    except ImageProblem:
+        raise
+    except Exception:  # damaged pictures make the library fail in many ways; none may stop a run
         raise ImageProblem("unreadable", "the picture is damaged") from None
     flat = Image.new("RGB", rgba.size, "white")  # see-through charts are drawn for white pages
     flat.paste(rgba, mask=rgba.getchannel("A"))

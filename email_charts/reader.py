@@ -17,7 +17,7 @@ import tempfile
 from collections.abc import Callable
 from typing import Any
 
-from . import schema
+from . import mailtext, schema
 from .errors import InvalidAnswer, IsolationError, LimitError, ReaderError, SignInError
 from .schema import Json
 
@@ -231,20 +231,13 @@ def sort_sheet(model: str, sheet_b64: str, n: int, ask: Ask = ask) -> list[str]:
     return schema.sort_labels(answer, n)
 
 
-_LINK = re.compile(r"(?i)\b(?:https?://|www\.)\S+")
-_ADDRESS = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
-
-
-def slim(text: str, limit: int) -> str:
-    """Only what helps describe a chart: no web links (they often identify you) or email addresses."""
-    text = _ADDRESS.sub("[address]", _LINK.sub("[link]", text))
-    return re.sub(r"\s+", " ", text).strip()[:limit]
-
-
 def read_chart(
     model: str, views_b64: list[str], subject: str, text: str, ask: Ask = ask
 ) -> tuple[Json, Json]:
-    data = json.dumps({"subject": slim(subject, 300), "text": slim(text, 4000)}, ensure_ascii=False)
+    data = json.dumps(
+        {"subject": mailtext.slim(subject, 300), "text": mailtext.slim(text, 4000)},
+        ensure_ascii=False,
+    )
     prompt = READ_PROMPT + "\n\nThe email it came from, as data:\n" + data
     answer, facts = ask(model, views_b64, prompt, READ)
     return schema.reading(answer), facts

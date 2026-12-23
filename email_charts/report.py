@@ -11,11 +11,9 @@ import re
 import unicodedata
 from typing import Any
 
-from . import __version__, schema, store, workspace
+from . import __version__, mailtext, schema, store, workspace
 from .config import Config
 from .schema import Json
-
-_SITES = "com|net|org|io|co|info|biz|me|ai|app|ru|cn|xyz|link|click|ly|gl"
 
 
 def clean(s: object) -> str:
@@ -25,7 +23,7 @@ def clean(s: object) -> str:
     text = re.sub(r"\s+", " ", text).strip()
     text = re.sub(r"(?i)\b(https?|ftp|file|javascript|data|mailto|xmpp|tel):", r"\1[:]", text)
     text = re.sub(r"(?i)\bwww\.", "www[.]", text)
-    text = re.sub(rf"(?i)(?<=[a-z0-9-])\.(?=({_SITES})\b)", "[.]", text)
+    text = re.sub(r"(?<=[\w-])\.(?=[^\W\d_]{2})", "[.]", text)  # any site name, in any script
     text = re.sub(r"(?<=[\w.+-])@(?=\w)", "[@]", text)
     text = text.replace("&", "&amp;")
     return re.sub(r"([\\`*_\[\]<>|#!~])", r"\\\1", text)
@@ -64,6 +62,7 @@ def _export(e: Json, name: str, read: Json, n: int, c: Json) -> Json:
         **c,
         "levels": levels,
         "sender_says": res["sender_says"] if first else "",
+        "sender_says_readings": res.get("sender_says_readings", []) if first else [],
         "email_text_excerpt": "" if first else _excerpt(e),
         "presence": res["presence"],
         "provenance": {
@@ -87,10 +86,7 @@ def _when(e: Json) -> datetime.datetime:
 
 
 def _excerpt(e: Json) -> str:
-    text = e["text"] or re.sub(
-        r"<[^>]+>", " ", re.sub(r"(?is)<(script|style).*?</\1>", " ", e["html"])
-    )
-    return re.sub(r"\s+", " ", text).strip()[:EXCERPT]
+    return " ".join(mailtext.of(e)[: 20 * EXCERPT].split())[:EXCERPT]
 
 
 def _markdown(row: Json) -> list[str]:
@@ -149,7 +145,7 @@ def build(cfg: Config, run: Json | None = None) -> Json:
         part: list[str] = []
         seen: set[str] = set()
         for im in e["images"]:
-            name = s.sorted.get(im["file"], {}).get("of", im["file"])
+            name = s.origin(im["file"])
             if name in seen or name not in s.reads:
                 continue
             seen.add(name)
@@ -194,6 +190,7 @@ def _summary(cfg: Config, s: workspace.State, rows: list[Json], run: Json) -> Js
         },
         "run": run,
         "emails": len(s.emails),
+        "emails_too_malformed_to_read": sum(bool(e.get("unparsed")) for e in s.emails),
         "images": {"total": sum(images.values()), **images},
         "unfinished": sum(n for k, n in images.items() if k in workspace.OPEN),
         "linked_images_not_downloaded": sum(e.get("linked_images", 0) for e in s.emails),
@@ -218,7 +215,8 @@ def _summary_page(d: Json, months: list[str], rows: list[Json]) -> str:
             f"- Different charts: {d['charts']}",
             f"- Numbers on them: {total}, of which confirmed: {sure}",
             f"- Images still to finish: {d['unfinished']}",
-            f"- Linked web images, not downloaded: {d['linked_images_not_downloaded']}",
+            f"- Emails too malformed to read: {d['emails_too_malformed_to_read']}",
+            f"- Images on the web or written into the HTML, not read: {d['linked_images_not_downloaded']}",
             "\n## Every image\n",
             *listed(d["images"]),
             "\n## Every number\n",

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import re
 from collections import Counter, defaultdict
 from typing import Any
 
@@ -18,7 +19,8 @@ ROLES = {
 
 
 def plain(value: str) -> str:
-    return "".join(ch for ch in value if ch not in " ,$")
+    """Commas go only where they separate thousands. Written apart from the code being scored."""
+    return re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", value).replace("$", "").replace(" ", "")
 
 
 def wilson(good: int, n: int) -> tuple[float, float]:
@@ -70,6 +72,7 @@ def grade(it: Item, result: dict[str, Any], role_of: Any) -> Counter[str]:
             known = any(plain(t.value) == plain(x["value"]) for p in it.panels for t in p.labels)
             verdict = "misplaced" if known else "wrong"
         c[f"{kind} {verdict}"] += 1
+    c["true facts"] = 6 * len(it.panels)
     truth = {p.symbol: p for p in it.panels}
     for ch in result["charts"]:
         p = truth.get(ch["symbol"])
@@ -113,7 +116,9 @@ def metrics(c: Counter[str]) -> dict[str, Any]:
         "labels confirmed right": _share(c["confirmed right"], c["labels"]),
         "listed but not confirmed": _share(listed - confirmed, listed),
         "inferred numbers right": _share(c["inferred right"], inferred),
-        "facts right": _share(c["facts right"], c["facts"]),
+        "facts given that are right": _share(c["facts right"], c["facts"]),
+        "true facts given right": _share(c["facts right"], c["true facts"]),
+        "facts left blank": _share(c["facts left blank"], c["facts"] + c["facts left blank"]),
         "chart precision": _share(c["chart found"], c["chart found"] + c["false chart"]),
         "chart recall": _share(c["chart found"], c["chart found"] + c["chart missed"]),
     }

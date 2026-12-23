@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import re
 
-_SPACE = re.compile(r"[\s,$]")
-_NUMBER = re.compile(r"(?:(?<![\w.%)])-)?[0-9?][0-9?,]*(?:\.[0-9?]+)?")
+_DASH = "\u2212\u2013\u2014\u2012\ufe63\uff0d"  # minus signs and dashes used as one
+_THOUSANDS = re.compile(r"(?<![0-9?.,])(?!0)[0-9?]{1,3}(?:,[0-9?]{3})+(?![0-9?,])")
+_NUMBER = re.compile(r"(?:(?<![\w.%)])-)?(?:[0-9?]+(?:\.[0-9?]+)?|\.[0-9?]+)(?:e[+-]?[0-9?]+\b)?")
 _ESTIMATE = re.compile(
-    r"~|\u2248|\u2243|\b(about|approx\w*|around|roughly|circa|est|estimated?|unlabel\w*|no printed|"
+    r"[~\u2248\u2243\u223c\u2245\u2252\u301c\uff5e\u00b1]|\+/-|[0-9]\s*-?ish\b|\bca?\.\s*[0-9]|"
+    r"\b(about|approx\w*|around|roughly|circa|est|estimated?|unlabel\w*|no printed|"
     r"(judged|read|taken) (from|off|against) the axis)\b",
     re.I,
 )
@@ -15,17 +17,53 @@ SHARE = re.compile(r"^-?[0-9?]+(?:\.[0-9?]+)?%?\(-?[0-9?][0-9?]*(?:\.[0-9?]+)?\)
 
 
 def plain(value: str) -> str:
-    """The value without spaces, thousands commas and dollar signs, for comparing."""
-    return _SPACE.sub("", value).lower()
+    """The value in one form for comparing: no spaces around it, no dollar signs, one kind of minus.
 
-
-def is_filler(ch: str) -> bool:
-    return bool(_SPACE.match(ch))
+    A comma goes only where it separates thousands: "1,50" is not 150. A space between two digits stays,
+    and so do other currencies, units, comparison signs and brackets, because they change the meaning.
+    """
+    t = value.lower().replace("$", "").translate(dict.fromkeys(map(ord, _DASH), "-"))
+    t = _THOUSANDS.sub(lambda m: m[0].replace(",", ""), t)
+    t = re.sub(r"(?<![0-9?.])\s+|\s+(?![0-9?.])", "", t.strip())
+    return re.sub(r"(?<![0-9?.])\.(?=[0-9?])", "0.", t)
 
 
 def numbers(value: str) -> list[str]:
-    """Every number in a value, commas removed, in order. Digits may be "?"."""
-    return [n.replace(",", "") for n in _NUMBER.findall(value)]
+    """Every number in a value, thousands commas removed, in order. Digits may be "?"."""
+    t = value.lower().replace("$", "").translate(dict.fromkeys(map(ord, _DASH), "-"))
+    t = _THOUSANDS.sub(lambda m: m[0].replace(",", ""), t)
+    return ["0" + n if n[0] == "." else n.replace("-.", "-0.") for n in _NUMBER.findall(t)]
+
+
+_SCALE = re.compile(r"\b(k|m|b|t|mn|bn|tn|bps?|percent|pct|hundred|\w*(thousand|illion)s?)\b")
+
+
+def _words_around(value: str) -> str | None:
+    """The words around a value's single number, or None if there is anything but plain words."""
+    if len(numbers(value)) != 1:
+        return None
+    t = value.lower().replace("$", "").translate(dict.fromkeys(map(ord, _DASH), "-"))
+    m = _NUMBER.search(_THOUSANDS.sub(lambda m: m[0].replace(",", ""), t))
+    if m is None:  # pragma: no cover - there is exactly one
+        return None
+    before, after = m.string[: m.start()], m.string[m.end() :]
+    rest = before + " " + after
+    if re.search(r"\w$", before) or re.match(r"\w", after) or _SCALE.search(rest):
+        return None  # "1.5m", "1.5 million"
+    words = " ".join(re.findall(r"[^\W\d_]+", rest))
+    odd = re.sub(r"[^\W\d_]|[\s():=@.]", "", rest)
+    # Brackets around a bare number can mean a negative one.
+    return None if odd or (not words and "(" in rest) else words
+
+
+def same_value(a: str, b: str) -> bool:
+    """Equal, or one number that only one of them has words around: "Target ($56.38)" and "$56.38"."""
+    if plain(a) == plain(b):
+        return True
+    x, y = _words_around(a), _words_around(b)
+    if x is None or y is None or numbers(a) != numbers(b):
+        return False
+    return x == y or not x or not y
 
 
 def why_not_a_number(value: str, what: str = "") -> str:
@@ -80,28 +118,28 @@ def timeframe(text: str) -> str:
     text = re.sub(r"\(.*?\)", "", text).strip() or text
     if m := re.fullmatch(r"([0-9]*) ?M", text):
         return f"{int(m[1] or 1)}mo"
-    t = re.sub(r"[^a-z0-9]", "", text.lower())
+    t = re.sub(r"[^\w.]|_", "", text.lower()).strip(".")
     words = {"daily": "1d", "weekly": "1w", "monthly": "1mo", "hourly": "60m", "quarterly": "3mo"}
     if t in words:
         return words[t]
     m = re.fullmatch(
-        r"([0-9]*)(minutes?|mins?|m|hours?|hrs?|h|days?|d|weeks?|wks?|w|months?|mo)", t
+        r"([0-9]+(?:\.[0-9]+)?)?(minutes?|mins?|m|hours?|hrs?|h|days?|d|weeks?|wks?|w|months?|mo)",
+        t,
     )
     if not m:
         return t
-    n, unit = int(m[1] or 1), m[2]
+    n, unit = float(m[1] or 1), m[2]
     if unit.startswith("mo"):
-        return f"{n}mo"
+        return f"{n:g}mo"
     if unit.startswith("h"):
-        return f"{n * 60}m"
-    return f"{n}{unit[0]}"
+        return f"{n * 60:g}m"
+    return f"{n:g}{unit[0]}"
 
 
-def symbol(text: str) -> frozenset[str]:
-    """The words of a symbol or series name, without platform marks such as $, @ and .X."""
-    t = re.sub(r"^[$@^/]+|\.(x|d)$", "", text.strip().lower())
-    return frozenset(re.findall(r"[a-z0-9]+", t)) - {"index", "the"}
-
+# Words that don't change which series a name means.
+_FILLER = frozenset(
+    "the index indx inc corp corporation co company ltd plc nyse nasdaq amex".split()
+)
 
 # Names and tickers of the best-known indexes, which readers use for one another.
 _ALIASES = (
@@ -113,19 +151,47 @@ _ALIASES = (
 )
 
 
+def _tokens(text: str) -> frozenset[str]:
+    return frozenset(re.findall(r"[^\W_]+", text.lower()))
+
+
+def symbol(text: str) -> frozenset[str]:
+    """The words of a symbol or series name, without platform marks such as $, @ and .X."""
+    words = _tokens(re.sub(r"^[$@^/]+|\.(x|d)$", "", text.strip(), flags=re.I))
+    return words - _FILLER or words
+
+
 def _ticker(words: frozenset[str]) -> str:
-    return next((names[0] for names in _ALIASES if any(set(n.split()) <= words for n in names)), "")
+    """The well-known index this name means: a full name or ticker of it, and nothing else."""
+    for names in _ALIASES:
+        family = {w for n in names for w in n.split()}
+        if words <= family and any(set(n.split()) <= words for n in names):
+            return names[0]
+    return ""
+
+
+def _names(text: str) -> set[frozenset[str] | str]:
+    """Everything a name can go by: "Apple Inc. (AAPL)" is Apple and AAPL; "SPX S&P 500 Large Cap Index"
+    starts with a ticker, so it is SPX too."""
+    parts = [text, *re.split(r"[()|,]|\s[-\u2013]\s", text)]
+    if (m := re.match(r"[$@^/]*([A-Z]{2,5})\s", text)) and re.search(r"[a-z]", text):
+        parts.append(m[1])
+    out: set[frozenset[str] | str] = {s for p in parts if (s := symbol(p))}
+    return out | {t for s in out if isinstance(s, frozenset) and (t := _ticker(s))}
 
 
 def same_symbol(a: str, b: str) -> bool:
-    """ "S&P 500" and "S&P 500 Index (SPX)" may be one series; "AAA" and "BBB" may not."""
-    x, y = symbol(a), symbol(b)
-    if not x or not y:
+    """ "S&P 500" and "S&P 500 Index (SPX)" are one series; "Gold" and "Gold Miners" are not."""
+    if not symbol(a) or not symbol(b):
         return False
     # A ratio of two series contains each of their names but is neither.
     ratio = [
         bool(re.search(r"\w\s*/\s*\w|\w:\w|\b(vs|versus|ratio|minus|spread)\b", s, re.I))
         for s in (a, b)
     ]
-    alias = bool(_ticker(x)) and _ticker(x) == _ticker(y)
-    return x == y or (ratio[0] == ratio[1] and (x <= y or y <= x or alias))
+    if any(ratio):  # the order matters: A/B is not B/A
+        return re.findall(r"[^\W_]+", a.lower()) == re.findall(r"[^\W_]+", b.lower())
+    x, y = symbol(a), symbol(b)
+    # A whole title instead of a name: one may be cut short.
+    title = min(len(x), len(y)) >= 4 and (x <= y or y <= x)
+    return title or bool(_names(a) & _names(b))

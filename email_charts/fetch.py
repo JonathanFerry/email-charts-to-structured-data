@@ -9,12 +9,13 @@ import email.policy
 import hashlib
 import json
 import os
+import random
 import re
 import sys
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from typing import Any
 
-from . import store, workspace
+from . import __version__, mailtext, store, workspace
 from .config import Config
 from .errors import LimitError, ServiceError, SignInError, WorkspaceError
 from .schema import Json
@@ -23,7 +24,8 @@ SCOPES = ["https://www.googleapis.com/auth/gmail.readonly"]  # cannot send, chan
 CONF = os.path.expanduser("~/.config/email-charts")
 RETRIES = 5  # Google's library waits longer after each try, with some randomness
 IN_A_ROW = 5  # this many failures in a row is a service problem, not a problem with one email
-_PICTURE = re.compile(r"(?i)\.(png|jpe?g|gif|webp|bmp|tiff?)$")
+_PICTURE = re.compile(r"(?i)\.(png|jpe?g|jfif|gif|webp|bmp|tiff?)$")
+_STARTS = ((b"\x89PNG", "png"), (b"\xff\xd8\xff", "jpeg"), (b"GIF8", "gif"))
 
 
 # --- Sign-in --------------------------------------------------------------------------------------
@@ -146,6 +148,29 @@ def _decode(part: Any, data: bytes) -> str:
         return data.decode("utf-8", "replace")
 
 
+def _tolerant(get: Callable[[], object]) -> str:
+    """A header, or "" if Python's email library can't make sense of it."""
+    try:
+        return str(get() or "")
+    except Exception:
+        return ""
+
+
+def _picture_kind(name: str, data: bytes) -> str:
+    """Some mail programs attach pictures without saying what they are."""
+    if m := _PICTURE.search(name):
+        return "image/" + m[1].lower()
+    return next(("image/" + kind for start, kind in _STARTS if data.startswith(start)), "")
+
+
+def _intact(path: str, sha: str) -> bool:
+    try:
+        with open(path, "rb") as fh:
+            return hashlib.sha256(fh.read()).hexdigest() == sha
+    except OSError:
+        return False
+
+
 def parse(raw: bytes, img_dir: str) -> Json:
     msg = email.message_from_bytes(raw, policy=email.policy.default)
     images: list[Json] = []
@@ -155,15 +180,15 @@ def parse(raw: bytes, img_dir: str) -> Json:
             continue
         payload = part.get_payload(decode=True)
         kind, data = part.get_content_type(), payload if isinstance(payload, bytes) else b""
-        named = part.get_filename() or ""
-        if kind == "application/octet-stream" and (m := _PICTURE.search(named)):
-            kind = "image/" + m[1].lower()  # some mail programs don't say what they attach
+        named = _tolerant(part.get_filename)
+        if kind == "application/octet-stream":
+            kind = _picture_kind(named, data) or kind
         if kind.startswith("image/") and data:
             sha = hashlib.sha256(data).hexdigest()
             # Named by content, never by the sender's file name.
             name = sha + "." + (re.sub(r"[^a-z0-9]", "", kind.split("/")[1].lower()) or "img")
             path = os.path.join(img_dir, name)
-            if not os.path.exists(path):
+            if not _intact(path, sha):
                 store.write(path, data)
             images.append({"file": name, "sha256": sha, "bytes": len(data)})
         elif kind == "text/plain" and not named:
@@ -171,47 +196,70 @@ def parse(raw: bytes, img_dir: str) -> Json:
         elif kind == "text/html" and not named:
             html += _decode(part, data)
     return {
-        "from": str(msg.get("From", "")),
-        "subject": str(msg.get("Subject", "")),
+        "from": _tolerant(lambda: msg.get("From")),
+        "subject": _tolerant(lambda: msg.get("Subject")),
         "text": text,
         "html": html,
         "images": images,
-        "linked_images": len(re.findall(r"<img[^>]+src=[\"']?https?:", html, re.I)),
+        "linked_images": mailtext.pictures_elsewhere(html),
     }
+
+
+def _damaged(cfg: Config, emails: list[Json]) -> list[str]:
+    """Saved emails with a picture that is missing or cut off, or that this version may parse better."""
+    out = []
+    for e in emails:
+        whole = all(_intact(cfg.path("images", im["file"]), im["sha256"]) for im in e["images"])
+        if not whole or e.get("unparsed") not in (None, __version__):
+            out.append(e["id"])
+    return out
 
 
 def run(svc: Any, cfg: Config, limit: int | None = None) -> tuple[int, int]:
     """Save new emails. Returns how many were saved and how many failed; failed ones are tried again."""
-    known = [r["id"] for r in workspace.rows(cfg, "emails.jsonl")]
-    if remark := _claim(svc, cfg, known):
+    saved = {r["id"]: r for r in workspace.rows(cfg, "emails.jsonl")}
+    if remark := _claim(svc, cfg, list(saved)):
         print(" ", remark)
-    done = set(known)
-    todo = [i for i in dict.fromkeys(list_ids(svc, cfg.query)) if i not in done][:limit]
-    failed = in_a_row = 0
+    again = _damaged(cfg, list(saved.values()))
+    new = [i for i in dict.fromkeys(list_ids(svc, cfg.query)) if i not in saved]
+    todo = [*again, *new[:limit]]
+    random.shuffle(todo)  # so a few that always fail can't stand in front of the rest on every run
+    ok = failed = in_a_row = 0
     for i in todo:
         try:
             request = svc.users().messages().get(userId="me", id=i, format="raw")
             m = request.execute(num_retries=RETRIES)
             raw, when = base64.urlsafe_b64decode(m["raw"] + "=="), int(m["internalDate"])
-            rec = _parsed(raw, cfg)
-        except WorkspaceError:
-            raise
         except Exception as e:
             if stop := _stopper(e):
                 raise stop from None
             failed += 1
-            in_a_row += 1
             print(f"  could not save email {i}: {type(e).__name__}")
+            in_a_row += i not in saved  # one deleted from Gmail says nothing about the service
             if in_a_row == IN_A_ROW:
                 raise ServiceError(f"{IN_A_ROW} emails in a row failed. Try again later.") from None
             continue
         in_a_row = 0
-        workspace.add(cfg, "emails.jsonl", {"id": i, "date_ms": when, **rec})
-    return len(todo) - failed, failed
+        row = {"id": i, "date_ms": when, **_parsed(raw, cfg)}
+        if row.get("unparsed"):
+            failed += 1
+            print(f"  email {i} is too malformed to read; it is counted in the summary")
+        else:
+            ok += i not in saved
+        if i not in saved or saved[i].get("unparsed"):
+            workspace.add(cfg, "emails.jsonl", row)
+    if len(new) > len(new[:limit]):
+        print(f"  {len(new) - len(new[:limit])} more emails match; run again to save them")
+    return ok, failed
 
 
 def _parsed(raw: bytes, cfg: Config) -> Json:
     try:
         return parse(raw, cfg.path("images"))
+    except WorkspaceError:
+        raise
     except OSError as e:  # the disk, not the email
         raise WorkspaceError(f"cannot save images: {type(e).__name__}") from e
+    except Exception:  # an email that breaks the parser must not block the others
+        empty = dict.fromkeys(("from", "subject", "text", "html"), "")
+        return {**empty, "images": [], "linked_images": 0, "unparsed": __version__}

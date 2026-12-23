@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use or build on this software, please cite it as below."
+title: "email-charts"
+abstract: >-
+  Read-only Gmail chart extraction pipeline with dual-model reconciliation, uncertainty
+  tracking, data provenance, and Markdown/JSON export.
+type: software
+authors:
+  - family-names: Ferry
+    given-names: Jonathan
+repository-code: "https://github.com/JonathanFerry/email-charts"
+license: Apache-2.0
+version: 0.2.0
+keywords:
+  - data-extraction
+  - data-quality
+  - data-provenance
+  - gmail-api
+  - python

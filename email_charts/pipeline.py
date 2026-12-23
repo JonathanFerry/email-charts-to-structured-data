@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import datetime
 import random
-import re
 import threading
 from collections import Counter
 from collections.abc import Callable, Iterable, Iterator
@@ -17,6 +16,7 @@ from . import (
     crosscheck,
     images,
     ladder,
+    mailtext,
     merge,
     numbers,
     reader,
@@ -58,9 +58,15 @@ class Runner:
                     raise
         raise AssertionError("unreachable")  # pragma: no cover
 
-    def each(self, work: Callable[[T], None], items: Iterable[T]) -> Iterator[tuple[T, str]]:
+    def each(
+        self,
+        work: Callable[[T], None],
+        items: Iterable[T],
+        suspect: Callable[[T], bool] = lambda _: False,
+    ) -> Iterator[tuple[T, str]]:
         """Do the work for every item; yield each item with its problem, or "".
 
+        Items that failed in earlier runs (`suspect`) say nothing about the service if they fail again.
         `work` saves its own result, so whatever was finished or under way when a run stops is kept.
         """
 
@@ -84,7 +90,7 @@ class Runner:
                         in_a_row = 0
                         yield jobs[job], ""
                     except (ReaderError, images.ImageProblem) as e:
-                        in_a_row += isinstance(e, ReaderError)
+                        in_a_row += isinstance(e, ReaderError) and not suspect(jobs[job])
                         yield jobs[job], str(e)
                         if in_a_row >= IN_A_ROW:
                             raise ServiceError(
@@ -98,7 +104,7 @@ class Runner:
 
 
 def _open(cfg: Config, name: str) -> Any:
-    return images.open_rgb(cfg.path("images", name))
+    return images.open_rgb(cfg.path("images", name), name.split(".")[0])
 
 
 def _problem(cfg: Config, name: str, stage: str, why: str) -> None:
@@ -117,7 +123,11 @@ class Batchable:
 
 def triage(cfg: Config, s: workspace.State) -> Iterator[Batchable]:
     """What can be decided about new images without AI."""
-    known = {r["pixels"]: r["file"] for r in s.sorted.values() if r.get("pixels")}
+    known = {
+        r["pixels"]: r["file"]
+        for r in s.sorted.values()
+        if r.get("pixels") and r["file"] in s.first
+    }
     for name in s.unsorted():
         try:
             im = _open(cfg, name)
@@ -156,8 +166,13 @@ def sort(cfg: Config, ask: Ask | None = None) -> int:
             row = {"file": t.file, "label": label, "pixels": t.pixels, "model": cfg.sort_model}
             workspace.add(cfg, "sorted.jsonl", row)
 
+    # One picture can make a whole sheet fail. So what failed before goes on smaller sheets, then alone.
+    sheets = []
+    for size, tried in ((SHEET, 0), (5, 1), (1, 2)):
+        part = [t for t in queue if min(2, s.problems[t.file]) == tried]
+        sheets += [part[i : i + size] for i in range(0, len(part), size)]
     failed = 0
-    for batch, why in run.each(one, [queue[i : i + SHEET] for i in range(0, len(queue), SHEET)]):
+    for batch, why in run.each(one, sheets, lambda b: s.problems[b[0].file] > 1):
         if why:
             failed += len(batch)
             print(f"  a sheet of {len(batch)} images failed and will be tried again: {why}")
@@ -174,8 +189,14 @@ def too_blurry(result: Json) -> bool:
     clash by filling in the digits.
     """
     levels = [x for c in result["charts"] for x in c["levels"]]
-    clash = sum("?" in x["value"] for x in levels)
+    clash = sum("?" in x["value"] and not _same_twice(x) for x in levels)
     return clash >= 3 and 3 * clash >= clash + sum(is_confirmed(x) for x in levels)
+
+
+def _same_twice(level: Json) -> bool:
+    """Did both readings give this very value? Then a covered digit is no clash."""
+    said = [r and numbers.plain(r["value"]) for r in level["evidence"][0].get("readings") or []]
+    return len(said) == 2 and said[0] == said[1]
 
 
 def combine(one: Json, two: Json | None = None, independent: bool = True) -> Json:
@@ -196,27 +217,22 @@ def combine(one: Json, two: Json | None = None, independent: bool = True) -> Jso
     return result
 
 
-def _email_text(e: Json) -> str:
-    html = re.sub(r"(?is)<(script|style).*?</\1>", " ", e["html"])
-    return str(e["text"] or re.sub(r"<[^>]+>", " ", html))
-
-
 @dataclass
 class Reading:
-    """Everything known about one picture after reading it, and an error that should stop the run."""
+    """Everything known about one picture after reading it, and what went wrong after both readings."""
 
     row: Json
-    stop: StopRun | None = None
+    stop: StopRun | ReaderError | None = None
 
 
 def _read(
-    cfg: Config, run: Runner, name: str, e: Json, ask: Ask, saved: dict[Any, Json]
+    cfg: Config, run: Runner, name: str, e: Json, ask: Ask, saved: dict[Any, Json] | None
 ) -> Reading:
     views = [images.b64png(x) for x in images.views(_open(cfg, name))]
-    subject, text = (e["subject"], _email_text(e)) if cfg.send_email_text else ("", "")
+    subject, text = (e["subject"], mailtext.of(e)) if cfg.send_email_text else ("", "")
 
     def ask_one(model: str) -> Json:
-        if old := saved.get(_key(cfg, name, model)):
+        if saved and (old := saved.get(_key(cfg, name, model, e["id"]))):
             return old
         got, facts = run.call(lambda: reader.read_chart(model, views, subject, text, ask))
         return {"asked": model, "model": facts.get("model") or model, "reading": got, "call": facts}
@@ -226,7 +242,7 @@ def _read(
         try:
             parts.append(ask_one(cfg.second_model))  # never shown the first answer
         except (ReaderError, StopRun):
-            _keep(cfg, name, parts, saved)  # it is paid for: the next run only needs the other one
+            _keep(cfg, name, e["id"], parts, saved)  # paid for: next time only the other is needed
             raise
     # Two names can lead to the same model. Then the readings are not independent.
     models = [p["model"] for p in parts]
@@ -234,7 +250,8 @@ def _read(
     result = combine(
         parts[0]["reading"], parts[1]["reading"] if len(parts) > 1 else None, independent
     )
-    calls, second_look, stop = [p["call"] for p in parts], "not needed", None
+    calls, second_look = [p["call"] for p in parts], "not needed"
+    stop: StopRun | ReaderError | None = None
     if result["unclear"]:
         second_look = "not done: picture too unclear"
     elif not independent:
@@ -245,10 +262,9 @@ def _read(
             more = run.call(lambda: crosscheck.settle(result, asked, views, ask))
             calls += more
             second_look = "done" if more else second_look
-        except ReaderError as err:
-            second_look = f"failed: {err}"
-        except StopRun as err:
+        except (ReaderError, StopRun) as err:  # both readings count; only this step is repeated
             second_look, stop = f"failed: {err}", err
+            _keep(cfg, name, e["id"], parts, saved)
     row = {
         "file": name,
         "email": e["id"],
@@ -265,20 +281,27 @@ def _read(
     return Reading(row, stop)
 
 
-def _key(cfg: Config, name: str, model: str) -> tuple[str, str, str, bool]:
-    return name, model, reader.PROMPT_ID, cfg.send_email_text
+def _key(cfg: Config, name: str, model: str, email: str) -> tuple[str, str, str, str]:
+    """What a saved first reading depends on: another email's text could change it."""
+    return name, model, reader.PROMPT_ID, email if cfg.send_email_text else ""
 
 
-def _keep(cfg: Config, name: str, parts: list[Json], saved: dict[Any, Json]) -> None:
+def _keep(
+    cfg: Config, name: str, email: str, parts: list[Json], saved: dict[Any, Json] | None
+) -> None:
+    if saved is None:  # a check has to read from scratch every time
+        return
     for p in parts:
-        if _key(cfg, name, p["asked"]) not in saved:
-            row = {"file": name, "prompt": reader.PROMPT_ID, "email_text": cfg.send_email_text, **p}
+        key = _key(cfg, name, p["asked"], email)
+        if key not in saved:
+            saved[key] = p
+            row = {"file": name, "prompt": key[2], "email": key[3], **p}
             workspace.add(cfg, "partial.jsonl", row)
 
 
 def _saved_parts(cfg: Config) -> dict[Any, Json]:
     return {
-        (r["file"], r["asked"], r["prompt"], r["email_text"]): r
+        (r["file"], r["asked"], r["prompt"], r["email"]): r
         for r in workspace.rows(cfg, "partial.jsonl")
     }
 
@@ -297,7 +320,7 @@ def read(cfg: Config, limit: int | None = None, ask: Ask | None = None) -> tuple
             raise got.stop
 
     ok = failed = 0
-    for name, why in run.each(one, todo):
+    for name, why in run.each(one, todo, lambda f: s.problems[f] > 1):
         ok, failed = ok + (not why), failed + bool(why)
         if why:
             print(f"  image {name[:12]} failed and will be tried again: {why}")
@@ -333,7 +356,10 @@ class Agreement:
         )
 
 
-_FIELDS = ("symbol", "timeframe", "chart_date", "first_year", "last_year", "direction")
+_FIELDS = (
+    *("symbol", "timeframe", "chart_date", "shows"),
+    *("first_year", "last_year", "direction"),
+)
 
 
 def _facts(c: Json) -> tuple[Counter[Any], Counter[Any]]:
@@ -341,13 +367,15 @@ def _facts(c: Json) -> tuple[Counter[Any], Counter[Any]]:
 
     def number(x: Json) -> tuple[str, str, str]:
         role = numbers.role(x["what"], x["value"])
-        return "number", numbers.plain(x["value"]), "tag" if role == "line" else role
+        kind = "worked out" if x["status"] == schema.INFERRED else "number"
+        return kind, numbers.plain(x["value"]), "tag" if role == "line" else role
 
     values = {
         k: (numbers.timeframe(c[k]) if k == "timeframe" else str(c[k]).strip().lower())
         for k in _FIELDS
     }
     fields = Counter((k, v) for k, v in values.items() if v)
+    fields["a", "chart"] = 1  # so a chart that only one result has always counts
     sure = Counter(number(x) for x in c["levels"] if is_confirmed(x))
     return fields + Counter(number(x) for x in c["levels"]), sure
 
@@ -357,9 +385,13 @@ def agreement(a: Json, b: Json) -> Agreement:
     label it was given for, and as often as it was given."""
     out = Agreement()
     left_a, left_b = dict(enumerate(a["charts"])), dict(enumerate(b["charts"]))
-    matched = [
-        (left_a.pop(p.first), left_b.pop(p.second)) for p in merge.pairs(a["charts"], b["charts"])
-    ]
+    matched = []
+    for i, x in list(left_a.items()):  # identical entries first, however little is in them
+        if (j := next((j for j, y in left_b.items() if _facts(x) == _facts(y)), None)) is not None:
+            matched.append((left_a.pop(i), left_b.pop(j)))
+    rest_a, rest_b = list(left_a), list(left_b)
+    for p in merge.pairs(list(left_a.values()), list(left_b.values())):
+        matched.append((left_a.pop(rest_a[p.first]), left_b.pop(rest_b[p.second])))
     empty: Json = {**dict.fromkeys(_FIELDS, ""), "levels": []}
     both = [
         *matched,
@@ -369,9 +401,13 @@ def agreement(a: Json, b: Json) -> Agreement:
     if not both or bool(a["charts"]) != bool(b["charts"]):
         out.add(Agreement(int(not both), 1, differences=[] if not both else ["chart or no chart"]))
     for x, y in both:
-        if x is not empty and y is not empty and numbers.same_symbol(x["symbol"], y["symbol"]):
-            y = {**y, "symbol": x["symbol"]}
+        for k in ("symbol", "shows"):  # the same thing in other words is no difference
+            if x[k] and y[k] and merge.same_field(k, x[k], y[k]):
+                y = {**y, k: x[k]}
         (fx, sx), (fy, sy) = _facts(x), _facts(y)
+        for f, c in ((fx, x), (fy, y)):
+            if c is empty:
+                f.clear()
         out.add(
             Agreement(
                 (fx & fy).total(),
@@ -412,11 +448,9 @@ def check(
     results: dict[str, Agreement] = {}
 
     def one(name: str) -> None:
-        got = _read(cfg, run, name, s.first[name], ask, {})
-        if got.stop:
+        got = _read(cfg, run, name, s.first[name], ask, None)
+        if got.stop:  # not comparable with a complete reading
             raise got.stop
-        if got.row["second_look"].startswith("failed"):
-            raise ReaderError(got.row["second_look"])  # not comparable with a complete reading
         results[name] = r = agreement(s.reads[name]["result"], got.row["result"])
         row = {"file": name, "seed": seed, "at": _now(), "config": cfg.identity, **vars(r)}
         workspace.add(cfg, "checks.jsonl", row)

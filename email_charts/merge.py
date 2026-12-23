@@ -41,16 +41,30 @@ def observation(source: Json, status: str, **evidence: object) -> Json:
     return level
 
 
+_ABOUT = {
+    "symbol": "the symbol",
+    "timeframe": "the timeframe",
+    "chart_date": "the date",
+    "shows": "what it shows",
+}
+
+
 # --- Which charts are the same panel ----------------------------------------------------------------
 class Pair(NamedTuple):
     first: int
     second: int
-    conflict: str = ""  # the symbol or timeframe the readings disagree on
+    conflict: str = ""  # the identifying field the readings disagree on
     certain: bool = True  # False: other panels match just as well
 
 
 def _words(text: str) -> set[str]:
-    return set(re.findall(r"[a-z0-9]{3,}", text.lower())) - {"the", "and", "with", "chart", "price"}
+    return set(re.findall(r"[a-z0-9]{3,}|[^\x00-\x7f]+", text.lower())) - {
+        "the",
+        "and",
+        "with",
+        "chart",
+        "price",
+    }
 
 
 def _overlap(a: set[str], b: set[str]) -> float:
@@ -90,34 +104,82 @@ def pairs(a: list[Json], b: list[Json]) -> list[Pair]:
         for j, y in enumerate(b)
         if (s := round(_likeness(x, y), 6))
     }
-    out, todo = [], dict(scores)
+    out: list[Pair] = []
+    todo = dict(scores)
+    unsure: set[tuple[str, int]] = set()  # charts whose own match is a toss-up
     while todo:
         best = max(todo.values())
-        ties = [k for k, s in todo.items() if s == best]
-        i, j = min(ties, key=lambda k: (abs(k[0] - k[1]), k))
-        # Judged on every score, not only those left: when two panels are alike, both are ambiguous.
-        rival = any(
-            s == best and k != (i, j) and (k[0] == i or k[1] == j) for k, s in scores.items()
+        group = _linked([k for k, s in todo.items() if s == best])
+        nodes = {n for i, j in group for n in (("a", i), ("b", j))}
+        # A chart that would fit a toss-up at least as well could belong there instead.
+        doubt = len(group) > 1 or any(
+            s >= best and ({("a", i), ("b", j)} & nodes) and ({("a", i), ("b", j)} & unsure)
+            for (i, j), s in scores.items()
         )
-        out.append(Pair(i, j, conflict(a[i], b[j]), not rival))
-        todo = {k: s for k, s in todo.items() if k[0] != i and k[1] != j}
+        if doubt:
+            unsure |= nodes
+        while group:
+            i, j = min(group, key=lambda k: (abs(k[0] - k[1]), k))
+            clash = conflict(a[i], b[j]) or _twin_conflict(a, b, i, j)
+            out.append(Pair(i, j, clash, not doubt))
+            group = [k for k in group if k[0] != i and k[1] != j]
+            todo = {k: s for k, s in todo.items() if k[0] != i and k[1] != j}
     return sorted(out)
+
+
+def _linked(edges: list[tuple[int, int]]) -> list[tuple[int, int]]:
+    """The edges that hang together with the first one."""
+    group = [min(edges)]
+    while more := [
+        e for e in edges if e not in group and any(e[0] == g[0] or e[1] == g[1] for g in group)
+    ]:
+        group += more
+    return group
+
+
+def _twin_conflict(a: list[Json], b: list[Json], i: int, j: int) -> str:
+    """Where a picture has several charts of one series, what each shows and its date tell them apart. If one
+    reading's date or description fits a sibling of the chart instead, the readings may have swapped them.
+    One that fits no sibling is a misread date or another wording, which is only noted."""
+    x, y = a[i], b[j]
+    twins_x = [c for k, c in enumerate(a) if k != i and not conflict(c, x)]
+    twins_y = [c for k, c in enumerate(b) if k != j and not conflict(c, y)]
+    for name, same in (("chart_date", _same_date), ("shows", _related)):
+        p, q = x[name], y[name]
+        if p and q and not same(p, q):
+            if any(same(q, c[name]) for c in twins_x) or any(same(p, c[name]) for c in twins_y):
+                return name
+    return ""
+
+
+def _same_date(p: str, q: str) -> bool:
+    n = min(len(p), len(q))
+    return n > 0 and p[:n] == q[:n]
+
+
+def _related(p: str, q: str) -> bool:
+    return bool(_words(p) & _words(q))
 
 
 # --- Numbers on one pair of charts ------------------------------------------------------------------
 def _apart(a: str, b: str) -> int | None:
     """Characters that differ between two values of equal length; None if they can't be the same label."""
-    if len(a) != len(b) or any((x in ".(%)-") != (y in ".(%)-") for x, y in zip(a, b, strict=True)):
+    digit = "0123456789?"
+    if len(a) != len(b) or any(
+        x != y and not (x in digit and y in digit) for x, y in zip(a, b, strict=True)
+    ):
         return None
     return sum(x != y for x, y in zip(a, b, strict=True))
 
 
 def _blend(a: str, b: str) -> str:
     """a's layout, with ? wherever the two readings show different digits."""
-    other = iter(plain(b))
-    return "".join(
-        ch if numbers.is_filler(ch) else (ch if ch.lower() == next(other) else "?") for ch in a
-    )
+    p, q = plain(a), plain(b)
+    differ = [x != y for x, y in zip(p, q, strict=True) if x in "0123456789?"]
+    if len(differ) != sum(ch in "0123456789?" for ch in a):  # ".50" is compared as "0.50"
+        a = p
+    flags = iter(differ)
+    return "".join("?" if ch in "0123456789?" and next(flags) else ch for ch in a)
 
 
 def levels(
@@ -144,7 +206,11 @@ def levels(
             )
         elif conflict:
             out[i] = observation(
-                x, DISPUTED, about=conflict, why=f"the readings disagree on the {conflict}", **said
+                x,
+                DISPUTED,
+                about=conflict,
+                why=f"the readings disagree on {_ABOUT[conflict]}",
+                **said,
             )
         else:
             if roles_a[i] != roles_b[j]:
@@ -163,11 +229,19 @@ def levels(
         return plain(a[i]["value"]) == plain(b[j]["value"])
 
     def reworded(i: int, j: int) -> bool:  # "Target ($56.38)" and "$56.38"
-        x, y = numbers.numbers(a[i]["value"]), numbers.numbers(b[j]["value"])
-        return bool(x) and x == y and same_role(roles_a[i], roles_b[j])
+        return numbers.same_value(a[i]["value"], b[j]["value"]) and same_role(
+            roles_a[i], roles_b[j]
+        )
 
     match(lambda i, j: equal(i, j) and roles_a[i] == roles_b[j])
-    match(lambda i, j: equal(i, j) and same_role(roles_a[i], roles_b[j]))
+    for first, second in _most_pairs(
+        {
+            i: [j for j in left if equal(i, j) and same_role(roles_a[i], roles_b[j])]
+            for i in range(len(a))
+            if out[i] is None
+        }
+    ):
+        agree(first, second)
     match(reworded)
 
     for i, x in enumerate(a):  # same number, different kind of label
@@ -209,15 +283,30 @@ def levels(
     alone = [(x, 0) for i, x in enumerate(a) if out[i] is None] + [(b[j], 1) for j in left]
     result = [x for x in out if x is not None]
     for x, reader in alone:
-        why = (
-            why_not_a_number(x["value"], x["what"])
-            or "only one of two readings has it on this chart"
-        )
+        why = why_not_a_number(x["value"], x["what"]) or ONE_SIDED
         readings: list[Json | None] = [None, None]
         readings[reader] = _said(x)
         result.append(observation(x, UNCONFIRMED, why=why, readings=readings))
         notes.append(f"{x['value']}: {why}")
     return result, notes
+
+
+def _most_pairs(options: dict[int, list[int]]) -> list[tuple[int, int]]:
+    """As many pairs as possible, so the order in which numbers were listed makes no difference."""
+    taken: dict[int, int] = {}
+
+    def place(i: int, tried: set[int]) -> bool:
+        for j in options[i]:
+            if j not in tried:
+                tried.add(j)
+                if j not in taken or place(taken[j], tried):
+                    taken[j] = i
+                    return True
+        return False
+
+    for i in options:
+        place(i, set())
+    return sorted((i, j) for j, i in taken.items())
 
 
 def _said(x: Json) -> Json:
@@ -228,15 +317,20 @@ def _said(x: Json) -> Json:
 _NAMES = {k: k.replace("_", " ") for k in METADATA}
 
 
-def _same_field(k: str, x: str, y: str) -> bool:
+def same_field(k: str, x: str, y: str) -> bool:
     if k == "symbol":
         return numbers.same_symbol(x, y)
     if k == "timeframe":
         return numbers.timeframe(x) == numbers.timeframe(y)
     if k in ("source", "shows"):
-        a, b = _words(x), _words(y)
-        return x.lower() == y.lower() or bool(a & b)
+        return x.lower() == y.lower() or _alike(x, y) > 0.5
     return x == y
+
+
+def _alike(x: str, y: str) -> float:
+    """The share of the shorter description's words that the other one has."""
+    a, b = _words(x), _words(y)
+    return len(a & b) / min(len(a), len(b)) if a and b else 0.0
 
 
 def _metadata(x: Json, y: Json, independent: bool) -> tuple[Json, Json, list[str]]:
@@ -250,8 +344,12 @@ def _metadata(x: Json, y: Json, independent: bool) -> tuple[Json, Json, list[str
         if not p and not q:
             status[k] = {"status": UNCONFIRMED, "readings": ["", ""]}
             continue
-        if p and q and _same_field(k, p, q):
+        if p and q and same_field(k, p, q):
             status[k] = {"status": CORROBORATED if independent else OBSERVED, "readings": [p, q]}
+            continue
+        if p and q and k in ("source", "shows") and _alike(p, q):
+            # Partly the same words: neither support nor a contradiction.
+            status[k] = {"status": UNCONFIRMED, "readings": [p, q]}
             continue
         status[k] = {"status": DISPUTED if p and q else UNCONFIRMED, "readings": [p, q]}
         if k in ("first_year", "last_year", "direction"):
@@ -276,8 +374,12 @@ def _common_date(p: str, q: str) -> str:
 
 
 def _union(x: list[str], y: list[str], name: str) -> tuple[list[str], list[str]]:
-    known = {re.sub(r"[^a-z0-9]", "", t.lower()) for t in x}
-    extra = [t for t in y if re.sub(r"[^a-z0-9]", "", t.lower()) not in known]
+
+    def key(t: str) -> str:  # signs and other scripts matter: "up +5%" is not "up -5%"
+        return " ".join(t.lower().split()).strip(" .,;:!\"'\u201c\u201d\u2018\u2019")
+
+    known = {key(t) for t in x}
+    extra = [t for t in y if key(t) not in known]
     return x + extra, [f"{name} in the second reading only: {t}" for t in extra]
 
 
@@ -314,6 +416,7 @@ def single(a: Json) -> Json:
     }
 
 
+ONE_SIDED = "only one of two readings has it on this chart"
 ONE_READING = "this chart was described in only one of two readings"
 
 
@@ -332,12 +435,14 @@ def readings(a: Json, b: Json, independent: bool = True) -> Json:
         if not certain:
             notes.append("the readings list several similar charts; which is which is unclear")
         c = {**fields, "levels": lv, "written_notes": written, "indicators": studies}
+        c["match"] = _match(clash, certain)
         charts.append((i, {**c, "uncertain": unsure + notes + n1 + n2 + more, "metadata": status}))
     for side, r, used in ((0, a, used_a), (1, b, used_b)):
         for i, c in enumerate(r["charts"]):
             if i not in used:
                 solo = alone(c, side, UNCONFIRMED, "only one of two readings has this chart")
                 solo["uncertain"].append(ONE_READING)
+                solo["match"] = {"status": UNCONFIRMED, "why": ONE_READING}
                 charts.append((i + side * 1000, solo))
     out = [c for _, c in sorted(charts, key=lambda t: t[0])]
     _mark_moved(out)
@@ -351,7 +456,17 @@ def readings(a: Json, b: Json, independent: bool = True) -> Json:
         "presence": {"status": status_, "readings": [a["is_chart"], b["is_chart"]]},
         "charts": out,
         "sender_says": a["sender_says"] or b["sender_says"],
+        "sender_says_readings": [a["sender_says"], b["sender_says"]],
     }
+
+
+def _match(clash: str, certain: bool) -> Json:
+    """Do both readings describe the same chart here?"""
+    if not certain:
+        return {"status": DISPUTED, "why": "more than one panel matches"}
+    if clash:
+        return {"status": DISPUTED, "why": f"the readings disagree on {_ABOUT[clash]}"}
+    return {"status": CORROBORATED, "why": "both readings describe this chart"}
 
 
 def _mark_moved(charts: list[Json]) -> None:

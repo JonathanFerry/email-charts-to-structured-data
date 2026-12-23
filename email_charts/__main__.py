@@ -93,8 +93,9 @@ def _work(cfg: Config, a: argparse.Namespace) -> int:
     finally:
         if code != errors.EXIT_WORKSPACE:
             facts.update(exit_code=code, seconds=round(time.time() - started, 1))
-            workspace.add(cfg, "runs.jsonl", {**facts, "version": __version__})
             done = report.build(cfg, facts)
+            # Only now: a run whose results could not be written is not on record as done.
+            workspace.add(cfg, "runs.jsonl", {**facts, "version": __version__})
             print(
                 f"Results: {done['chart_entries']} chart entries, {done['unfinished']} images still "
                 f"to finish. See {cfg.path('results', 'SUMMARY.md')}"
@@ -194,7 +195,9 @@ def plan(cfg: Config) -> int:
 
 
 def _repair(cfg: Config) -> int:
-    total = 0
+    total = int(workspace.repair_identity(cfg))
+    if total:
+        print("workspace.json: damaged, moved to workspace.json.recovered")
     for name, test in workspace.CHECKS.items():
         if n := store.repair(cfg.path(name), test):
             total += n

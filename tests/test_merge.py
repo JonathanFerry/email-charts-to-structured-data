@@ -1,5 +1,6 @@
 """Unit: two readings are combined without mistaking equal numbers for equal facts."""
 
+import itertools
 import unittest
 
 from email_charts import merge, numbers, pipeline
@@ -117,8 +118,73 @@ class Panels(unittest.TestCase):
         both = combine(b, b)
         self.assertEqual((both["is_chart"], both["presence"]["status"]), (False, CORROBORATED))
 
+    def test_a_toss_up_spreads_to_charts_it_could_involve(self):
+        a = [
+            chart("AAA", "5.25", "7.75"),
+            chart("AAA", "5.25", "7.75"),
+            chart("AAA", "5.25", "9.10"),
+        ]
+        b = [chart("AAA", "5.25", "7.75"), chart("AAA", "5.25"), chart("AAA", "9.10", "7.75")]
+        seen = set()
+        for x in itertools.permutations(a):
+            for y in itertools.permutations(b):
+                r = combine(reading(*x), reading(*y))
+                seen.add(tuple(sorted(v for _, v, s in statuses(r) if s == CORROBORATED)))
+        self.assertEqual(len(seen), 1)
+
+    def test_what_a_chart_shows_and_its_date_tell_twins_apart(self):
+        def two(first, second, **k):
+            (n1, v1), (n2, v2) = (
+                k.items() if k else (("shows", "Candles"), ("shows ", "RSI oscillator"))
+            )
+            return reading(
+                chart("AAA", first, **{n1.strip(): v1}), chart("AAA", second, **{n2.strip(): v2})
+            )
+
+        for k in ({}, {"chart_date": "2025-01-01", "chart_date ": "2026-05-01"}):
+            r = combine(two("100", "50", **k), two("50", "100", **k))
+            self.assertEqual({s for _, _, s in statuses(r)}, {DISPUTED}, k)
+            r = combine(two("100", "50", **k), two("100", "50", **k))
+            self.assertEqual({s for _, _, s in statuses(r)}, {CORROBORATED}, k)
+
+    def test_a_misread_date_that_fits_no_sibling_is_only_noted(self):
+        first = chart("AAA", "100", "110", chart_date="2026-06-26")
+        other = chart("AAA", "50", "55", chart_date="2026-05-01")
+        r = combine(reading(first, other), reading({**first, "chart_date": "2026-06-28"}, other))
+        self.assertEqual({s for _, _, s in statuses(r)}, {CORROBORATED})
+        self.assertEqual(r["charts"][0]["chart_date"], "2026-06")
+        self.assertIn("chart date: read as 2026-06-26 and 2026-06-28", r["charts"][0]["uncertain"])
+
+    def test_wording_matters_only_where_there_are_twins(self):
+        r = combine(
+            reading(chart("AAA", "5", shows="Candles")),
+            reading(chart("AAA", "5", shows="OHLC bars")),
+        )
+        self.assertEqual(statuses(r)[0][2], CORROBORATED)
+
 
 class Metadata(unittest.TestCase):
+    def test_descriptions_need_more_than_one_word_in_common(self):
+        def shows(x, y):
+            r = combine(reading(chart(shows=x)), reading(chart(shows=y)))
+            return r["charts"][0]["metadata"]["shows"]["status"]
+
+        self.assertEqual(shows("Unemployment rate", "Inflation rate"), UNCONFIRMED)
+        self.assertEqual(shows("Unemployment rate", "Unemployment rate, monthly"), CORROBORATED)
+        self.assertEqual(shows("Bond yields", "RSI oscillator"), DISPUTED)
+
+    def test_notes_that_differ_in_a_sign_or_script_are_both_kept(self):
+        x, y = (
+            ["\u652f\u6301\u7dda", "up +5%", "Buy > 50"],
+            ["\u62b5\u6297\u7dda", "up -5%", "Buy < 50"],
+        )
+        r = combine(reading(chart(written_notes=x)), reading(chart(written_notes=y)))
+        self.assertEqual(r["charts"][0]["written_notes"], x + y)
+
+    def test_both_versions_of_what_the_sender_says_are_kept(self):
+        r = combine(reading(chart(), sender_says="up"), reading(chart(), sender_says="down"))
+        self.assertEqual(r["sender_says_readings"], ["up", "down"])
+
     def test_every_disagreement_is_noted(self):
         other = {
             "symbol": "BBB",
@@ -182,8 +248,31 @@ class NeverConfirmed(unittest.TestCase):
         ]
         self.assertEqual(sure, [CORROBORATED, SECOND_LOOK])
 
+    def test_values_that_only_look_alike(self):
+        for x, y in (
+            ("1.5M", "1.5B"), ("1.5K", "1.5"), ("1.5 million", "1.5"), ("5%", "5"), ("- 5.00", "5.00"),
+            ("\u20135.00", "5.00"), ("\u22125.00", "5.00"), ("(5.00)", "5.00"), ("50", ".50"), ("1,50", "150"),
+            ("10 20", "1020"), ("5 to 10", "5, 10"), (">40", "<40"), (">40", "40"), ("\u20ac5", "$5"),
+            ("1.2E+05", "1.2E-05"), ("High 5", "Low 5"), ("\u223c40", "40"), ("40ish", "40"), ("\u00b140", "40"),
+        ):  # fmt: skip
+            for p, q in ((x, y), (y, x)):
+                r = combine(reading(chart("AAA", p)), reading(chart("AAA", q)))
+                self.assertFalse(any(map(is_confirmed, r["charts"][0]["levels"])), (p, q))
+
+    def test_the_same_value_written_differently(self):
+        for x, y in (
+            ("1,234.50", "1234.50"), ("$1,234.50", "1234.50"), (".50", "0.50"), ("\u22125.00", "-5.00"),
+            ("- 5.00", "-5.00"), ("5 %", "5%"), ("Target ($56.38)", "$56.38"), ("Stop: 12", "12"),
+        ):  # fmt: skip
+            r = combine(reading(chart("AAA", x)), reading(chart("AAA", y)))
+            self.assertEqual([s for _, _, s in statuses(r)], [CORROBORATED], (x, y))
+
 
 class Digits(unittest.TestCase):
+    def test_a_leading_dot(self):
+        r = combine(reading(chart("AAA", ".52")), reading(chart("AAA", "0.57")))
+        self.assertEqual(statuses(r), [("AAA", "0.5?", DISPUTED)])
+
     def test_clashing_digits_become_question_marks(self):
         a = reading(chart("AAA", "5,731.51", "318.52", "99.1", "5"))
         b = reading(chart("AAA", "318.51", "5731.81", "99.1", "7.25"))
@@ -217,7 +306,9 @@ class Names(unittest.TestCase):
         for group in (("Daily", "1D", "1 day", "D", "1D (Daily)"), ("1 hour", "60 min", "Hourly"),
                       ("M", "Monthly", "1M"), ("15m", "15 min")):  # fmt: skip
             self.assertEqual(len({numbers.timeframe(x) for x in group}), 1, group)
-        self.assertNotEqual(numbers.timeframe("15m"), numbers.timeframe("15M"))
+        for a, b in (("15m", "15M"), ("1.5h", "15h"), ("\u65e5\u8db3", "\u9031\u8db3")):
+            self.assertNotEqual(numbers.timeframe(a), numbers.timeframe(b))
+        self.assertEqual(numbers.timeframe("1.5h"), numbers.timeframe("90 min"))
 
     def test_symbols(self):
         same = (
@@ -226,11 +317,21 @@ class Names(unittest.TestCase):
             ("AAA", "AAA Corp"),
             ("A / B", "A, B"),
             ("/ES", "ES"),
+            ("S&P 500 Index (SPX)", "S&P 500"),
+            ("SPX S&P 500 Large Cap Index", "$SPX"),
+            ("Apple Inc. (AAPL)", "AAPL"),
+            ("2025 returns by asset class", "Asset class returns 2025 (by region)"),
+            ("VIX", "CBOE Volatility Index (VIX)"),
+            ("\u65e5\u7d4c", "\u65e5\u7d4c"),
         )
         different = (
             ("AAA", "BBB"),
             ("AAA", "AAA/BBB"),
             ("SPX", "SPX vs VIX"),
+            ("AAA/BBB", "BBB/AAA"),
+            ("Gold", "Gold Miners"),
+            ("S&P 500", "S&P 500 Equal Weight"),
+            ("SPX volume", "S&P 500 earnings"),
             ("", ""),
             ("AAA", ""),
         )

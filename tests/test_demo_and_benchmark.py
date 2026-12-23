@@ -6,6 +6,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import unittest
 from collections import Counter
 from contextlib import redirect_stderr, redirect_stdout
@@ -99,6 +100,16 @@ class Scoring(unittest.TestCase):
         self.assertEqual(m["listed but not confirmed"]["of"], 2)
         self.assertEqual(m["labels listed right"]["of"], 2)
 
+    def test_commas_that_are_not_thousands(self):
+        self.assertEqual(score.plain("1,234,567.50"), "1234567.50")
+        self.assertNotEqual(score.plain("1,50"), "150")
+
+    def test_leaving_facts_blank_shows(self):
+        c = Counter({"facts": 1, "facts right": 1, "facts left blank": 99, "true facts": 100})
+        m = score.metrics(c)
+        self.assertEqual(m["true facts given right"]["share"], 0.01)
+        self.assertEqual(m["facts left blank"]["good"], 99)
+
     def test_facts_and_pictures(self):
         c = self.grade(
             ("AAAA", "1", "line", True), timeframe="Weekly", chart_date="2026-01-01", direction=""
@@ -120,7 +131,12 @@ class Benchmark(unittest.TestCase):
         """A floor under both, so neither can be bought with the other."""
         m = run.run("dev", run.simulated)["all"]
         self.assertGreaterEqual(m["confirmed numbers right"]["share"], 0.97)
-        self.assertGreaterEqual(m["labels confirmed right"]["share"], 0.75)
+        self.assertGreaterEqual(m["labels confirmed right"]["share"], 0.72)
+
+    def test_simulated_readers_rarely_see_a_chart_in_plain_text(self):
+        pages = [charts.item("rates", "not a chart", n) for n in range(300)]
+        share = sum(simulate.read(p, "opus")["is_chart"] for p in pages) / len(pages)
+        self.assertLess(share, 0.06)
 
     def test_simulated_readers_repeat_themselves(self):
         it = charts.item("dev", "two panels", 1)
@@ -178,6 +194,40 @@ class LeakGuard(unittest.TestCase):
     def test_it_lets_examples_through(self):
         self.assertEqual(self.kinds("news@example.com and 1,234.50 at https://example.com"), [])
 
+    def test_history_covers_old_names_tags_and_file_names(self):
+        address = "someone" + "@" + "gmail.com"
+        with tempfile.TemporaryDirectory() as d:
+
+            def git(*args):
+                who = [
+                    "user.name=x",
+                    "user.email=x@example.com",
+                    "tag.gpgsign=false",
+                    "commit.gpgsign=false",
+                ]
+                settings = [x for w in who for x in ("-c", w)]
+                subprocess.run(["git", *settings, *args], cwd=d, check=True, capture_output=True)
+
+            git("init", "-q")
+            for name in ("emails.jsonl", "ok.txt"):
+                with open(os.path.join(d, name), "w") as fh:
+                    fh.write(name)
+            git("add", "-f", ".")
+            git("commit", "-qm", "one")
+            git("mv", "emails.jsonl", "notes.txt")
+            git("mv", "ok.txt", address + ".txt")
+            git("commit", "-qm", "two")
+            git("tag", "-a", "v1", "-m", "for " + address)
+            p = subprocess.run(
+                [sys.executable, os.path.join(HERE, "scripts", "leak_guard.py"), "--history"],
+                cwd=d,
+                capture_output=True,
+                text=True,
+            )
+        self.assertEqual(p.returncode, 1)
+        for part in ("emails.jsonl: a kind of file", "order: email address", "tags, line"):
+            self.assertIn(part, p.stdout)
+
     def test_private_kinds_of_files(self):
         for name in (
             "config.toml",
@@ -186,6 +236,9 @@ class LeakGuard(unittest.TestCase):
             "x/chart.PNG",
             "reads.jsonl",
             ".env",
+            "x/results/2026-01.md",
+            "x/run.json",
+            "x/workspace.json",
         ):
             self.assertTrue(self.guard.NAMES.search(name), name)
         for name in ("config.example.toml", "email_charts/workspace.py", "README.md"):

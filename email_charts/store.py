@@ -77,12 +77,20 @@ def _passes(check: Check, row: Json) -> bool:
 def append(path: str, row: Json) -> None:
     """Add one row and make sure it has reached the disk before returning."""
     line = json.dumps(row, ensure_ascii=False).encode("utf-8", "replace") + b"\n"
-    with _lock:
-        _mend_tail(path)
-        with open(path, "ab") as fh:
-            fh.write(line)
-            fh.flush()
-            os.fsync(fh.fileno())
+    try:
+        with _lock:
+            _mend_tail(path)
+            with open(path, "ab", opener=_private) as fh:
+                fh.write(line)
+                fh.flush()
+                os.fsync(fh.fileno())
+    except OSError as e:  # a full disk, or a folder that can't be written
+        raise WorkspaceError(f"cannot write {os.path.basename(path)}: {type(e).__name__}") from e
+
+
+def _private(path: str, flags: int) -> int:
+    """Create files closed to other accounts."""
+    return os.open(path, flags, 0o600)
 
 
 def _mend_tail(path: str) -> None:
@@ -109,7 +117,7 @@ def _mend_tail(path: str) -> None:
 
 
 def _set_aside(path: str, lines: list[bytes]) -> None:
-    with open(path + ".recovered", "ab") as fh:
+    with open(path + ".recovered", "ab", opener=_private) as fh:
         fh.write(b"".join(line + b"\n" for line in lines))
         fh.flush()
         os.fsync(fh.fileno())
