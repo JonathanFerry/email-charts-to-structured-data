@@ -95,15 +95,20 @@ class Reading(Case):
 
     def test_parallel_is_a_ceiling(self):
         now, most, lock, ai = [0], [0], threading.Lock(), Claude()
+        together = threading.Event()
 
-        def ask(*a, **k):
+        def ask(model, imgs, text, schema, timeout=0):
+            if schema is reader.SORT:
+                return ai(model, imgs, text, schema)
             with lock:
                 now[0] += 1
                 most[0] = max(most[0], now[0])
-            threading.Event().wait(0.01)
+                if now[0] == 2:
+                    together.set()
+            together.wait(20)  # the first request stays open until a second one joins it
             with lock:
                 now[0] -= 1
-            return ai(*a, **k)
+            return ai(model, imgs, text, schema)
 
         self.process(mails(6), ask)
         self.assertEqual(most[0], 2)
