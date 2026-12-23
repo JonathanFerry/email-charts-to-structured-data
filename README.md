@@ -2,7 +2,7 @@
 
 Some newsletters and people send their best information as pictures of charts, which you can't search. This tool goes through the emails you choose, finds the charts, and writes down what each one says as Markdown (for you) and JSON (for programs). The next run only handles new email.
 
-**Status: early version.** The Gmail step has only been tested with made-up emails, not yet on a real inbox. For reading, separate AI checkers compared the results with 74 charts it had not seen: 740 of 749 confirmed numbers were right (98.8%). About 27% of the numbers it finds are listed as unconfirmed, and those need checking against the picture.
+**Status: early version.** The Gmail step has only been tested with made-up emails, not yet on a real inbox. For reading, 740 of 749 confirmed numbers were right (98.8%) on 74 charts it had not seen. About 27% of the numbers it finds are listed as unconfirmed, and those need checking against the picture. See [how accuracy was tested](#how-accuracy-was-tested).
 
 ## How it works
 
@@ -42,6 +42,25 @@ The first run opens a Google page asking for read-only access.
 `max_reads` caps how many charts one run reads, so a large backlog can't use up your plan. Stopping at any point is safe.
 
 `check` measures agreement between two readings. That's a useful warning sign, but not proof: both can make the same mistake.
+
+## How accuracy was tested
+
+A set of charts was read by the tool, then graded by separate AI checkers. They listed the marked numbers they could see before opening the tool's answer, then graded every number and fact against the picture. The target was 97.5%.
+
+| Test | Charts | What was graded | Result |
+|---|---|---|---|
+| First version, one reading | 40 | every number and fact, right or flagged as unclear | 776 of 890 (87.2%): **failed** |
+| Two readings, fresh charts | 74 | numbers marked as confirmed | 740 of 749 (98.8%): **passed** |
+
+The first test led to the main design change: read each chart twice with different models, and call a number confirmed only when both agree or arithmetic proves it. The two rows count different things, so they aren't a like-for-like comparison.
+
+In the second test:
+
+- **Unconfirmed numbers:** 282 of 1,031 (27%). Of these, 156 were right, 83 were right but had unclear digits, and 43 were wrong. Keeping them out of the confirmed list is what makes that list reliable.
+- **Missed numbers:** 10 clearly legible numbers were not recorded at all.
+- **Descriptions** (symbol, dates, what is plotted): 312 of 329 right (94.8%), below the target.
+
+The test charts came from private email, so they aren't included here. The checkers were AI too, so they may share some blind spots with the readers.
 
 ## Limits
 
