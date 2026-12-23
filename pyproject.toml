@@ -1,11 +1,14 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "email-charts"
 version = "0.1.0"
 description = "Find the charts in your email and write down what they say, as Markdown and JSON."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = ["pillow>=10", "google-api-python-client>=2", "google-auth-oauthlib>=1"]
 

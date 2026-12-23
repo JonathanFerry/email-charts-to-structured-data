@@ -45,7 +45,7 @@ The first run opens a Google page asking for read-only access.
 
 ## Limits
 
-- Only images attached to or embedded in an email are read. Linked web images are counted but not downloaded, because loading them can tell the sender you opened the email.
+- Only images attached to or embedded in an email are read. Linked web images are counted in `SUMMARY.md` but not downloaded, because loading them can tell the sender you opened the email.
 - Text in emails is never trusted: Claude gets no tools, and the report strips links and HTML.
 
 ## Tests
@@ -55,3 +55,7 @@ The first run opens a Google page asking for read-only access.
 ```
 
 Tests use made-up emails and need no account.
+
+## License
+
+[Apache 2.0](LICENSE)

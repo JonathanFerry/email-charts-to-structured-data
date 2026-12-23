@@ -73,7 +73,7 @@ def parse(raw, img_dir):
 
 
 def run(svc, cfg, limit=None):
-    os.makedirs(cfg.path('images'), mode=0o700, exist_ok=True)
+    os.makedirs(cfg.path('images'), exist_ok=True)
     ledger = cfg.path('emails.jsonl')
     done = {r['id'] for r in store.load(ledger)}
     todo = [i for i in dict.fromkeys(list_ids(svc, cfg.query)) if i not in done][:limit]

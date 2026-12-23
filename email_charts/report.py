@@ -64,7 +64,8 @@ def build(cfg):
     left = len(pipeline.waiting(cfg))
     _write(os.path.join(out, 'SUMMARY.md'), '\n'.join([
         '# Charts from email\n', f'- Emails: {len(emails)}', f'- Charts read: {sum(r["result"]["is_chart"] for r in reads.values())}',
-        f'- Waiting to be read: {left}', f'- Not charts: {labels["not_chart"] + labels["skipped"]}', f'- Repeats: {labels["repeat"]}\n',
+        f'- Waiting to be read: {left}', f'- Not charts: {labels["not_chart"] + labels["skipped"]}', f'- Repeats: {labels["repeat"]}',
+        f'- Linked web images, not downloaded: {sum(e.get("linked_images", 0) for e in emails)}\n',
         '## By month\n', *(f'- [{m}]({m}.md)' for m in sorted(months, reverse=True)), '\n## Most common\n',
         *(f'- {clean(s) or "(unnamed)"}: {n}' for s, n in symbols.most_common(20)), '']))
     return len(rows), left

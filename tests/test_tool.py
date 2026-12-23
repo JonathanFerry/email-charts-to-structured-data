@@ -239,6 +239,24 @@ class Tool(unittest.TestCase):
             self.assertNotRegex(t, live)
         self.assertIn('1,234.50', t)
 
+    def test_linked_images_are_counted_not_fetched(self):
+        m = EmailMessage()
+        m['From'], m['Subject'] = 'news@example.com', 'linked'
+        m.set_content('<img src="https://example.com/a.png"><img src="cid:x">', subtype='html')
+        self.load({'1': m.as_bytes()})
+        report.build(self.cfg)
+        with open(self.cfg.path('results', 'SUMMARY.md')) as fh:
+            self.assertIn('Linked web images, not downloaded: 1', fh.read())
+
+    @unittest.skipIf(os.name == 'nt', 'Windows has no such permissions')
+    def test_new_workspace_is_private(self):
+        with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
+            conf = os.path.join(d, 'config.toml')
+            with open(conf, 'w') as fh:
+                fh.write('senders = ["news@example.com"]\nafter = "2026/01/01"\n')
+            self.assertEqual(cli.main(['report', '--config', conf]), 0)
+            self.assertEqual(os.stat(os.path.join(d, 'workspace')).st_mode & 0o777, 0o700)
+
     def test_check_counts_shared_facts(self):
         self.load({'1': mail('a', png(chart(1)))})
         pipeline.sort(self.cfg, FakeAI())

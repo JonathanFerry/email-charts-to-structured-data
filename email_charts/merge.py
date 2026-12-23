@@ -2,7 +2,6 @@
 import re
 
 
-
 def _plain(value):
     return re.sub(r'[\s,$]', '', value).lower()
 

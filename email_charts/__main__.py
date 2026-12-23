@@ -16,7 +16,8 @@ def main(argv=None):
     except config.ConfigError as e:
         print('Config problem:', e, file=sys.stderr)
         return 2
-    os.makedirs(cfg.path('images'), mode=0o700, exist_ok=True)
+    os.makedirs(cfg.workspace, mode=0o700, exist_ok=True)       # holds your emails, so closed to other accounts
+    os.makedirs(cfg.path('images'), exist_ok=True)
     bad = 0
     try:
         if a.command in ('run', 'fetch'):
