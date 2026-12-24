@@ -2,7 +2,8 @@
 
 [![tests](https://github.com/JonathanFerry/email-charts-to-structured-data/actions/workflows/tests.yml/badge.svg)](https://github.com/JonathanFerry/email-charts-to-structured-data/actions/workflows/tests.yml)
 [![python](https://img.shields.io/badge/python-3.11%20to%203.14-blue)](.github/workflows/tests.yml)
-[![license](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+[![release](https://img.shields.io/github/v/release/JonathanFerry/email-charts-to-structured-data)](https://github.com/JonathanFerry/email-charts-to-structured-data/releases/latest)
+[![license](https://img.shields.io/github/license/JonathanFerry/email-charts-to-structured-data)](LICENSE)
 
 Some newsletters and people send their best information as pictures of charts, which you can't search. This command-line tool goes through the emails you choose, finds the charts, and writes down what each one says as Markdown (for you) and JSON (for programs).
 
