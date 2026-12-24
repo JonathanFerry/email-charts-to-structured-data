@@ -1,4 +1,4 @@
-# email-charts
+# email-charts-to-structured-data
 
 [![tests](https://github.com/JonathanFerry/email-charts-to-structured-data/actions/workflows/tests.yml/badge.svg)](https://github.com/JonathanFerry/email-charts-to-structured-data/actions/workflows/tests.yml)
 [![python](https://img.shields.io/badge/python-3.11%20to%203.14-blue)](.github/workflows/tests.yml)
