@@ -75,7 +75,7 @@ The target, set before the first test, is that 97.5% of confirmed numbers are ri
 
 In test 4, 52 of 249 numbers (21%) were left unconfirmed, and 242 of 256 facts such as symbols and dates (94.5%) were right.
 
-**Those results are for version 0.1.** Don't compare the rows with each other: the sets differ in difficulty, and row 1 counts something else. The graders were AI too, checked against the pictures, and the charts are private, so nobody else can repeat these four tests.
+**Those results are for version 0.1.** Don't compare the rows with each other: the sets differ in difficulty, and row 1 counts something else. The graders were AI too: they compared each entry with its picture, and Jonathan Ferry reviewed the method and the results, not every number. The charts are private, so nobody else can repeat these four tests.
 
 Version 0.2 has stricter rules for what counts as confirmed. It has been tested on drawn charts, whose right answers are known, but **not yet on new real ones**:
 
