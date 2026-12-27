@@ -33,7 +33,7 @@ def set_status(level: Json, status: str, **evidence: object) -> None:
 
 def observation(source: Json, status: str, **evidence: object) -> Json:
     level = {
-        "value": source["value"],
+        "value": numbers.unmarked(source["value"]),
         "what": source["what"],
         "role": role(source["what"], source["value"]),
     }
@@ -72,9 +72,18 @@ def _overlap(a: set[str], b: set[str]) -> float:
     return len(a & b) / len(a | b) if a and b else 0.0
 
 
+def same_name(x: Json, y: Json) -> bool:
+    """The same symbol, or the same title, which one reader may have put in the description. Two whole titles are
+    compared only as titles: they share most of their words also when they are two figures of one report."""
+    if numbers.same_chart_title(x["symbol"], x["shows"], y["symbol"], y["shows"]):
+        return True
+    titles = numbers.is_title(x["symbol"]) and numbers.is_title(y["symbol"])
+    return not titles and numbers.same_symbol(x["symbol"], y["symbol"])
+
+
 def conflict(x: Json, y: Json) -> str:
     """The identifying field on which two charts contradict each other. A blank contradicts nothing."""
-    if x["symbol"] and y["symbol"] and not numbers.same_symbol(x["symbol"], y["symbol"]):
+    if x["symbol"] and y["symbol"] and not same_name(x, y):
         return "symbol"
     a, b = numbers.timeframe(x["timeframe"]), numbers.timeframe(y["timeframe"])
     if a and b and a != b:
@@ -98,7 +107,7 @@ def identified(x: Json, y: Json) -> bool:
     """Is there evidence that these are one chart? The same name, or without one, much the same description.
     That a picture has only one chart is not enough: each reading may have picked something else in it."""
     if x["symbol"] and y["symbol"]:
-        return numbers.same_symbol(x["symbol"], y["symbol"])
+        return same_name(x, y)
     p, q = (_words(c["shows"]) - _GENERAL for c in (x, y))
     here, there = p & numbers.PLACES, q & numbers.PLACES
     if here and there and not here & there:
@@ -112,7 +121,7 @@ def _likeness(x: Json, y: Json) -> float:
     shared, share = len(vx & vy), _overlap(vx, vy)
     if conflict(x, y):  # one panel can get two names, but then the numbers have to say so
         return share if shared >= 3 and share >= 0.5 else 0.0
-    symbol = numbers.same_symbol(x["symbol"], y["symbol"])
+    symbol = bool(x["symbol"] and y["symbol"]) and same_name(x, y)
     shows = _overlap(_words(x["shows"]), _words(y["shows"]))
     if not (symbol or shared >= 2 or share >= 0.5 or shows >= 0.5):
         return 0.0
@@ -316,14 +325,33 @@ def levels(
                 notes.append(f"{level['value']}: read as {a[i]['value']} and {b[j]['value']}")
                 left.remove(j)
 
+    lone = [i for i, x in enumerate(a) if out[i] is None]
+    footnote = {
+        n
+        for i in lone
+        for j in left
+        if same_role(roles_a[i], roles_b[j])
+        and not why_not_a_number(a[i]["value"], a[i]["what"])
+        and not why_not_a_number(b[j]["value"], b[j]["what"])
+        and (
+            numbers.with_footnote(a[i]["value"], b[j]["value"])
+            or numbers.with_footnote(b[j]["value"], a[i]["value"])
+        )
+        for n in ((0, i), (1, j))
+    }
+    asked = [(0, i) for i in lone] + [(1, j) for j in left]
     alone = [(x, 0) for i, x in enumerate(a) if out[i] is None] + [(b[j], 1) for j in left]
     result = [x for x in out if x is not None]
-    for x, reader in alone:
+    for (x, reader), entry in zip(alone, asked, strict=True):
         why = why_not_a_number(x["value"], x["what"]) or ONE_SIDED
         readings: list[Json | None] = [None, None]
         readings[reader] = _said(x)
-        result.append(observation(x, UNCONFIRMED, why=why, readings=readings))
-        notes.append(f"{x['value']}: {why}")
+        level = observation(x, UNCONFIRMED, why=why, readings=readings)
+        if entry in footnote:
+            why = "the readings differ on whether digits in front are a footnote number"
+            set_status(level, DISPUTED, about="footnote", why=why)
+        result.append(level)
+        notes.append(f"{level['value']}: {why}")
     return result, notes
 
 
@@ -384,7 +412,11 @@ def _metadata(x: Json, y: Json, distinct: bool, one_chart: bool) -> tuple[Json, 
             same = CORROBORATED if one_chart else UNCONFIRMED  # a fact of which chart?
             status[k] = {"status": same if distinct else OBSERVED, "readings": [p, q]}
             continue
-        if p and q and k in ("source", "shows") and _alike(p, q):
+        if (
+            p
+            and q
+            and ((k in ("source", "shows") and _alike(p, q)) or (k == "symbol" and same_name(x, y)))
+        ):
             # Partly the same words: neither support nor a contradiction.
             status[k] = {"status": UNCONFIRMED, "readings": [p, q]}
             continue

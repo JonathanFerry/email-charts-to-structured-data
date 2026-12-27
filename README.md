@@ -87,7 +87,7 @@ Version 0.2 has stricter rules for what counts as confirmed.
 | Printed numbers confirmed | 75% | 281 of 446 (63.0%; 43.8 to 80.8%): **missed** |
 | Printed numbers listed right, confirmed or not | 90% | 446 of 446 (100%) |
 
-Both wrong confirmations were footnote numbers read as part of a value, such as `5,66.9` for 6.9 with the footnotes 5 and 6. That defect is still open: **check confirmed numbers on charts with raised footnotes.** These charts are clean and from one publisher, so this says little about small or blurry ones. [All results, limits and how to repeat it](docs/external-validation.md)
+Both wrong confirmations were footnote numbers read as part of a value, such as `5,66.9` for 6.9 with the footnotes 5 and 6. The rules have since been changed to prevent that and to recognise long titles, but the change is **not yet tested on new pictures** ([changelog](CHANGELOG.md)). In 0.2.1, check confirmed numbers on charts with raised footnotes. These charts are clean and from one publisher, so this says little about small or blurry ones. [All results, limits and how to repeat it](docs/external-validation.md)
 
 Other tests of 0.2:
 
@@ -138,14 +138,14 @@ A result looks like this (from the demo):
 
 - Gmail access is read-only. The pictures, and unless you turn it off the email's subject and text, go to Claude under your own account. Everything else stays on your computer. [Details](docs/security.md)
 - Text and pictures in emails are treated as hostile: Claude is started without any tools, and its start-up report is checked for that before every run.
-- A raised footnote number can end up in a confirmed value.
+- If both readings take a raised footnote number for a digit in the same way, such as 158.2 for 58.2, the wrong value can still be confirmed.
 - Confirmed means that two AI models agree under strict rules. They come from the same company and see the same picture, so both can be wrong in the same way, most likely on small or blurry pictures.
 - Only pictures attached to or embedded in an email are read. Linked web pictures are counted, not loaded.
 - It is a personal research tool, not validated for regulated use, and not financial advice.
 
 ## Tests
 
-375 tests cover 99% of the code, branches included. They need no account and no network. CI runs them on Linux (Python 3.11 to 3.14), macOS and Windows, along with lint, type, package, dependency and private-data checks. [Testing strategy and defects found](docs/testing.md)
+394 tests cover 99% of the code, branches included. They need no account and no network. CI runs them on Linux (Python 3.11 to 3.14), macOS and Windows, along with lint, type, package, dependency and private-data checks. [Testing strategy and defects found](docs/testing.md)
 
 ## More
 

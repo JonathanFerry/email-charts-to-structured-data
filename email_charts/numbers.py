@@ -16,7 +16,37 @@ _ESTIMATE = re.compile(
     r"\bnear [$0-9]|[0-9] or so\b",
     re.I,
 )
+# Footnote marks: raised digits before a value, and signs before or after it. Digits after a value may be a power.
+_UP = "[\u2070\u00b9\u00b2\u00b3\u2074-\u2079]"
+_SIGNS = "[*\u2020\u2021\u00a7\u00b6]+"
+_FOOTNOTE = re.compile(
+    rf"^\s*(?:{_UP}+(?:\s?[,\u00b7\u22c5\u02d2\u207b\u2013-]\s?{_UP}+)*|{_SIGNS})\s*(?=[$\u20ac\u00a3]?\.?[0-9])|"
+    rf"(?<=[0-9%])\s*{_SIGNS}\s*$"
+)
+# One or two digits, then more after a comma, dash or space, and decimals: "5,66.9" is 6.9 with footnotes 5 and 6.
+_JOINED_UP = re.compile(rf"\s*\$?([0-9]{{1,2}}(?:\s?[ ,{_DASH}-]\s?[0-9]+)+)\.[0-9]")
+_GROUPED = re.compile(
+    r"[0-9]{1,3}(?:([, ])[0-9]{3})(?:\1[0-9]{3})*|[0-9]{1,2}(?:,[0-9]{2})+,[0-9]{3}"
+)
 SHARE = re.compile(r"^-?[0-9?]+(?:\.[0-9?]+)?%?\(-?[0-9?][0-9?]*(?:\.[0-9?]+)?\)$")
+
+
+def unmarked(value: str) -> str:
+    """The value without the footnote marks beside it, where they can't be anything else."""
+    return _FOOTNOTE.sub("", value)
+
+
+def _run_together(value: str) -> bool:
+    """Could this be a footnote number and a value in one? "5,66.9" and "3 31.5" are no way to write a number."""
+    m = _JOINED_UP.match(unmarked(value))
+    return m is not None and not _GROUPED.fullmatch(m[1])
+
+
+def with_footnote(a: str, b: str) -> bool:
+    """Is a the same as b with one or two more digits in front, as when a raised 1 and 58.2 are read as 158.2?"""
+    p, q = plain(a), plain(b)
+    front = p.removesuffix(q)
+    return front != p and bool(re.fullmatch(r"[0-9]{1,2}(?:[,-][0-9]{1,2})*", front))
 
 
 def plain(value: str) -> str:
@@ -25,7 +55,7 @@ def plain(value: str) -> str:
     A comma goes only where it separates thousands: "1,50" is not 150. A space between two digits stays,
     and so do other currencies, units, comparison signs and brackets, because they change the meaning.
     """
-    t = value.lower().replace("$", "").translate(dict.fromkeys(map(ord, _DASH), "-"))
+    t = unmarked(value).lower().replace("$", "").translate(dict.fromkeys(map(ord, _DASH), "-"))
     t = _THOUSANDS.sub(lambda m: m[0].replace(",", ""), t)
     t = re.sub(r"(?<![0-9?.])\s+|\s+(?![0-9?.])", "", t.strip())
     return re.sub(r"(?<![0-9?.])\.(?=[0-9?])", "0.", t)
@@ -33,7 +63,7 @@ def plain(value: str) -> str:
 
 def numbers(value: str) -> list[str]:
     """Every number in a value, thousands commas removed, in order. Digits may be "?"."""
-    t = value.lower().replace("$", "").translate(dict.fromkeys(map(ord, _DASH), "-"))
+    t = unmarked(value).lower().replace("$", "").translate(dict.fromkeys(map(ord, _DASH), "-"))
     t = _THOUSANDS.sub(lambda m: m[0].replace(",", ""), t)
     return ["0" + n if n[0] == "." else n.replace("-.", "-0.") for n in _NUMBER.findall(t)]
 
@@ -49,7 +79,7 @@ def _words_around(value: str) -> str | None:
     """The words around a value's single number, or None if there is anything but plain words."""
     if len(numbers(value)) != 1:
         return None
-    t = value.lower().replace("$", "").translate(dict.fromkeys(map(ord, _DASH), "-"))
+    t = unmarked(value).lower().replace("$", "").translate(dict.fromkeys(map(ord, _DASH), "-"))
     m = _NUMBER.search(_THOUSANDS.sub(lambda m: m[0].replace(",", ""), t))
     if m is None:  # pragma: no cover - there is exactly one
         return None
@@ -102,6 +132,9 @@ def why_not_a_number(value: str, what: str = "") -> str:
         return "part of the scale or a quote line, not a mark on the chart"
     if role(what) == MIXED:
         return "described as two kinds of label at once"
+    value = unmarked(value)
+    if _run_together(value):
+        return "may be a footnote number and a value run together"
     if any(ch.isnumeric() and ch not in "0123456789" for ch in value):
         return "digits of a kind this tool does not compare"
     if not re.search(r"[0-9]", value):
@@ -412,6 +445,115 @@ def same_symbol(a: str, b: str) -> bool:
             for p in only_a
             for q in only_b
         )
+    )
+
+
+# --- Titles. One reader gives the printed title as the name, another as the description -----------------
+_SMALL = frozenset(
+    "a among an and are as at by for from in of on or per the to was were who with figure fig".split()
+)
+_ONE_WORD = dict.fromkeys(("percentage", "prevalence", "share", "proportion"), "percent")
+# If only the longer of two titles has one of these, it is about something narrower or something else.
+_NARROWER = _KINDS | frozenset(
+    "not no non without except change difference ratio cumulative projected forecast versus vs minus age ages aged "
+    "under over".split()
+)
+_PEOPLE = (  # naming all of them narrows nothing: "men, women and total"
+    ({"men", "man", "male", "boy"}, {"women", "woman", "female", "girl"}),
+    ({"child", "children", "youth", "adolescent", "teen"}, {"adult"}),
+    ({"urban", "metropolitan"}, {"rural", "nonmetropolitan"}),
+    ({"white"}, {"black"}, {"asian"}, {"hispanic"}),
+)
+_FIGURE = re.compile(r"(?:^\s*|\()(?:figure|fig|chart|exhibit)\.?\s*([0-9]+[a-z]?)\b\)?", re.I)
+# Where and when. A reader may leave these out of a title.
+_WHERE_WHEN = re.compile(
+    r"\bunited states\b|\b(?:19|20)[0-9]{2}\b|\b(?:january|february|march|april|may|june|july|august|september|"
+    r"october|november|december)(?= [0-9])|\bthrough\b|"
+    r"\b(?:less|more|greater|fewer) than(?= [0-9])",  # and the names of groups: "less than 100% FPL"
+    re.I,
+)
+_SPLIT_BY = re.compile(
+    r",\s*by\s+([^:;(]*)", re.I
+)  # "Death rate, by sex and age group: United States"
+
+
+def _title(text: str, other: str = "") -> set[str]:
+    """The words of a title that carry meaning. A name that `other` abbreviates gets the same short form."""
+    text = _WHERE_WHEN.sub(" ", _FIGURE.sub("", text))
+    for short in re.findall(
+        r"\b[A-Z]{3,6}\b", other
+    ):  # "attention-deficit/hyperactivity disorder" is ADHD
+        long = r"[\s/-]+(?:and\s+)?".join(rf"{c}[a-z]+" for c in short)
+        text = re.sub(rf"\b{long}\b", short, text, flags=re.I)
+    words = re.findall(r"[^\W_]+", text.lower())
+    words = [
+        w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith("ss") else w for w in words
+    ]
+    return {_ONE_WORD.get(w, w) for w in words} - _SMALL
+
+
+def _split_by(text: str) -> set[str]:
+    """What a title says its bars or lines stand for."""
+    return _title(" ".join(_SPLIT_BY.findall(text))) - {"group", "level"}
+
+
+def _money(text: str) -> list[str]:
+    return [
+        w for w in re.findall(r"[^\W_]+", text.lower()) if w in _MONEY or w in _PAIRED.split("|")
+    ]
+
+
+def _same_title(a: str, b: str, said_a: str, said_b: str) -> bool:
+    """Is one title the other, or a shorter form of it? Only for titles of four words that carry meaning or more.
+    `said_a` and `said_b` are all that each reader wrote about the chart. What only the longer title has must be
+    there in the other reading, or it is another chart: "severe obesity" is not "obesity"."""
+    if re.findall(r"[^\W_]+", a.lower()) == re.findall(r"[^\W_]+", b.lower()):
+        return True
+    if any(re.search(r"[A-Z0-9]\s*/|/\s*[A-Z0-9]|\w:\w", s) for s in (a, b)):
+        return False  # a ratio of two series; "counseling/therapy" is none
+    figures = [m[1].lower() for s in (a, b) if (m := _FIGURE.search(s))]
+    if len(set(figures)) > 1:
+        return False
+    both = f"{said_a} {said_b}"
+    less, more, said = _title(a, both), _title(b, both), _title(said_a, both)
+    if len(less) > len(more):
+        less, more, said = more, less, _title(said_b, both)
+    extra = more - less
+    if len(less) < 4 or not less <= more or not extra <= said:
+        return False
+    extra -= _split_by(a) | _split_by(
+        b
+    )  # "by age group" says how it is drawn, not that it is narrower
+    if extra & _NARROWER:
+        return False
+    if (by := _split_by(a)) and (other := _split_by(b)) and by != other:
+        return False
+    if bool(_TERM.search(a)) != bool(_TERM.search(b)):
+        return False
+    for groups in _PEOPLE:
+        if extra & set().union(*groups) and sum(bool(more & g) for g in groups) == 1:
+            return False
+    p, q = _money(a), _money(b)
+    return not (p and q) or p == q
+
+
+def is_title(name: str) -> bool:
+    """A printed title instead of a symbol or the name of a series: four words that carry meaning, or more."""
+    return len(_title(name)) >= 4
+
+
+def same_chart_title(name: str, shows: str, other_name: str, other_shows: str) -> bool:
+    """Do two readings give one title, each in the field it chose? The name that stands beside a title used as a
+    description must then occur in the other reading too: "Germany" and "France" can share a description."""
+    one, two = f"{name}; {shows}", f"{other_name}; {other_shows}"
+
+    def occurs(name: str, said: str) -> bool:
+        return _title(name, f"{one} {two}") <= _title(said, f"{one} {two}")
+
+    return (
+        _same_title(name, other_name, one, two)
+        or (_same_title(shows, other_name, one, two) and occurs(name, two))
+        or (_same_title(name, other_shows, one, two) and occurs(other_name, one))
     )
 
 

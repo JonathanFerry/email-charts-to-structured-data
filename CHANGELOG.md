@@ -2,6 +2,18 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, a new middle number can change behaviour.
 
+## Unreleased
+
+Two fixes for what the external validation found. The questions to Claude are unchanged. **Not yet tested on new pictures:** the external set showed the defects, so it can't prove the fixes.
+
+### Fixed
+- Footnote numbers run into a value, such as `5,66.9`, are never confirmed. Where one reading has 158.2 and the other 58.2, both stay open. Raised digits and signs beside a value (`¹30.9`, `14.8*`) are left out of it, so it matches the same number read without them; what each reading said is kept.
+- Two readings of a chart with a long title are recognised as one chart when one gives the title as its name and the other as its description, shortens it, or abbreviates a term in it. Whatever only the longer title has must occur in the other reading, except place and date.
+- Two different figures of one report are no longer taken for one chart because their long titles share most words, such as "obesity" and "severe obesity", or the same rate "by sex" and "by state". This was not known before.
+
+### Changed
+- On the saved readings of the external set, 358 of 446 printed numbers are now confirmed (281 before), none of them wrong (2 before). Saved second looks were reused; 8 new questions were not asked. Results on the drawn benchmark sets are the same as before.
+
 ## 0.2.1 - 2026-12-27
 
 The program reads and confirms exactly as 0.2.0 does. This version adds evidence, and a warning.
