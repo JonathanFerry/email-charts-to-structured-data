@@ -93,7 +93,7 @@ The strict rules of 0.2 were made for charts with a trading symbol. Real public 
 - **The project's author and Claude made this set, and Claude wrote the scoring.** The answers are independent of them; the choice of publisher and rules is not. Nobody outside has reviewed it.
 - It is no validation for clinical, regulatory or any other regulated use.
 
-This set has now been used. The rules were changed after 0.2.1 [because of it](testing.md#defects-found-by-the-external-validation), so it can't serve as a blind test again: that takes a new one. All results on this page are those of the locked run, before that change.
+This set has now been used. The rules were changed after 0.2.1 [because of it](testing.md#defects-found-by-the-external-validation), so it can't serve as a blind test again. The changed rules were tested on [a second, new set](external-validation-2.md). All results on this page are those of the locked run, before that change.
 
 ## Repeat it
 

@@ -190,7 +190,8 @@ def _backed(x: Json, c: Json, r: Json) -> bool:
             _pair(s) in own for s, own in zip(x["evidence"][-1]["readings"], raw, strict=True)
         )
     else:
-        found = any(_pair(x) in own for own in raw)
+        plain = [[(numbers.unmarked(v), what) for v, what in own] for own in raw]
+        found = any(_pair(x) in own for own in plain)
     clear = not r["result"]["unclear"] and not numbers.why_not_a_number(x["value"], x["what"])
     return found and clear and bool(c["match"]["status"] == schema.CORROBORATED)
 
@@ -306,7 +307,7 @@ def _same_label(x: Json, a: Json, b: Json) -> bool:
     """Do both readings give this value, on labels that can be the same?"""
     kinds = (numbers.role(s["what"], s["value"]) for s in (a, b))
     return (
-        x["value"] in (a["value"], b["value"])
+        x["value"] in (numbers.unmarked(a["value"]), numbers.unmarked(b["value"]))
         and numbers.same_value(a["value"], b["value"])
         and numbers.same_role(*kinds)
     )

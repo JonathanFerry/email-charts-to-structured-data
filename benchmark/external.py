@@ -117,10 +117,11 @@ def picture(p: Json, folder: str) -> bytes:
 
 
 def live(
-    the_set: Json, pictures: str, folder: str, ask: Any = None
+    the_set: Json, pictures: str, folder: str, ask: Any = None, refused: Any = ()
 ) -> tuple[list[Json], Json] | None:
     """Send the pictures once through the unchanged pipeline: sorting, two readings, second look. Results in the order
-    of the set, and every answer. None until every picture is done: leaving out failures would flatter the result."""
+    of the set, and every answer. None until every picture is done: leaving out failures would flatter the result.
+    `refused` are pictures that the program can't finish: they stay in the result, with nothing found."""
     from email_charts import config, pipeline, reader, store, workspace
 
     cfg = config.Config(
@@ -139,7 +140,7 @@ def live(
     names = {}
     have = {e["id"] for e in workspace.rows(cfg, "emails.jsonl")}
     for n, (p, data, digest) in enumerate(zip(the_set["pictures"], drawn, digests, strict=True)):
-        kind = "png" if len(p["panels"]) > 1 else "jpeg"
+        kind = "png" if data.startswith(b"\x89PNG") else "jpeg"
         names[p["id"]] = f"{digest}.{kind}"
         store.write(cfg.path("images", names[p["id"]]), data)
         if p["id"] not in have:
@@ -150,13 +151,16 @@ def live(
     pipeline.sort(cfg, ask)
     pipeline.read(cfg, limit=len(names), ask=ask)
     s = workspace.state(cfg)
-    if waiting := sum(s.of(f) in workspace.OPEN for f in names.values()):
+    if waiting := sum(s.of(f) in workspace.OPEN and f not in refused for f in names.values()):
         print(f"{waiting} pictures are not finished. Run the same command again to go on.")
         return None
     results, answers = [], {}
     for name, f in names.items():
         r = s.reads.get(f)
-        results.append(run._outcome(s, f))
+        if f in refused:
+            results.append({"charts": [], "sorted": s.sorted[f]["label"]})
+        else:
+            results.append(run._outcome(s, f))
         answers[name] = {"picture_sha256": f.split(".")[0], "sorted": s.sorted[f]["label"]}
         if r:
             answers[name] |= {

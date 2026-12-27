@@ -10,10 +10,16 @@ import os
 import unittest
 
 from benchmark import external, external_score
-from email_charts import crosscheck, merge, numbers, pipeline
-from email_charts.schema import CORROBORATED, DISPUTED, UNCONFIRMED, is_confirmed
+from email_charts import crosscheck, merge, numbers, pipeline, workspace
+from email_charts.schema import (
+    CORROBORATED,
+    DISPUTED,
+    SECOND_LOOK,
+    UNCONFIRMED,
+    is_confirmed,
+)
 
-from .support import chart, reading
+from .support import Case, Claude, chart, mail, picture, png, reading
 
 
 def titled(symbol, shows, *levels):
@@ -104,6 +110,29 @@ BEVERAGES = "contribution of beverage types to total nonalcoholic beverage consu
 COPD = (
     "Age-adjusted percentage of adults age 18 and older with chronic obstructive pulmonary disease"
 )
+
+
+class Saving(Case):
+    """0.2.1 with the first footnote fix could not save these results, and stopped the whole run."""
+
+    def saved(self, ai):
+        self.assertEqual(self.process({"1": mail("a", png(picture(1)))}, ai), (1, 0))
+        # Read back from the disk, where every row is checked again.
+        got = workspace.rows(self.cfg, "reads.jsonl")[0]["result"]["charts"][0]["levels"]
+        return [(x["value"], x["status"]) for x in got]
+
+    def test_a_footnote_kept_by_both_readings(self):
+        ai = Claude(reading(chart("AAA", "\u00b910.7", "\u00b9,\u00b214.5", "14.8*")))
+        want = [(v, CORROBORATED) for v in ("10.7", "14.5", "14.8")]
+        self.assertEqual(self.saved(ai), want)
+
+    def test_a_footnote_on_a_number_confirmed_by_the_second_look(self):
+        both = {
+            "opus": reading(chart("AAA", "20.5", "\u00b930.9")),
+            "sonnet": reading(chart("AAA", "20.5")),
+        }
+        got = self.saved(Claude(both, real=["30.9"]))
+        self.assertEqual(got, [("20.5", CORROBORATED), ("30.9", SECOND_LOOK)])
 
 
 class Titles(unittest.TestCase):
