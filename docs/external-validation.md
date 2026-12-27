@@ -69,7 +69,7 @@ A figure is used only if every value printed on it is also in its data table, as
 
 ### The two wrong confirmations
 
-In `db551f4`, raised footnote numbers became part of the value: "1–3" before 4.7 was read as `1–34.7`, and "5,6" before 6.9 as `5,66.9`. One model read them so, the other read 4.7 and 6.9. The second look then confirmed all four. So **the second look can't tell a glued-on footnote from a digit**: it changes digits, and the glued-on form does look like the picture. Seven pictures have at least one such reading (19 entries, against 819 correct ones by both models); only here did it get confirmed. This is an open defect of 0.2.
+In `db551f4`, raised footnote numbers became part of the value: "1–3" before 4.7 was read as `1–34.7`, and "5,6" before 6.9 as `5,66.9`. One model read them so, the other read 4.7 and 6.9. The second look then confirmed all four. So **the second look can't tell a glued-on footnote from a digit**: it changes digits, and the glued-on form does look like the picture. Seven pictures have at least one such reading (19 entries, against 819 correct ones by both models); only here did it get confirmed. This is a defect of 0.2.0 and 0.2.1.
 
 ### Why so much was not confirmed
 
@@ -93,7 +93,7 @@ The strict rules of 0.2 were made for charts with a trading symbol. Real public 
 - **The project's author and Claude made this set, and Claude wrote the scoring.** The answers are independent of them; the choice of publisher and rules is not. Nobody outside has reviewed it.
 - It is no validation for clinical, regulatory or any other regulated use.
 
-This set has now been used. If the rules are changed because of it, it can't serve as a blind test again: that takes a new one.
+This set has now been used. The rules were changed after 0.2.1 [because of it](testing.md#defects-found-by-the-external-validation), so it can't serve as a blind test again: that takes a new one. All results on this page are those of the locked run, before that change.
 
 ## Repeat it
 

@@ -33,9 +33,32 @@ CI also checks lint, types, the lowest supported dependency versions, known vuln
 
 How well Claude reads charts ([validation](validation.md)), and changes at Google or in Claude Code. If Claude Code changes its start-up report, the tool refuses to run rather than guess.
 
-## Known defect
+## Defects found by the external validation
 
-Raised footnote numbers can be read as part of a value (6.9 with the footnotes 5 and 6 as `5,66.9`), and the second look can confirm that. Found by the [external validation](external-validation.md#the-two-wrong-confirmations), 2 of 283 confirmed numbers. Not fixed in 0.2.1, which leaves the program as it was tested.
+Found by the [external validation](external-validation.md) of 0.2 and fixed after 0.2.1. The tests are in `test_footnotes_and_titles.py`.
+
+| Defect | Cause | Tests |
+|---|---|---|
+| 6.9 with the footnotes 5 and 6 was confirmed as `5,66.9` | the second look changes digits, so it can't tell a footnote from one | `Footnotes` |
+| `¹30.9` and `30.9` did not match | raised digits counted as unreadable | `Footnotes` |
+| Different figures of one report counted as one chart if their titles share most words | two whole titles were compared like symbols | `Titles` |
+| Charts with long titles counted as different | only the two names were compared, and one reader had put the title in the description | `Titles` |
+
+To look for charts that the title rule mixes up, it was tried on the titles of all 309 figures in the NCHS archive, on every ordered pair of different figures from one report:
+
+| Titles | Pairs | Taken for one chart: 0.2.1 | Now |
+|---|---|---|---|
+| both in full | 1006 | 140 | 0 |
+| one without place and dates | 1006 | 98 | 4 |
+
+So the old rule was also too loose, which the external validation had not shown. The 4 involve a title of three words ("Induction of labor rate"), which is compared like a symbol. This is no blind test either: the rule was improved with it.
+
+What is left:
+
+- If both readings make the same mistake, 158.2 for 58.2, nothing shows it.
+- Where one reading has only 158.2 and the other only 58.2, both stay open, also if both are printed.
+- A title that a reader rewords freely is still not recognised, so its numbers stay unconfirmed.
+- Pictures not used to develop these rules have not been tried. That takes a new blind set.
 
 ## Review
 
