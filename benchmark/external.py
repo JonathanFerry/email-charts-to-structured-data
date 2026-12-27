@@ -139,7 +139,7 @@ def live(
     names = {}
     have = {e["id"] for e in workspace.rows(cfg, "emails.jsonl")}
     for n, (p, data, digest) in enumerate(zip(the_set["pictures"], drawn, digests, strict=True)):
-        kind = "png" if len(p["panels"]) > 1 else "jpeg"
+        kind = "png" if data.startswith(b"\x89PNG") else "jpeg"
         names[p["id"]] = f"{digest}.{kind}"
         store.write(cfg.path("images", names[p["id"]]), data)
         if p["id"] not in have:
