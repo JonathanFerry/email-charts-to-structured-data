@@ -2,6 +2,17 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, a new middle number can change behaviour.
 
+## 0.2.1 - 2026-12-27
+
+The program reads and confirms exactly as 0.2.0 does. This version adds evidence, and a warning.
+
+### Added
+- An [external validation](docs/external-validation.md) on 50 real published charts in the public domain, with answers from the publisher's data tables and PDF text instead of AI graders. Set, scoring and criteria were locked before the run. Six of seven criteria were met: 281 of 283 confirmed numbers were right (99.3%), but only 63.0% of printed numbers were confirmed, where 75% was needed.
+- `benchmark.external` to repeat it, and offline tests that work out the published numbers again.
+
+### Known defect
+- Raised footnote numbers can become part of a value, and the second look can confirm it: 2 of 283.
+
 ## 0.2.0 - 2026-12-23
 
 A review of version 0.1 found that it could call a number confirmed on too little evidence. This version fixes that and hardens everything around it. [Each defect and its test](docs/testing.md#defects-found-in-01)

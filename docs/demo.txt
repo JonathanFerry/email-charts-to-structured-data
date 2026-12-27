@@ -37,7 +37,7 @@ same chart ID: True
 
 --- 6. Where a number came from
 observation f913ad163e78dabe-1.1, email 1
-models mock-opus-1, mock-sonnet-1; pipeline 0.2.0; settings b8aaa293a369
+models mock-opus-1, mock-sonnet-1; pipeline 0.2.1; settings b8aaa293a369
 
 --- 7. Validation summary (run.json)
 images: total: 3; chart, read: 2; sorted as not a chart: 1

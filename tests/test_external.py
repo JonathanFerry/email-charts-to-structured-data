@@ -94,6 +94,39 @@ class TheSet(unittest.TestCase):
             external_build.choose(every[:9])
 
 
+class Published(unittest.TestCase):
+    def test_the_answers_give_the_published_numbers(self):
+        folder = os.path.join(external.HERE, "results")
+        published = external.load(os.path.join(folder, "external.json"))
+        answers = external.load(os.path.join(folder, "external-answers.json"))
+        self.assertEqual(list(answers), [p["id"] for p in PICTURES])
+        results = [{**a["result"], "sorted": a["sorted"]} for a in answers.values()]
+        again = json.loads(json.dumps(score.summarise(PICTURES, results)))
+        self.assertEqual(again, published["result"])
+        self.assertEqual(json.loads(json.dumps(score.judged(again))), published["criteria"])
+        missed = [k for k, c in published["criteria"].items() if not c["met"]]
+        self.assertEqual(missed, ["labels confirmed right"])  # and it says so
+
+    def test_it_was_run_on_the_locked_set_and_rules(self):
+        published = external.load(os.path.join(external.HERE, "results", "external.json"))
+        lock = external.load(external.LOCK)
+        self.assertEqual(
+            (published["set"], published["rules"]), (lock["set_sha256"], lock["rules_sha256"])
+        )
+        self.assertRegex(published["commit"], "^[0-9a-f]{40}$")  # no uncommitted change
+
+    def test_the_documents_give_the_published_numbers(self):
+        root = os.path.dirname(external.HERE)
+        got = external.load(os.path.join(external.HERE, "results", "external.json"))["result"][
+            "all"
+        ]
+        for name in ("README.md", os.path.join("docs", "external-validation.md")):
+            with open(os.path.join(root, name), encoding="utf-8") as fh:
+                said = fh.read()
+            for m in ("confirmed numbers right", "labels confirmed right", "labels listed right"):
+                self.assertIn(f"{got[m]['good']} of {got[m]['of']} (", said, name)
+
+
 class Numbers(unittest.TestCase):
     def test_what_counts_as_the_number(self):
         for said, want in {

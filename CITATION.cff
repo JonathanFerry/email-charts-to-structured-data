@@ -10,8 +10,8 @@ authors:
     given-names: Jonathan
 repository-code: "https://github.com/JonathanFerry/email-charts-to-structured-data"
 license: Apache-2.0
-version: 0.2.0
-date-released: "2026-12-23"
+version: 0.2.1
+date-released: "2026-12-27"
 keywords:
   - data-extraction
   - data-quality

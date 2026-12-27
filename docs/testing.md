@@ -26,11 +26,16 @@ CI also checks lint, types, the lowest supported dependency versions, known vuln
 | Whole steps, with stand-ins for Gmail and Claude | `test_fetch`, `test_reader`, `test_pipeline`, `test_report`, `test_cli` |
 | Hostile input, damage and recovery | `test_robustness` |
 | Demo, benchmark and leak guard | `test_demo_and_benchmark` |
+| The external set: its lock, choice, scoring and published numbers | `test_external` |
 | One test or more for every finding of the second and third audit | `test_audit_regressions`, `test_final_audit` |
 
 ## What the tests can't show
 
 How well Claude reads charts ([validation](validation.md)), and changes at Google or in Claude Code. If Claude Code changes its start-up report, the tool refuses to run rather than guess.
+
+## Known defect
+
+Raised footnote numbers can be read as part of a value (6.9 with the footnotes 5 and 6 as `5,66.9`), and the second look can confirm that. Found by the [external validation](external-validation.md#the-two-wrong-confirmations), 2 of 283 confirmed numbers. Not fixed in 0.2.1, which leaves the program as it was tested.
 
 ## Review
 

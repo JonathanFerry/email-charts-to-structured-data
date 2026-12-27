@@ -77,7 +77,19 @@ In test 4, 52 of 249 numbers (21%) were left unconfirmed, and 242 of 256 facts s
 
 **Those results are for version 0.1.** Don't compare the rows with each other: the sets differ in difficulty, and row 1 counts something else. The graders were AI too: they compared each entry with its picture, and Jonathan Ferry reviewed the method and the results, not every number. The charts are private, so nobody else can repeat these four tests.
 
-Version 0.2 has stricter rules for what counts as confirmed. It has been tested on drawn charts, whose right answers are known, but **not yet on new real ones**:
+Version 0.2 has stricter rules for what counts as confirmed.
+
+**On 50 real charts it had not seen, it met six of seven criteria and missed one.** They are public health charts of the US National Center for Health Statistics, with answers from its own data tables, not from an AI. Set, scoring and criteria were locked first:
+
+| Real published charts, version 0.2 | Needed | Result (95% interval, by picture) |
+|---|---|---|
+| Confirmed numbers right | 97.5% | 281 of 283 (99.3%; 97.6 to 100.0%) |
+| Printed numbers confirmed | 75% | 281 of 446 (63.0%; 43.8 to 80.8%): **missed** |
+| Printed numbers listed right, confirmed or not | 90% | 446 of 446 (100%) |
+
+Both wrong confirmations were footnote numbers read as part of a value, such as `5,66.9` for 6.9 with the footnotes 5 and 6. That defect is still open: **check confirmed numbers on charts with raised footnotes.** These charts are clean and from one publisher, so this says little about small or blurry ones. [All results, limits and how to repeat it](docs/external-validation.md)
+
+Other tests of 0.2:
 
 - **Claude reading 300 new drawn pictures, 280 of them with charts:** all 1655 confirmed numbers were right (95% interval: 99.8 to 100.0%), and they cover 96.7% of the 1712 labels. All eight criteria, fixed beforehand, were met. These charts are clean, so expect worse on real email. The rules of 0.1 do nearly as well on them (1702 of 1704 right). [Every answer is published](benchmark/results/README.md).
 - **Old and new rules on the same readings:**
@@ -126,16 +138,17 @@ A result looks like this (from the demo):
 
 - Gmail access is read-only. The pictures, and unless you turn it off the email's subject and text, go to Claude under your own account. Everything else stays on your computer. [Details](docs/security.md)
 - Text and pictures in emails are treated as hostile: Claude is started without any tools, and its start-up report is checked for that before every run.
+- A raised footnote number can end up in a confirmed value.
 - Confirmed means that two AI models agree under strict rules. They come from the same company and see the same picture, so both can be wrong in the same way, most likely on small or blurry pictures.
 - Only pictures attached to or embedded in an email are read. Linked web pictures are counted, not loaded.
 - It is a personal research tool, not validated for regulated use, and not financial advice.
 
 ## Tests
 
-347 tests cover 99% of the code, branches included. They need no account and no network. CI runs them on Linux (Python 3.11 to 3.14), macOS and Windows, along with lint, type, package, dependency and private-data checks. [Testing strategy and defects found](docs/testing.md)
+375 tests cover 99% of the code, branches included. They need no account and no network. CI runs them on Linux (Python 3.11 to 3.14), macOS and Windows, along with lint, type, package, dependency and private-data checks. [Testing strategy and defects found](docs/testing.md)
 
 ## More
 
-[Architecture and design decisions](docs/architecture.md) · [Output format](docs/output.md) · [Validation](docs/validation.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [How to cite](CITATION.cff)
+[Architecture and design decisions](docs/architecture.md) · [Output format](docs/output.md) · [Validation](docs/validation.md) · [External validation](docs/external-validation.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [How to cite](CITATION.cff)
 
 [Apache 2.0](LICENSE). Please keep the [NOTICE](NOTICE) if you pass it on.
