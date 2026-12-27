@@ -2,17 +2,26 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, a new middle number can change behaviour.
 
-## Unreleased
+## 0.2.2 - 2026-12-27
 
-Two fixes for what the external validation found. The questions to Claude are unchanged. **Not yet tested on new pictures:** the external set showed the defects, so it can't prove the fixes.
+Fixes for what the first external validation found, and a second one on new charts, which shows that **they work only in part**. The questions to Claude are unchanged.
+
+### Added
+- A [second external validation](docs/external-validation-2.md) on 50 new charts of three publishers, locked before the run. Six of seven criteria were met: 418 of 424 (98.6%) confirmed numbers were right, but only 418 of 617 (67.8%) printed numbers were confirmed, where 75% was needed.
+- `benchmark.external2` to repeat it, and offline tests that work out the published numbers again.
+
+### Known defects
+- If both readings take a raised footnote number for a digit, the wrong value is confirmed: 6 of 29 confirmed numbers on charts with footnotes, all on one chart. Check confirmed numbers on such charts.
+- Numbers often stay unconfirmed because the readings word a long title differently.
 
 ### Fixed
+- A value that both readings give with its footnote mark, such as `¹10.7`, could not be saved, which stopped the whole run. Found by the second validation and never released. This was fixed after that run.
 - Footnote numbers run into a value, such as `5,66.9`, are never confirmed. Where one reading has 158.2 and the other 58.2, both stay open. Raised digits and signs beside a value (`¹30.9`, `14.8*`) are left out of it, so it matches the same number read without them; what each reading said is kept.
 - Two readings of a chart with a long title are recognised as one chart when one gives the title as its name and the other as its description, shortens it, or abbreviates a term in it. Whatever only the longer title has must occur in the other reading, except place and date.
 - Two different figures of one report are no longer taken for one chart because their long titles share most words, such as "obesity" and "severe obesity", or the same rate "by sex" and "by state". This was not known before.
 
 ### Changed
-- On the saved readings of the external set, 358 of 446 printed numbers are now confirmed (281 before), none of them wrong (2 before). Saved second looks were reused; 8 new questions were not asked. Results on the drawn benchmark sets are the same as before.
+- On the saved readings of the first external set, which these rules were made with, 358 of 446 printed numbers are now confirmed (281 before), none of them wrong (2 before). Saved second looks were reused; 8 new questions were not asked. Results on the drawn benchmark sets are the same as before.
 
 ## 0.2.1 - 2026-12-27
 

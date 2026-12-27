@@ -79,15 +79,21 @@ In test 4, 52 of 249 numbers (21%) were left unconfirmed, and 242 of 256 facts s
 
 Version 0.2 has stricter rules for what counts as confirmed.
 
-**On 50 real charts it had not seen, it met six of seven criteria and missed one.** They are public health charts of the US National Center for Health Statistics, with answers from its own data tables, not from an AI. Set, scoring and criteria were locked first:
+**It was tested twice on real published charts it had not seen, 50 each time. Both times it met six of seven criteria and missed the same one: too few numbers confirmed.** The answers come from the publishers' own data, not from an AI. Set, scoring and criteria were locked first:
 
-| Real published charts, version 0.2 | Needed | Result (95% interval, by picture) |
-|---|---|---|
-| Confirmed numbers right | 97.5% | 281 of 283 (99.3%; 97.6 to 100.0%) |
-| Printed numbers confirmed | 75% | 281 of 446 (63.0%; 43.8 to 80.8%): **missed** |
-| Printed numbers listed right, confirmed or not | 90% | 446 of 446 (100%) |
+| Real published charts | Needed | [First set](docs/external-validation.md), 0.2.1 | [Second set](docs/external-validation-2.md), with the fixes after 0.2.1 |
+|---|---|---|---|
+| Publishers | | NCHS | NCHS, AHRQ, Our World in Data |
+| Confirmed numbers right | 97.5% | 281 of 283 (99.3%; 97.6 to 100.0%) | 418 of 424 (98.6%; 94.9 to 100.0%) |
+| Printed numbers confirmed | 75% | 281 of 446 (63.0%; 43.8 to 80.8%): **missed** | 418 of 617 (67.8%; 51.3 to 82.5%): **missed** |
+| Printed numbers listed right, confirmed or not | 90% | 446 of 446 (100%) | 596 of 617 (96.6%; 92.0 to 100.0%) |
 
-Both wrong confirmations were footnote numbers read as part of a value, such as `5,66.9` for 6.9 with the footnotes 5 and 6. The rules have since been changed to prevent that and to recognise long titles, but the change is **not yet tested on new pictures** ([changelog](CHANGELOG.md)). In 0.2.1, check confirmed numbers on charts with raised footnotes. These charts are clean and from one publisher, so this says little about small or blurry ones. [All results, limits and how to repeat it](docs/external-validation.md)
+In brackets: 95% intervals by picture. Don't compare the columns: the charts differ.
+
+- **Check confirmed numbers on charts with raised footnotes.** On those, 6 of 29 were wrong in the second test, such as 161.4 for ¹61.4. On all other charts, none of 395.
+- Most unconfirmed numbers are read correctly, but the two models worded a long chart title differently.
+- The second run was interrupted by a crash, fixed in 0.2.2. The picture that caused it counts as a failure.
+- These charts are clean, so this says little about small or blurry ones.
 
 Other tests of 0.2:
 
@@ -138,17 +144,17 @@ A result looks like this (from the demo):
 
 - Gmail access is read-only. The pictures, and unless you turn it off the email's subject and text, go to Claude under your own account. Everything else stays on your computer. [Details](docs/security.md)
 - Text and pictures in emails are treated as hostile: Claude is started without any tools, and its start-up report is checked for that before every run.
-- If both readings take a raised footnote number for a digit in the same way, such as 158.2 for 58.2, the wrong value can still be confirmed.
+- If both readings take a raised footnote number for a digit in the same way, such as 161.4 for ¹61.4, the wrong value is confirmed. This happened on 1 of 8 test charts with footnotes.
 - Confirmed means that two AI models agree under strict rules. They come from the same company and see the same picture, so both can be wrong in the same way, most likely on small or blurry pictures.
 - Only pictures attached to or embedded in an email are read. Linked web pictures are counted, not loaded.
 - It is a personal research tool, not validated for regulated use, and not financial advice.
 
 ## Tests
 
-394 tests cover 99% of the code, branches included. They need no account and no network. CI runs them on Linux (Python 3.11 to 3.14), macOS and Windows, along with lint, type, package, dependency and private-data checks. [Testing strategy and defects found](docs/testing.md)
+418 tests cover 99% of the code, branches included. They need no account and no network. CI runs them on Linux (Python 3.11 to 3.14), macOS and Windows, along with lint, type, package, dependency and private-data checks. [Testing strategy and defects found](docs/testing.md)
 
 ## More
 
-[Architecture and design decisions](docs/architecture.md) · [Output format](docs/output.md) · [Validation](docs/validation.md) · [External validation](docs/external-validation.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [How to cite](CITATION.cff)
+[Architecture and design decisions](docs/architecture.md) · [Output format](docs/output.md) · [Validation](docs/validation.md) · External validation [1](docs/external-validation.md) and [2](docs/external-validation-2.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [How to cite](CITATION.cff)
 
 [Apache 2.0](LICENSE). Please keep the [NOTICE](NOTICE) if you pass it on.

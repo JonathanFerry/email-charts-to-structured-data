@@ -18,7 +18,7 @@ from PIL import Image
 
 from benchmark import external, external2, external2_build, external_score, run
 from benchmark import external2_score as score
-from email_charts import workspace
+from email_charts import pipeline, workspace
 from tests.support import picture as drawing
 from tests.test_external import entry, result
 
@@ -119,6 +119,60 @@ class Scoring(unittest.TestCase):
         b["levels"].remove(moved)
         a["levels"].append(moved)
         self.assertEqual(score.grade(p, result(a, b))["confirmed misplaced"], 1)
+
+
+class Published(unittest.TestCase):
+    def setUp(self):
+        folder = os.path.join(external.HERE, "results")
+        self.published = external.load(os.path.join(folder, "external2.json"))
+        self.answers = external.load(os.path.join(folder, "external2-answers.json"))
+        self.assertEqual(list(self.answers), [p["id"] for p in PICTURES])
+
+    def test_the_answers_give_the_published_numbers(self):
+        nothing = {"charts": []}  # for the one picture whose result the program could not save
+        results = [
+            {**a.get("result", nothing), "sorted": a["sorted"]} for a in self.answers.values()
+        ]
+        self.assertEqual(sum("not_saved" in a for a in self.answers.values()), 1)
+        again = json.loads(json.dumps(score.summarise(PICTURES, results)))
+        self.assertEqual(again, self.published["result"])
+        self.assertEqual(json.loads(json.dumps(score.judged(again))), self.published["criteria"])
+        missed = [k for k, c in self.published["criteria"].items() if not c["met"]]
+        self.assertEqual(missed, ["labels confirmed right"])  # and it says so
+
+    def test_it_was_run_on_the_locked_set_rules_and_program(self):
+        lock = external.load(external2.LOCK)
+        for mine, locked in (
+            ("set", "set_sha256"),
+            ("rules", "rules_sha256"),
+            ("code", "code_sha256"),
+        ):
+            self.assertEqual(self.published[mine], lock[locked])
+        self.assertIs(self.published["code_is_the_locked_one"], True)
+        self.assertRegex(self.published["commit"], "^[0-9a-f]{40}$")  # no uncommitted change
+
+    def test_the_documents_give_the_published_numbers(self):
+        got = self.published["result"]["all"]
+        for name in ("README.md", "CHANGELOG.md", os.path.join("docs", "external-validation-2.md")):
+            with open(os.path.join(os.path.dirname(external.HERE), name), encoding="utf-8") as fh:
+                said = fh.read()
+            for m in ("confirmed numbers right", "labels confirmed right"):
+                self.assertIn(f"{got[m]['good']} of {got[m]['of']} (", said, name)
+
+    def test_what_the_repair_of_the_crash_changes(self):
+        """No blind result: the same answers, with the one refused picture as 0.2.2 saves it."""
+        results = []
+        for a in self.answers.values():
+            r = a.get("result") or pipeline.combine(*a["readings"])
+            results.append({**r, "sorted": a["sorted"]})
+        got = score.summarise(PICTURES, results)["all"]
+        self.assertEqual(
+            [
+                (got[m]["good"], got[m]["of"])
+                for m in ("confirmed numbers right", "labels confirmed right")
+            ],
+            [(426, 432), (426, 617)],
+        )
 
 
 class Building(unittest.TestCase):

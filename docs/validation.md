@@ -1,12 +1,13 @@
 # Validation
 
-Five kinds of evidence, which answer different questions:
+Six kinds of evidence, which answer different questions:
 
 | Evidence | Question | Status |
 |---|---|---|
 | Live tests on private charts | how often is a confirmed number right? | done for 0.1 |
 | The same saved private readings under old and new rules | do the new rules let fewer wrong numbers through? | done |
 | [Real published charts](external-validation.md), answers from their data tables | how does 0.2 do on real charts, without an AI as grader? | done: six of seven criteria met, too few numbers confirmed |
+| [New charts of three publishers](external-validation-2.md), the same way | do the fixes after 0.2.1 hold on new charts? | done: only partly. Six of seven criteria met, again too few numbers confirmed |
 | Drawn charts, simulated readers | do the rules handle each kind of mistake? | done |
 | Drawn charts, live readings | how well does Claude read clean charts with known answers? | done: [the final test](#final-live-test-2026-12-23) met all criteria |
 
@@ -129,7 +130,7 @@ The 300 pictures of the third holdout set went once through the real pipeline, a
 **All eight criteria were met.** Of the 57 labels that weren't confirmed, 40 have covered digits. The other 17 are in four pictures.
 
 **How to read this.**
-- **The charts are drawn, clean and alike.** Real email charts are harder. Expect worse there: test 3 above is the warning. Since then 0.2 was tested on [real published charts](external-validation.md), which are clean too.
+- **The charts are drawn, clean and alike.** Real email charts are harder. Expect worse there: test 3 above is the warning. Since then 0.2 was tested on real published charts, [twice](external-validation-2.md), which are clean too.
 - **On these charts 0.1 does almost as well.** Its rules, applied afterwards to the same answers, confirm 1702 of 1704 right (99.9%) and 99.4% of all labels. Both mistakes are covered digits. So 0.2 avoids 2 wrong numbers here and leaves 47 more right ones unconfirmed. The run shows that Claude reads clean charts well, more than it shows that 0.2 is better.
 - **The second look was never needed**, so this run says nothing about it.
 - **An earlier start was stopped.** The set was first started on commit `3abe249`, and stopped after 88 pictures when the third audit asked for changes. Those answers were neither scored nor looked at, and were not used.

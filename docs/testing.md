@@ -26,7 +26,7 @@ CI also checks lint, types, the lowest supported dependency versions, known vuln
 | Whole steps, with stand-ins for Gmail and Claude | `test_fetch`, `test_reader`, `test_pipeline`, `test_report`, `test_cli` |
 | Hostile input, damage and recovery | `test_robustness` |
 | Demo, benchmark and leak guard | `test_demo_and_benchmark` |
-| The external set: its lock, choice, scoring and published numbers | `test_external` |
+| The external sets: their locks, choice, scoring and published numbers | `test_external`, `test_external2` |
 | One test or more for every finding of the second and third audit | `test_audit_regressions`, `test_final_audit` |
 
 ## What the tests can't show
@@ -55,9 +55,12 @@ So the old rule was also too loose, which the external validation had not shown.
 
 What is left:
 
-- If both readings make the same mistake, 158.2 for 58.2, nothing shows it.
+- If both readings make the same mistake, 158.2 for 58.2, nothing shows it. In the [second external validation](external-validation-2.md) this gave 6 wrong confirmations, all on one chart.
 - Where one reading has only 158.2 and the other only 58.2, both stay open, also if both are printed.
-- A title that a reader rewords freely is still not recognised, so its numbers stay unconfirmed.
+- A title that a reader rewords freely is still not recognised, so its numbers stay unconfirmed: 134 of 617 in the second validation.
+- Words that one reading adds to a value, such as `100% (Croatia)`, keep it unconfirmed.
+
+The second validation also found a crash, fixed in 0.2.2: a value confirmed with its footnote mark in both readings (`¹10.7`) could not be saved, and that stopped the whole run. The tests are in `Saving`. The earlier tests had checked how readings are combined, but not that such a result can be saved.
 - Pictures not used to develop these rules have not been tried. That takes a new blind set.
 
 ## Review
