@@ -42,3 +42,9 @@ A chart is left out, with the reason in [`external2_set.json`](../benchmark/exte
 The locked rules of the first set are used from the same, unchanged file, with [two differences](../benchmark/external2_score.py): the source is right if it names one of the publishers or data sources on the chart, and the direction of a line, never a criterion, is not scored. **The seven thresholds are the same.** Intervals come from drawing whole pictures again 10,000 times.
 
 The pictures go through the pipeline once. The result is published whatever it is.
+
+## The run was interrupted
+
+At 23:32 CET the locked program stopped after 34 of 44 pictures. It refused to save its own result for one of them, and that stops a whole run. The cause is a defect of the footnote fix being tested here: if both readings keep a raised footnote (`¹10.7`), the cleaned value 10.7 is not what either reading said word for word, and the check before saving rejects it. No numbers had been scored yet.
+
+**What was decided then, before the other pictures were read and before any scoring:** the program stays as locked. It goes on with the pictures not yet read, using the saved answers for the rest. A picture it can't save counts as one where it found nothing, so all its values count as missed. The defect is fixed only afterwards, and what that changes is reported separately and is not a blind result.

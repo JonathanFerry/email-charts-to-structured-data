@@ -18,6 +18,7 @@ from PIL import Image
 
 from benchmark import external, external2, external2_build, external_score, run
 from benchmark import external2_score as score
+from email_charts import workspace
 from tests.support import picture as drawing
 from tests.test_external import entry, result
 
@@ -233,6 +234,36 @@ class Files(unittest.TestCase):
         self.assertEqual(
             external.load(os.path.join(folder, "benchmark.json"))["rules"], external2.rules()
         )
+
+    def test_a_result_the_program_cannot_save_counts_as_nothing_found(self):
+        external2.fetch(self.set, self.pictures, self.archive)
+        blank = {"is_chart": False, "charts": [], "sender_says": ""}
+
+        def claude(model, images, text, answer, *rest):
+            facts = {"model": f"claude-{model}-5", "claude_code": "9.9", "tokens": {}}
+            if "thumbnails" in text:
+                return {"items": [{"number": i + 1, "label": "chart"} for i in range(2)]}, facts
+            return blank, facts
+
+        real = workspace._read_ok
+        folder = os.path.join(self.d, "workspace")
+        first = hashlib.sha256(
+            external2.picture(self.set["pictures"][0], self.pictures)
+        ).hexdigest()
+        with (
+            redirect_stdout(io.StringIO()),
+            mock.patch.dict(
+                workspace.CHECKS,
+                {"reads.jsonl": lambda r: real(r) and not r["file"].startswith(first)},
+            ),
+        ):
+            results, answers = external2.live(self.set, self.pictures, folder, claude)
+        self.assertEqual(results[0], {"charts": [], "sorted": "chart"})
+        a, b = answers.values()
+        self.assertEqual(
+            (a["readings"], "not_saved" in a, "result" in a), ([blank] * 2, True, False)
+        )
+        self.assertEqual(("not_saved" in b, "result" in b), (False, True))
 
     def test_nothing_is_sent_without_the_flag(self):
         with (

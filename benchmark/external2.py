@@ -92,9 +92,48 @@ def picture(p: Json, folder: str) -> bytes:
 def live(
     the_set: Json, pictures: str, folder: str, ask: Any = None
 ) -> tuple[list[Json], Json] | None:
-    """One run through the unchanged pipeline, as for the first set."""
-    with mock.patch.multiple(external, picture=picture, rules=rules):
-        return external.live(the_set, pictures, folder, ask)
+    """One run through the unchanged pipeline, as for the first set.
+
+    The locked program can refuse to save its own result, and then stops the whole run. Here such a picture counts as
+    one where the program found nothing, and the others are still read. Nothing the program decides is changed.
+    """
+    from email_charts import errors, workspace
+
+    refused: set[str] = set()
+    save = workspace.add
+
+    def add(cfg: Any, name: str, row: Json) -> None:
+        try:
+            save(cfg, name, row)
+        except ValueError as e:
+            if name != "reads.jsonl":
+                raise
+            refused.add(row["file"])
+            raise errors.ReaderError(str(e)) from None
+
+    with (
+        mock.patch.multiple(external, picture=picture, rules=rules),
+        mock.patch.object(workspace, "add", add),
+    ):
+        got = external.live(the_set, pictures, folder, ask, refused)
+    if got:
+        saved: Json = {}
+        for r in external_rows(folder, "partial.jsonl"):
+            if "reading" in r:
+                saved.setdefault(r["file"].split(".")[0], []).append(r)
+        for a in got[1].values():
+            if "result" not in a and (parts := saved.get(a["picture_sha256"])):
+                a |= {
+                    "models": [r["call"]["model"] for r in parts],
+                    "readings": [r["reading"] for r in parts],
+                    "not_saved": "the program refused to save its result",
+                }
+    return got
+
+
+def external_rows(folder: str, name: str) -> list[Json]:
+    with open(os.path.join(folder, name), encoding="utf-8") as fh:
+        return [json.loads(line) for line in fh]
 
 
 def main() -> int:
