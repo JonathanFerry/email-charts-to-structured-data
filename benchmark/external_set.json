@@ -1,0 +1,3447 @@
+{
+ "archive": {
+  "url": "https://ftp.ncbi.nlm.nih.gov/pub/litarch/68/bd/nchsdatabriefs_NBK605976.tar.gz",
+  "sha256": "dd5b8ee17369577dbf4d8be6e3ad60a92bf97d59692f70a1c9d1fc24846edcde"
+ },
+ "seed": "email-charts external validation 1",
+ "pictures": [
+  {
+   "id": "db573f5",
+   "category": "trend",
+   "panels": [
+    {
+     "brief": "db573",
+     "figure": 5,
+     "title": "Trends in mean percentage of calories from protein among youth and adults: United States, 2013\u20132014 to August 2021\u2013August 2023",
+     "file": "db573f5.jpg",
+     "sha256": "ffe0ca122e5e122de42bde0973c1d1bad0658421e3f16ed629143f0fef200cc3",
+     "labels": [],
+     "first_year": [
+      "2013",
+      "2014"
+     ],
+     "last_year": [
+      "2021",
+      "2023"
+     ],
+     "one_line": false,
+     "shows_title": true,
+     "source": "National Center for Health Statistics, National Health and Nutrition Examination Survey, August 2021\u2013August 2023"
+    }
+   ]
+  },
+  {
+   "id": "db572f1",
+   "category": "trend",
+   "panels": [
+    {
+     "brief": "db572",
+     "figure": 1,
+     "title": "Age-adjusted suicide rate, by sex: United States, 2014\u20132024",
+     "file": "db572f1.jpg",
+     "sha256": "84f6e3badc12179039321a6188f3fc29623739308bce39d80660578f1c9963ad",
+     "labels": [],
+     "first_year": [
+      "2014"
+     ],
+     "last_year": [
+      "2024"
+     ],
+     "one_line": false,
+     "shows_title": true,
+     "source": "National Center for Health Statistics, National Vital Statistics System, mortality data file"
+    }
+   ]
+  },
+  {
+   "id": "db568f4",
+   "category": "trend",
+   "panels": [
+    {
+     "brief": "db568",
+     "figure": 4,
+     "title": "Trends in the contribution of beverage types to total nonalcoholic beverage consumption among youth ages 2\u201319: United States, 2013\u20132014 through August 2021\u2013August 2023",
+     "file": "db568f4.jpg",
+     "sha256": "e3c743f287529b359b8cb822edc5f5ad80dcefb610d55b445aa3f685ab1e31aa",
+     "labels": [],
+     "first_year": [
+      "2013",
+      "2014"
+     ],
+     "last_year": [
+      "2021",
+      "2023"
+     ],
+     "one_line": false,
+     "shows_title": true,
+     "source": "National Center for Health Statistics, National Health and Nutrition Examination Survey, 2013\u20132014 through August 2021\u2013August 2023"
+    }
+   ]
+  },
+  {
+   "id": "db563f1",
+   "category": "trend",
+   "panels": [
+    {
+     "brief": "db563",
+     "figure": 1,
+     "title": "Age-adjusted death rate for Parkinson disease among adults age 65 and older, by sex: United States, 2014\u20132024",
+     "file": "db563f1.jpg",
+     "sha256": "6aa664bfbdeedb50bf18f15ea2fb48868af3011fb32c3b1d03486c34d99a4900",
+     "labels": [],
+     "first_year": [
+      "2014"
+     ],
+     "last_year": [
+      "2024"
+     ],
+     "one_line": false,
+     "shows_title": true,
+     "source": "National Center for Health Statistics, National Vital Statistics System, mortality data file"
+    }
+   ]
+  },
+  {
+   "id": "db554f1",
+   "category": "trend",
+   "panels": [
+    {
+     "brief": "db554",
+     "figure": 1,
+     "title": "Induction of labor rate: United States, 2016 to 2024",
+     "file": "db554f1.jpg",
+     "sha256": "df6dcb711f81b4780fa39b52752ebc67f18cde31ef046b1d3e017a7c7e220237",
+     "labels": [],
+     "first_year": [
+      "2016"
+     ],
+     "last_year": [
+      "2024"
+     ],
+     "one_line": true,
+     "shows_title": true,
+     "source": "National Center for Health Statistics, National Vital Statistics System, natality data file"
+    }
+   ]
+  },
+  {
+   "id": "db553f1",
+   "category": "trend",
+   "panels": [
+    {
+     "brief": "db553",
+     "figure": 1,
+     "title": "Epidural or spinal anesthesia receipt for vaginal deliveries: United States, 2016\u20132024",
+     "file": "db553f1.jpg",
+     "sha256": "0bec796981c5f049e4182a146ac57b3388dbbc8acc0980f6bed7de7b5cef6048",
+     "labels": [],
+     "first_year": [
+      "2016"
+     ],
+     "last_year": [
+      "2024"
+     ],
+     "one_line": true,
+     "shows_title": true,
+     "source": "National Center for Health Statistics, National Vital Statistics System, natality data file"
+    }
+   ]
+  },
+  {
+   "id": "db552f3",
+   "category": "trend",
+   "panels": [
+    {
+     "brief": "db552",
+     "figure": 3,
+     "title": "Trends in prevalence of abnormal cholesterol measures in children and adolescents ages 6\u201319: United States, 2013 \u20132014 to August 2021\u2013August 2023",
+     "file": "db552f3.jpg",
+     "sha256": "73a1d2b37b9b9bd568bbf0f7ac946de9fd80742ed1f001bf01dd8ec6044da662",
+     "labels": [],
+     "first_year": [
+      "2013",
+      "2014"
+     ],
+     "last_year": [
+      "2021",
+      "2023"
+     ],
+     "one_line": false,
+     "shows_title": true,
+     "source": "National Center for Health Statistics, National Health and Nutrition Examination Survey, 2013\u20132014 to August 2021\u2013August 2023"
+    }
+   ]
+  },
+  {
+   "id": "db550f1",
+   "category": "trend",
+   "panels": [
+    {
+     "brief": "db550",
+     "figure": 1,
+     "title": "Timing of prenatal care initiation: United States, 2016\u20132024",
+     "file": "db550f1.jpg",
+     "sha256": "d97c105df1dc9714c2c85ea07ac93288b74d8461e9d9dfba64fa12ef010977fa",
+     "labels": [],
+     "first_year": [
+      "2016"
+     ],
+     "last_year": [
+      "2024"
+     ],
+     "one_line": false,
+     "shows_title": true,
+     "source": "National Center for Health Statistics, National Vital Statistics System, natality data file"
+    }
+   ]
+  },
+  {
+   "id": "db576f3",
+   "category": "labelled",
+   "panels": [
+    {
+     "brief": "db576",
+     "figure": 3,
+     "title": "Percentage of adults who were caregivers in the past 30 days, by educational attainment and employment status: United States, 2025",
+     "file": "db576f3.jpg",
+     "sha256": "76aaa193eee521994d19fdb48c2d6746a1af3c85dd711e45b7903331615e28b9",
+     "labels": [
+      "14.8",
+      "17.6",
+      "18.7",
+      "18.7",
+      "19.3",
+      "19.6",
+      "22.2"
+     ],
+     "first_year": [
+      "2025"
+     ],
+     "last_year": [
+      "2025"
+     ],
+     "one_line": false,
+     "shows_title": true,
+     "source": "National Center for Health Statistics, National Health Interview Survey, 2025"
+    }
+   ]
+  },
+  {
+   "id": "db575f1",
+   "category": "labelled",
+   "panels": [
+    {
+     "brief": "db575",
+     "figure": 1,
+     "title": "Percentage of women ages 40\u201360 who reported menopausal symptoms in the past 12 months, by age group: United States, 2025",
+     "file": "db575f1.jpg",
+     "sha256": "cb9978a7ac381d964b578fc516321336d81f7ed3505aa1a90060a66b2429a0fb",
+     "labels": [
+      "23.9",
+      "48.1",
+      "49.4",
+      "53.1",
+      "62.0",
+      "67.4"
+     ],
+     "first_year": [
+      "2025"
+     ],
+     "last_year": [
+      "2025"
+     ],
+     "one_line": false,
+     "shows_title": true,
+     "source": "National Center for Health Statistics, National Health Interview Survey, 2025"
+    }
+   ]
+  },
+  {
+   "id": "db574f1",
+   "category": "labelled",
+   "panels": [
+    {
+     "brief": "db574",
+     "figure": 1,
+     "title": "Percentage of residential care communities, by number of selected chronic conditions reported: United States, 2025",
+     "file": "db574f1.jpg",
+     "sha256": "b4ef20a675df15a9f5fe16bc4013175b65935d99309b9ba66c33c1b213b986df",
+     "labels": [
+      "6.0",
+      "12.2",
+      "14.8",
+      "19.1",
+      "48.0"
+     ],
+     "first_year": [
+      "2025"
+     ],
+     "last_year": [
+      "2025"
+     ],
+     "one_line": false,
+     "shows_title": true,
+     "source": "National Center for Health Statistics, National Post-acute and Long-term Care Study, 2025"
+    }
+   ]
+  },
+  {
+   "id": "db571f1",
+   "category": "labelled",
+   "panels": [
+    {
+     "brief": "db571",
+     "figure": 1,
+     "title": "Number of live births and general fertility rate: United States, 2024 and 2025",
+     "file": "db571f1.jpg",
+     "sha256": "1ad26a96d6924921a478854bd4c409df3350e0498947408de01d884fa6435915",
+     "labels": [
+      "3.612",
+      "3.629",
+      "53.2",
+      "53.8"
+     ],
+     "first_year": [
+      "2024"
+     ],
+     "last_year": [
+      "2025"
+     ],
+     "one_line": false,
+     "shows_title": true,
+     "source": "National Center for Health Statistics, National Vital Statistics System, natality data file"
+    }
+   ]
+  },
+  {
+   "id": "db570f2",
+   "category": "labelled",
+   "panels": [
+    {
+     "brief": "db570",
+     "figure": 2,
+     "title": "Percentage of adults who consumed vegetables on a given day, by sex: United States, August 2021\u2013August 2023",
+     "file": "db570f2.jpg",
+     "sha256": "35df13f29e56745b30030f5ad005dffe57d972762e300e08f719c81dfb9ac5e0",
+     "labels": [
+      "33.7",
+      "37.9",
+      "41.8",
+      "49.4",
+      "50.6",
+      "51.9",
+      "75.7",
+      "75.9",
+      "76.7",
+      "77.1",
+      "77.5",
+      "78.4",
+      "93.3",
+      "93.3",
+      "93.4"
+     ],
+     "first_year": [
+      "2021",
+      "2023"
+     ],
+     "last_year": [
+      "2021",
+      "2023"
+     ],
+     "one_line": false,
+     "shows_title": true,
+     "source": "National Center for Health Statistics, National Health and Nutrition Examination Survey, August 2021\u2013August 2023"
+    }
+   ]
+  },
+  {
+   "id": "db569f1",
+   "category": "labelled",
+   "panels": [
+    {
+     "brief": "db569",
+     "figure": 1,
+     "title": "Health center visit rates by adults with diabetes, by age group: United States, 2024",
+     "file": "db569f1.jpg",
+     "sha256": "fe0ccbac1ec5f2ddc537fe21edd172713c8adc99b570040185964ec239c82398",
+     "labels": [
+      "9.2",
+      "52.7",
+      "60.4",
+      "97.8"
+     ],
+     "first_year": [
+      "2024"
+     ],
+     "last_year": [
+      "2024"
+     ],
+     "one_line": false,
+     "shows_title": true,
+     "source": "National Center for Health Statistics, National Ambulatory Medical Care Survey Health Center Component, 2024"
+    }
+   ]
+  },
+  {
+   "id": "db567f4",
+   "category": "labelled",
+   "panels": [
+    {
+     "brief": "db567",
+     "figure": 4,
+     "title": "Codiagnosis of selected mental health or behavioral disorders at health center visits by youth with a diagnosed anxiety disorder, by age: United States, 2024",
+     "file": "db567f4.jpg",
+     "sha256": "bda3e1ae776358730f70cd90605db1fe4554f9d61c608da868f138f4036d27cc",
+     "labels": [
+      "1.0",
+      "1.7",
+      "5.4",
+      "9.6",
+      "12.7",
+      "16.2",
+      "26.4",
+      "39.4",
+      "42.8",
+      "53.8"
+     ],
+     "first_year": [
+      "2024"
+     ],
+     "last_year": [
+      "2024"
+     ],
+     "one_line": false,
+     "shows_title": true,
+     "source": "National Center for Health Statistics, National Ambulatory Medical Care Survey Health Center Component, 2024"
+    }
+   ]
+  },
+  {
+   "id": "db565f2",
+   "category": "labelled",
+   "panels": [
+    {
+     "brief": "db565",
+     "figure": 2,
+     "title": "Unintentional injury death rate among youth ages 10\u201319 years, by sex and leading injury mechanism: United States, 2024",
+     "file": "db565f2.jpg",
+     "sha256": "e24cd805474c37029de165ba8ba1ed2a7d69e42586e0e9eaed9563e7074c03e7",
+     "labels": [
+      "0.2",
+      "1.2",
+      "1.5",
+      "2.6",
+      "4.1",
+      "6.7",
+      "10.1",
+      "16.3"
+     ],
+     "first_year": [
+      "2024"
+     ],
+     "last_year": [
+      "2024"
+     ],
+     "one_line": false,
+     "shows_title": true,
+     "source": "National Center for Health Statistics, National Vital Statistics System, mortality data file"
+    }
+   ]
+  },
+  {
+   "id": "db564f3",
+   "category": "labelled",
+   "panels": [
+    {
+     "brief": "db564",
+     "figure": 3,
+     "title": "Percentage of adults who took medication for their mental health or received counseling or therapy from a mental health professional in past 12 months, by family income: United States, 2024",
+     "file": "db564f3.jpg",
+     "sha256": "71211af058d33a662e7dc037d9753547d66d232f77ef9f7d8c6c190dd6f529fe",
+     "labels": [
+      "12.0",
+      "12.7",
+      "15.3",
+      "15.5",
+      "18.8",
+      "19.3",
+      "19.6",
+      "21.2"
+     ],
+     "first_year": [
+      "2024"
+     ],
+     "last_year": [
+      "2024"
+     ],
+     "one_line": false,
+     "shows_title": true,
+     "source": "National Center for Health Statistics, National Health Interview Survey, 2024"
+    }
+   ]
+  },
+  {
+   "id": "db562f2",
+   "category": "labelled",
+   "panels": [
+    {
+     "brief": "db562",
+     "figure": 2,
+     "title": "Percentage of people who had an urgent care center visit in the past 12 months, by age group and urbanization level: United States, 2024",
+     "file": "db562f2.jpg",
+     "sha256": "37122f8e9ec5eaaeaab56424a4657ca9f57e4eb87b0794a15ad1d16d6aaa0c1e",
+     "labels": [
+      "19.7",
+      "20.2",
+      "22.4",
+      "24.3",
+      "26.1",
+      "26.6",
+      "26.9",
+      "28.5",
+      "29.2",
+      "29.7",
+      "30.6",
+      "31.5"
+     ],
+     "first_year": [
+      "2024"
+     ],
+     "last_year": [
+      "2024"
+     ],
+     "one_line": false,
+     "shows_title": true,
+     "source": "National Center for Health Statistics, National Health Interview Survey, 2024"
+    }
+   ]
+  },
+  {
+   "id": "db560f1",
+   "category": "labelled",
+   "panels": [
+    {
+     "brief": "db560",
+     "figure": 1,
+     "title": "Percentage of women ages 20\u201349 who expect to have a child in the future, by current age and number of live births: United States, 2022\u20132023",
+     "file": "db560f1.jpg",
+     "sha256": "472cd4e833f747ac9b38f84f07cdcdb15d03f9dc37827e6b5ec88e785e50ab52",
+     "labels": [
+      "2.9",
+      "8.5",
+      "9.6",
+      "13.2",
+      "30.9",
+      "42.9",
+      "54.1",
+      "58.6",
+      "59.2"
+     ],
+     "first_year": [
+      "2022",
+      "2023"
+     ],
+     "last_year": [
+      "2022",
+      "2023"
+     ],
+     "one_line": false,
+     "shows_title": true,
+     "source": "National Center for Health Statistics, National Survey of Family Growth, 2022\u20132023"
+    }
+   ]
+  },
+  {
+   "id": "db559f4",
+   "category": "labelled",
+   "panels": [
+    {
+     "brief": "db559",
+     "figure": 4,
+     "title": "Percentage of adults with trouble staying asleep most days or every day, by sex, age group, and race and Hispanic origin: United States, 2024",
+     "file": "db559f4.jpg",
+     "sha256": "e10ab455947769eb65f4e6c8b6992359670ac9419b195f5327eadce5f161f11f",
+     "labels": [
+      "9.2",
+      "12.5",
+      "12.7",
+      "14.6",
+      "16.7",
+      "16.9",
+      "18.1",
+      "20.7",
+      "21.4",
+      "21.7",
+      "22.3"
+     ],
+     "first_year": [
+      "2024"
+     ],
+     "last_year": [
+      "2024"
+     ],
+     "one_line": false,
+     "shows_title": true,
+     "source": "National Center for Health Statistics, National Health Interview Survey, 2024"
+    }
+   ]
+  },
+  {
+   "id": "db558f4",
+   "category": "labelled",
+   "panels": [
+    {
+     "brief": "db558",
+     "figure": 4,
+     "title": "Percentage of adults age 18 and older who reported a VA medical center or VA outpatient clinic as their source of usual health care, by sex and age group: United States, 2024",
+     "file": "db558f4.jpg",
+     "sha256": "99c0698137f21ffb50f31d3175dfc1f73dc5711ff7cdc516f6ed501ab73e7dbb",
+     "labels": [
+      "0.4",
+      "0.7",
+      "1.1",
+      "1.5",
+      "1.8",
+      "2.6",
+      "2.6"
+     ],
+     "first_year": [
+      "2024"
+     ],
+     "last_year": [
+      "2024"
+     ],
+     "one_line": false,
+     "shows_title": true,
+     "source": "National Center for Health Statistics, National Health Interview Survey, 2024"
+    }
+   ]
+  },
+  {
+   "id": "db557f1",
+   "category": "labelled",
+   "panels": [
+    {
+     "brief": "db557",
+     "figure": 1,
+     "title": "Percentage of adults age 45 and older who ever had heart disease, by age group and urbanization level: United States, 2024",
+     "file": "db557f1.jpg",
+     "sha256": "f5d87953765826c0c37ef2e6023b4524f5af826326b67d0e1973693efd86f305",
+     "labels": [
+      "4.7",
+      "5.1",
+      "5.9",
+      "5.9",
+      "9.8",
+      "9.9",
+      "10.1",
+      "11.3",
+      "11.8",
+      "15.2",
+      "17.5",
+      "17.6",
+      "18.7",
+      "19.1",
+      "21.6"
+     ],
+     "first_year": [
+      "2024"
+     ],
+     "last_year": [
+      "2024"
+     ],
+     "one_line": false,
+     "shows_title": true,
+     "source": "National Center for Health Statistics, National Health Interview Survey, 2024"
+    }
+   ]
+  },
+  {
+   "id": "db556f1",
+   "category": "labelled",
+   "panels": [
+    {
+     "brief": "db556",
+     "figure": 1,
+     "title": "Percent change in fertility rate for women ages 30\u201334: United States and each state, 2015 to 2024, and fertility rate in each state, 2024",
+     "file": "db556f1.jpg",
+     "sha256": "e9452bf93484520850972d03b427adc4c144bda34e5807c9cb98fcb0a9a2c9f0",
+     "labels": [
+      "-8",
+      "60.1",
+      "77.0",
+      "78.4",
+      "78.7",
+      "79.6",
+      "80.0",
+      "82.0",
+      "82.8",
+      "85.3",
+      "85.4",
+      "85.7",
+      "86.1",
+      "87.6",
+      "88.4",
+      "88.7",
+      "89.0",
+      "89.2",
+      "89.4",
+      "89.4",
+      "89.7",
+      "90.3",
+      "90.4",
+      "90.7",
+      "90.7",
+      "91.2",
+      "93.0",
+      "93.3",
+      "93.4",
+      "93.6",
+      "93.7",
+      "94.1",
+      "94.3",
+      "94.4",
+      "94.8",
+      "96.0",
+      "96.9",
+      "98.2",
+      "98.3",
+      "98.4",
+      "99.5",
+      "100.7",
+      "101.4",
+      "102.4",
+      "102.5",
+      "104.8",
+      "106.7",
+      "108.5",
+      "109.5",
+      "111.1",
+      "112.4",
+      "114.8",
+      "118.9",
+      "122.5"
+     ],
+     "first_year": [
+      "2015"
+     ],
+     "last_year": [
+      "2024"
+     ],
+     "one_line": false,
+     "shows_title": true,
+     "source": "National Center for Health Statistics, National Vital Statistics System, natality data file"
+    }
+   ]
+  },
+  {
+   "id": "db551f4",
+   "category": "labelled",
+   "panels": [
+    {
+     "brief": "db551",
+     "figure": 4,
+     "title": "Percentage of children ages 2\u201317 years who complain of being tired most days or every day, by race and Hispanic origin, family structure, and family income: United States, 2024",
+     "file": "db551f4.jpg",
+     "sha256": "345d1fc37e5208e55fbf1d47c1f5bb6bd49b25cfe48a515300f4186a3d5d1e78",
+     "labels": [
+      "4.7",
+      "6.9",
+      "7.4",
+      "8.1",
+      "8.1",
+      "9.0",
+      "9.1",
+      "9.4",
+      "10.2",
+      "12.1"
+     ],
+     "first_year": [
+      "2024"
+     ],
+     "last_year": [
+      "2024"
+     ],
+     "one_line": false,
+     "shows_title": true,
+     "source": "National Center for Health Statistics, National Health Interview Survey, 2024"
+    }
+   ]
+  },
+  {
+   "id": "db549f4",
+   "category": "labelled",
+   "panels": [
+    {
+     "brief": "db549",
+     "figure": 4,
+     "title": "Age-adjusted rate of drug overdose deaths involving opioids, by type of opioid: United States, 2023 and 2024",
+     "file": "db549f4.jpg",
+     "sha256": "3ae6eb56c953fb5f52ec6231056a36080100b97e4e29b05bf3ac15922c47563c",
+     "labels": [
+      "0.8",
+      "0.9",
+      "1.0",
+      "1.2",
+      "2.3",
+      "2.9",
+      "14.3",
+      "22.2"
+     ],
+     "first_year": [
+      "2023"
+     ],
+     "last_year": [
+      "2024"
+     ],
+     "one_line": false,
+     "shows_title": true,
+     "source": "National Center for Health Statistics, National Vital Statistics System, mortality data file"
+    }
+   ]
+  },
+  {
+   "id": "db548f1",
+   "category": "labelled",
+   "panels": [
+    {
+     "brief": "db548",
+     "figure": 1,
+     "title": "Life expectancy at birth and age 65, by sex: United States, 2023 and 2024",
+     "file": "db548f1.jpg",
+     "sha256": "e41bbb6a083f6c8fe8a57ec4d9656c046c2b1419c1d309574ad9704a8a7de0fe",
+     "labels": [
+      "18.2",
+      "18.4",
+      "19.5",
+      "19.7",
+      "20.7",
+      "20.8",
+      "75.8",
+      "76.5",
+      "78.4",
+      "79.0",
+      "81.1",
+      "81.4"
+     ],
+     "first_year": [
+      "2023"
+     ],
+     "last_year": [
+      "2024"
+     ],
+     "one_line": false,
+     "shows_title": true,
+     "source": "National Center for Health Statistics, National Vital Statistics System, mortality data file"
+    }
+   ]
+  },
+  {
+   "id": "db547f2",
+   "category": "labelled",
+   "panels": [
+    {
+     "brief": "db547",
+     "figure": 2,
+     "title": "Percentage of adults age 65 and older who had an influenza vaccine in the past 12 months, by sex, age group, race and Hispanic origin, and family income: United States, 2024",
+     "file": "db547f2.jpg",
+     "sha256": "11635e4aa8aa73de6e9ea7ad4b1cafaed554ef261fc7270c899b8b8eaab6e5bf",
+     "labels": [
+      "57.9",
+      "59.8",
+      "61.7",
+      "62.6",
+      "63.2",
+      "65.9",
+      "66.3",
+      "67.1",
+      "67.9",
+      "68.0",
+      "71.9",
+      "73.6",
+      "75.3"
+     ],
+     "first_year": [
+      "2024"
+     ],
+     "last_year": [
+      "2024"
+     ],
+     "one_line": false,
+     "shows_title": true,
+     "source": "National Center for Health Statistics, National Health Interview Survey, 2024"
+    }
+   ]
+  },
+  {
+   "id": "db546f3",
+   "category": "labelled",
+   "panels": [
+    {
+     "brief": "db546",
+     "figure": 3,
+     "title": "Percentage of children ages 0\u201317 with diagnosed eczema, by sex, age, and urbanization level: United States, 2024",
+     "file": "db546f3.jpg",
+     "sha256": "2281b65181ca903d01b6364320419a34660bca963e56275c7f34fe31e32c8a06",
+     "labels": [
+      "11.6",
+      "12.2",
+      "12.5",
+      "12.7",
+      "12.8",
+      "13.3",
+      "14.0"
+     ],
+     "first_year": [
+      "2024"
+     ],
+     "last_year": [
+      "2024"
+     ],
+     "one_line": false,
+     "shows_title": true,
+     "source": "National Center for Health Statistics, National Health Interview Survey, 2024"
+    }
+   ]
+  },
+  {
+   "id": "db545f1",
+   "category": "labelled",
+   "panels": [
+    {
+     "brief": "db545",
+     "figure": 1,
+     "title": "Percentage of adults with a diagnosed seasonal allergy, eczema, food allergy, or any of these allergic conditions: United States, 2024",
+     "file": "db545f1.jpg",
+     "sha256": "9bc85e6f6a3dc21816effd749b0513926330742d357642e60816ece9664db0b8",
+     "labels": [
+      "6.7",
+      "7.7",
+      "25.2",
+      "31.7"
+     ],
+     "first_year": [
+      "2024"
+     ],
+     "last_year": [
+      "2024"
+     ],
+     "one_line": false,
+     "shows_title": true,
+     "source": "National Center for Health Statistics, National Health Interview Survey, 2024"
+    }
+   ]
+  },
+  {
+   "id": "db544f1",
+   "category": "labelled",
+   "panels": [
+    {
+     "brief": "db544",
+     "figure": 1,
+     "title": "Health center visit rates for adults with opioid use disorder, by age and sex: United States, 2023",
+     "file": "db544f1.jpg",
+     "sha256": "911257307fb7f9f9919e1d250aeb6ef8f7459b749f78cffd7a6acc509d3073d0",
+     "labels": [
+      "0.8",
+      "3.1",
+      "4.2",
+      "4.8",
+      "5.3",
+      "7.7"
+     ],
+     "first_year": [
+      "2023"
+     ],
+     "last_year": [
+      "2023"
+     ],
+     "one_line": false,
+     "shows_title": true,
+     "source": "National Center for Health Statistics, National Ambulatory Medical Care Survey Health Center Component, 2023"
+    }
+   ]
+  },
+  {
+   "id": "db543f2",
+   "category": "labelled",
+   "panels": [
+    {
+     "brief": "db543",
+     "figure": 2,
+     "title": "Co-diagnosis of mental health disorders at health center visits by adults with attention-deficit/hyperactivity disorder: United States, 2023",
+     "file": "db543f2.jpg",
+     "sha256": "6de218f9a6afcb5206502783c49d8d049518c785afe4e18d89729e7a4fe2be3d",
+     "labels": [
+      "6.5",
+      "6.8",
+      "23.8",
+      "48.8",
+      "51.2",
+      "69.6"
+     ],
+     "first_year": [
+      "2023"
+     ],
+     "last_year": [
+      "2023"
+     ],
+     "one_line": false,
+     "shows_title": true,
+     "source": "National Center for Health Statistics, National Ambulatory Medical Care Survey Health Center Component, 2023"
+    }
+   ]
+  },
+  {
+   "id": "db542f2",
+   "category": "labelled",
+   "panels": [
+    {
+     "brief": "db542",
+     "figure": 2,
+     "title": "Percentage of women ages 20\u201349 who ever used fertility services, by type of services and race and Hispanic origin: United States, 2022\u20132023",
+     "file": "db542f2.jpg",
+     "sha256": "cff49a312be1ccfabf603d24fd6c97cb04942b829920ce6b5ab7e0a85250cea1",
+     "labels": [
+      "4.7",
+      "5.1",
+      "5.6",
+      "7.0",
+      "7.1",
+      "7.6",
+      "9.5",
+      "12.4",
+      "12.6",
+      "13.6",
+      "15.2",
+      "16.0"
+     ],
+     "first_year": [
+      "2022",
+      "2023"
+     ],
+     "last_year": [
+      "2022",
+      "2023"
+     ],
+     "one_line": false,
+     "shows_title": true,
+     "source": "National Center for Health Statistics, National Survey of Family Growth, 2022\u20122023"
+    }
+   ]
+  },
+  {
+   "id": "db541f2",
+   "category": "labelled",
+   "panels": [
+    {
+     "brief": "db541",
+     "figure": 2,
+     "title": "Suicide rate for females, by age group: United States, 2022 and 2023",
+     "file": "db541f2.jpg",
+     "sha256": "1f7a4ebe327c61cef42831bf5d77b80c195a5409fd53d561156926bad8e85cec",
+     "labels": [
+      "1.9",
+      "2.1",
+      "4.6",
+      "5.1",
+      "5.5",
+      "5.8",
+      "6.0",
+      "6.2",
+      "7.7",
+      "7.9",
+      "8.6",
+      "8.6"
+     ],
+     "first_year": [
+      "2022"
+     ],
+     "last_year": [
+      "2023"
+     ],
+     "one_line": false,
+     "shows_title": true,
+     "source": "National Center for Health Statistics, National Vital Statistics System, mortality data file"
+    }
+   ]
+  },
+  {
+   "id": "db540f3",
+   "category": "labelled",
+   "panels": [
+    {
+     "brief": "db540",
+     "figure": 3,
+     "title": "Prevalence of no, one, or two or more cardiovascular disease risk factors in adults age 20 and older, by family income level: United States, August 2021\u2013August 2023",
+     "file": "db540f3.jpg",
+     "sha256": "8678cad06a7abb89644e4c59a014a65d26ec6011b2a21fad70f2eca904d82d96",
+     "labels": [
+      "24.7",
+      "31.3",
+      "32.6",
+      "32.9",
+      "33.3",
+      "34.1",
+      "35.7",
+      "36.4",
+      "38.9"
+     ],
+     "first_year": [
+      "2021",
+      "2023"
+     ],
+     "last_year": [
+      "2021",
+      "2023"
+     ],
+     "one_line": false,
+     "shows_title": true,
+     "source": "National Center for Health Statistics, National Health and Nutrition Examination Survey, August 2021\u2013August 2023"
+    }
+   ]
+  },
+  {
+   "id": "db539f3",
+   "category": "labelled",
+   "panels": [
+    {
+     "brief": "db539",
+     "figure": 3,
+     "title": "Percentage of females ages 15\u201349 who were currently using female sterilization, oral contraceptive pills, the male condom, or long-acting reversible contraceptives, by age group: United States, 2022\u20132023",
+     "file": "db539f3.jpg",
+     "sha256": "3a3a4ab4e38aa4cd179e14eb2b2fcac1b2445a44d31b77ea1c366fa3811a069a",
+     "labels": [
+      "2.2",
+      "2.4",
+      "4.6",
+      "5.3",
+      "6.9",
+      "8.1",
+      "8.4",
+      "9.0",
+      "9.6",
+      "11.9",
+      "12.4",
+      "13.8",
+      "14.2",
+      "16.8",
+      "26.4"
+     ],
+     "first_year": [
+      "2022",
+      "2023"
+     ],
+     "last_year": [
+      "2022",
+      "2023"
+     ],
+     "one_line": false,
+     "shows_title": true,
+     "source": "National Center for Health Statistics, National Survey of Family Growth, 2022\u20132023"
+    }
+   ]
+  },
+  {
+   "id": "db538f2",
+   "category": "labelled",
+   "panels": [
+    {
+     "brief": "db538",
+     "figure": 2,
+     "title": "Percentage of youth and adults consuming seafood at least twice per week, by age group and family income: United States, August 2021\u2013August 2023",
+     "file": "db538f2.jpg",
+     "sha256": "9950e0c29b87e241cb9db256a390d75ed92e04ce761ab15afee251aeeac5c3b6",
+     "labels": [
+      "5.9",
+      "7.4",
+      "9.9",
+      "15.8",
+      "20.6",
+      "31.2"
+     ],
+     "first_year": [
+      "2021",
+      "2023"
+     ],
+     "last_year": [
+      "2021",
+      "2023"
+     ],
+     "one_line": false,
+     "shows_title": true,
+     "source": "National Center for Health Statistics, National Health and Nutrition Examination Survey, August 2021\u2013August 2023"
+    }
+   ]
+  },
+  {
+   "id": "db536f4f3",
+   "category": "two charts",
+   "panels": [
+    {
+     "brief": "db536",
+     "figure": 4,
+     "title": "Top caloric contributors of ultra-processed foods consumed by youth and adults: United States, August 2021\u2013August 2023",
+     "file": "db536f4.jpg",
+     "sha256": "8cd6e9c641eb18e9b464a2ca294b5d44ab7a07243c059a673efa0dcb6c4cb67e",
+     "labels": [
+      "3.1",
+      "3.4",
+      "3.9",
+      "4.4",
+      "4.7",
+      "4.9",
+      "5.2",
+      "6.3",
+      "7.6",
+      "8.6"
+     ],
+     "first_year": [
+      "2021",
+      "2023"
+     ],
+     "last_year": [
+      "2021",
+      "2023"
+     ],
+     "one_line": false,
+     "shows_title": true,
+     "source": "National Center for Health Statistics, National Health and Nutrition Examination Survey, August 2021\u2013August 2023"
+    },
+    {
+     "brief": "db536",
+     "figure": 3,
+     "title": "Mean percentage of total calories from ultra-processed foods consumed by youth and adults, by family income: United States, August 2021\u2013August 2023",
+     "file": "db536f3.jpg",
+     "sha256": "9ee2bb8859596345df99cb055b0df2dcb1554afa439be1abe9c39917e8d955fa",
+     "labels": [
+      "50.4",
+      "54.7",
+      "55.3",
+      "61.2",
+      "61.6",
+      "63.8"
+     ],
+     "first_year": [
+      "2021",
+      "2023"
+     ],
+     "last_year": [
+      "2021",
+      "2023"
+     ],
+     "one_line": false,
+     "shows_title": true,
+     "source": "National Center for Health Statistics, National Health and Nutrition Examination Survey, August 2021\u2013August 2023"
+    }
+   ]
+  },
+  {
+   "id": "db535f3f2",
+   "category": "two charts",
+   "panels": [
+    {
+     "brief": "db535",
+     "figure": 3,
+     "title": "Primary cesarean delivery rate, by age of mother: United States, 2023 and 2024",
+     "file": "db535f3.jpg",
+     "sha256": "5822d5b838045aac2aa49f73de793657406311fee73055efe4015043f8c5466a",
+     "labels": [
+      "17.6",
+      "17.7",
+      "19.7",
+      "19.7",
+      "21.4",
+      "21.5",
+      "22.8",
+      "22.9",
+      "23.4",
+      "23.5",
+      "26.7",
+      "26.9",
+      "34.4",
+      "34.5"
+     ],
+     "first_year": [
+      "2023"
+     ],
+     "last_year": [
+      "2024"
+     ],
+     "one_line": false,
+     "shows_title": false,
+     "source": "National Center for Health Statistics, National Vital Statistics System, natality data file"
+    },
+    {
+     "brief": "db535",
+     "figure": 2,
+     "title": "Birth rate, by age of mother: United States, 2023 and 2024",
+     "file": "db535f2.jpg",
+     "sha256": "db65fa808f0bdb9dd63a755d5cd24af7ddfd39bbcc8d805cb42a36485ccb0676",
+     "labels": [
+      "12.5",
+      "12.6",
+      "12.7",
+      "13.1",
+      "54.3",
+      "54.3",
+      "55.8",
+      "57.7",
+      "89.5",
+      "91.0",
+      "93.7",
+      "94.3"
+     ],
+     "first_year": [
+      "2023"
+     ],
+     "last_year": [
+      "2024"
+     ],
+     "one_line": false,
+     "shows_title": false,
+     "source": "National Center for Health Statistics, National Vital Statistics System, natality data file"
+    }
+   ]
+  },
+  {
+   "id": "db534f3f4",
+   "category": "two charts",
+   "panels": [
+    {
+     "brief": "db534",
+     "figure": 3,
+     "title": "Infant mortality rate, by urbanization level and age of mother: United States, 2021\u20132023",
+     "file": "db534f3.jpg",
+     "sha256": "1ea7f25c728cbd921046140f8cdc83346bc097f1513fbd46f28d5150b3de3ea3",
+     "labels": [
+      "4.17",
+      "4.47",
+      "4.98",
+      "5.02",
+      "5.45",
+      "5.53",
+      "5.64",
+      "5.69",
+      "6.09",
+      "6.47",
+      "6.76",
+      "7.30",
+      "7.35",
+      "7.84",
+      "9.07",
+      "9.10",
+      "10.39",
+      "10.62"
+     ],
+     "first_year": [
+      "2021",
+      "2023"
+     ],
+     "last_year": [
+      "2021",
+      "2023"
+     ],
+     "one_line": false,
+     "shows_title": false,
+     "source": "National Center for Health Statistics, National Vital Statistics System, linked birth/infant death file"
+    },
+    {
+     "brief": "db534",
+     "figure": 4,
+     "title": "Infant mortality rate, by urbanization level and race and Hispanic origin of mother: United States, 2021\u20132023",
+     "file": "db534f4.jpg",
+     "sha256": "7be2d2c5221a1d627a6904a1e01444e749706020ad290bbb6772e617fac42f32",
+     "labels": [
+      "3.25",
+      "3.56",
+      "4.64",
+      "4.70",
+      "4.80",
+      "4.97",
+      "5.30",
+      "5.65",
+      "5.78",
+      "7.89",
+      "8.08",
+      "9.19",
+      "10.10",
+      "12.02",
+      "12.23"
+     ],
+     "first_year": [
+      "2021",
+      "2023"
+     ],
+     "last_year": [
+      "2021",
+      "2023"
+     ],
+     "one_line": false,
+     "shows_title": false,
+     "source": "National Center for Health Statistics, National Vital Statistics System, linked birth/infant death file"
+    }
+   ]
+  },
+  {
+   "id": "db533f2f3",
+   "category": "two charts",
+   "panels": [
+    {
+     "brief": "db533",
+     "figure": 2,
+     "title": "Mean percentage of calories from fast food among adults age 20 and older, by age group and sex: United States, August 2021\u2013August 2023",
+     "file": "db533f2.jpg",
+     "sha256": "79df87f4469210441b9f4fff52d875bc26d350c1fc7a904667b9eb84ee8b7fa5",
+     "labels": [
+      "7.2",
+      "7.6",
+      "8.1",
+      "11.3",
+      "11.5",
+      "11.7",
+      "11.9",
+      "12.1",
+      "12.2",
+      "15.0",
+      "15.2",
+      "15.3"
+     ],
+     "first_year": [
+      "2021",
+      "2023"
+     ],
+     "last_year": [
+      "2021",
+      "2023"
+     ],
+     "one_line": false,
+     "shows_title": false,
+     "source": "National Center for Health Statistics, National Health and Nutrition Examination Survey, August 2021\u2013August 2023"
+    },
+    {
+     "brief": "db533",
+     "figure": 3,
+     "title": "Mean percentage of calories from fast food among adults age 20 and older, by age group and education level: United States, August 2021\u2013August 2023",
+     "file": "db533f3.jpg",
+     "sha256": "13e861592a6fa894a9d84e744629957cc01a79aba78f0177ec5afa6ed14d7cb3",
+     "labels": [
+      "6.1",
+      "7.5",
+      "9.6",
+      "10.8",
+      "11.0",
+      "11.2",
+      "12.1",
+      "12.4",
+      "12.8",
+      "13.4",
+      "15.7",
+      "17.8"
+     ],
+     "first_year": [
+      "2021",
+      "2023"
+     ],
+     "last_year": [
+      "2021",
+      "2023"
+     ],
+     "one_line": false,
+     "shows_title": false,
+     "source": "National Center for Health Statistics, National Health and Nutrition Examination Survey, August 2021\u2013August 2023"
+    }
+   ]
+  },
+  {
+   "id": "db531f2f3",
+   "category": "two charts",
+   "panels": [
+    {
+     "brief": "db531",
+     "figure": 2,
+     "title": "Percent distribution of emergency department visits for tooth disorders, by selected patient characteristics: United States, 2020\u20132022 Significantly lower than those ages 35\u201344 and 45\u201364 (p < 0.05). Significantly higher than all other age groups (p < 0.05). Significantly lower than all other age groups (p < 0.05). Significantly higher than Black non-Hispanic people (p < 0.05). Significantly higher than Hispanic people (p < 0.05).",
+     "file": "db531f2.jpg",
+     "sha256": "c644eec81fa898b558a9848e0ae0bd09fc0a017a1ef4e558e98afad86e61e87d",
+     "labels": [
+      "6.9",
+      "11.9",
+      "13.3",
+      "14.5",
+      "18.5",
+      "20.2",
+      "29.2",
+      "31.9",
+      "48.8",
+      "51.2",
+      "52.7"
+     ],
+     "first_year": [
+      "2020",
+      "2022"
+     ],
+     "last_year": [
+      "2020",
+      "2022"
+     ],
+     "one_line": false,
+     "shows_title": false,
+     "source": "National Center for Health Statistics, National Hospital Ambulatory Medical Care Survey, 2020\u20132022"
+    },
+    {
+     "brief": "db531",
+     "figure": 3,
+     "title": "Percent distribution of emergency department visits for tooth disorders, by primary expected source of payment: United States, 2020\u20132022 Significantly higher than Medicare and uninsured (p < 0.05). Significantly higher than all other categories (p < 0.05).",
+     "file": "db531f3.jpg",
+     "sha256": "c7f9080ee466987101b1ac82dac26fff16d9d521984aaf7ddd62e35f61d1df4c",
+     "labels": [
+      "10.4",
+      "12.2",
+      "19.3",
+      "55.4"
+     ],
+     "first_year": [
+      "2020",
+      "2022"
+     ],
+     "last_year": [
+      "2020",
+      "2022"
+     ],
+     "one_line": false,
+     "shows_title": false,
+     "source": "National Center for Health Statistics, National Hospital Ambulatory Medical Care Survey, 2020\u20132022"
+    }
+   ]
+  },
+  {
+   "id": "db530f3f2",
+   "category": "two charts",
+   "panels": [
+    {
+     "brief": "db530",
+     "figure": 3,
+     "title": "Perinatal mortality rate, by race and Hispanic origin of mother: United States, 2022 and 2023",
+     "file": "db530f3.jpg",
+     "sha256": "3113712805f2b38016194c2340f884f38ae7756d9c05f5e08f9d7bcd593830e4",
+     "labels": [
+      "5.71",
+      "6.03",
+      "6.70",
+      "6.76",
+      "7.26",
+      "7.57",
+      "10.63",
+      "10.92",
+      "13.69",
+      "14.09",
+      "15.04",
+      "15.05"
+     ],
+     "first_year": [
+      "2022"
+     ],
+     "last_year": [
+      "2023"
+     ],
+     "one_line": false,
+     "shows_title": false,
+     "source": "National Center for Health Statistics, National Vital Statistics System"
+    },
+    {
+     "brief": "db530",
+     "figure": 2,
+     "title": "Perinatal mortality rate, by age of mother: United States, 2022 and 2023",
+     "file": "db530f2.jpg",
+     "sha256": "73d8e56c0870492941a6dd9fa1261c515fdbe6a398e7679761693cbc9bc9368c",
+     "labels": [
+      "7.48",
+      "7.63",
+      "7.70",
+      "7.72",
+      "8.63",
+      "8.64",
+      "8.71",
+      "8.79",
+      "10.62",
+      "11.39",
+      "12.33",
+      "12.42"
+     ],
+     "first_year": [
+      "2022"
+     ],
+     "last_year": [
+      "2023"
+     ],
+     "one_line": false,
+     "shows_title": false,
+     "source": "National Center for Health Statistics, National Vital Statistics System"
+    }
+   ]
+  },
+  {
+   "id": "db529f3f2",
+   "category": "two charts",
+   "panels": [
+    {
+     "brief": "db529",
+     "figure": 3,
+     "title": "Age-adjusted percentage of adults age 18 and older with chronic obstructive pulmonary disease, by family income and region: United States, 2023",
+     "file": "db529f3.jpg",
+     "sha256": "418dce24ab74154660a5798303169b42efc58d605bb2c45a521ba34d94b03d5c",
+     "labels": [
+      "2.1",
+      "3.1",
+      "3.4",
+      "3.7",
+      "4.2",
+      "4.2",
+      "5.9",
+      "8.2"
+     ],
+     "first_year": [
+      "2023"
+     ],
+     "last_year": [
+      "2023"
+     ],
+     "one_line": false,
+     "shows_title": false,
+     "source": "National Center for Health Statistics, National Health Interview Survey, 2023"
+    },
+    {
+     "brief": "db529",
+     "figure": 2,
+     "title": "Age-adjusted percentage of adults age 18 and older with chronic obstructive pulmonary disease, by race and Hispanic origin: United States, 2023",
+     "file": "db529f2.jpg",
+     "sha256": "8b5315a4ad33fd443268ba5fd1204a26593f694d58b6666b2507f8b83ef5eae2",
+     "labels": [
+      "1.0",
+      "2.0",
+      "3.5",
+      "4.4",
+      "5.3"
+     ],
+     "first_year": [
+      "2023"
+     ],
+     "last_year": [
+      "2023"
+     ],
+     "one_line": false,
+     "shows_title": false,
+     "source": "National Center for Health Statistics, National Health Interview Survey, 2023"
+    }
+   ]
+  }
+ ],
+ "candidates": [
+  {
+   "brief": "db468",
+   "figure": 1,
+   "why_not": "no data table"
+  },
+  {
+   "brief": "db468",
+   "figure": 2,
+   "why_not": "no data table"
+  },
+  {
+   "brief": "db468",
+   "figure": 3,
+   "why_not": "no data table"
+  },
+  {
+   "brief": "db468",
+   "figure": 4,
+   "why_not": "no data table"
+  },
+  {
+   "brief": "db501",
+   "figure": 1,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db501",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 14
+  },
+  {
+   "brief": "db501",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 14
+  },
+  {
+   "brief": "db501",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 14
+  },
+  {
+   "brief": "db502",
+   "figure": 1,
+   "why_not": "no value with a decimal or thousands is printed"
+  },
+  {
+   "brief": "db502",
+   "figure": 2,
+   "why_not": "no value with a decimal or thousands is printed"
+  },
+  {
+   "brief": "db502",
+   "figure": 3,
+   "why_not": "no value with a decimal or thousands is printed"
+  },
+  {
+   "brief": "db502",
+   "figure": 4,
+   "why_not": "no value with a decimal or thousands is printed"
+  },
+  {
+   "brief": "db503",
+   "figure": 1,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db503",
+   "figure": 2,
+   "why_not": "no value with a decimal or thousands is printed"
+  },
+  {
+   "brief": "db503",
+   "figure": 3,
+   "why_not": "no value with a decimal or thousands is printed"
+  },
+  {
+   "brief": "db503",
+   "figure": 4,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db504",
+   "figure": 1,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db504",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 8
+  },
+  {
+   "brief": "db504",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db504",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 8
+  },
+  {
+   "brief": "db505",
+   "figure": 1,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db505",
+   "figure": 2,
+   "kind": "trend",
+   "labels": 0
+  },
+  {
+   "brief": "db505",
+   "figure": 3,
+   "kind": "trend",
+   "labels": 0
+  },
+  {
+   "brief": "db505",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 16
+  },
+  {
+   "brief": "db505",
+   "figure": 5,
+   "kind": "labelled",
+   "labels": 16
+  },
+  {
+   "brief": "db506",
+   "figure": 1,
+   "why_not": "no value with a decimal or thousands is printed"
+  },
+  {
+   "brief": "db506",
+   "figure": 2,
+   "why_not": "no value with a decimal or thousands is printed"
+  },
+  {
+   "brief": "db506",
+   "figure": 3,
+   "why_not": "no value with a decimal or thousands is printed"
+  },
+  {
+   "brief": "db506",
+   "figure": 4,
+   "why_not": "no value with a decimal or thousands is printed"
+  },
+  {
+   "brief": "db507",
+   "figure": 1,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db507",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 9
+  },
+  {
+   "brief": "db507",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db507",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db508",
+   "figure": 1,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db508",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 9
+  },
+  {
+   "brief": "db508",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db508",
+   "figure": 4,
+   "kind": "trend",
+   "labels": 0
+  },
+  {
+   "brief": "db509",
+   "figure": 1,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db509",
+   "figure": 2,
+   "kind": "trend",
+   "labels": 0
+  },
+  {
+   "brief": "db509",
+   "figure": 3,
+   "kind": "trend",
+   "labels": 0
+  },
+  {
+   "brief": "db509",
+   "figure": 4,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db509",
+   "figure": 5,
+   "why_not": "no data table"
+  },
+  {
+   "brief": "db510",
+   "figure": 1,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db510",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 8
+  },
+  {
+   "brief": "db510",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 8
+  },
+  {
+   "brief": "db510",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 8
+  },
+  {
+   "brief": "db511",
+   "figure": 1,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db511",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db511",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db511",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db511",
+   "figure": 5,
+   "kind": "labelled",
+   "labels": 6
+  },
+  {
+   "brief": "db512",
+   "figure": 1,
+   "kind": "trend",
+   "labels": 0
+  },
+  {
+   "brief": "db512",
+   "figure": 2,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db512",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 9
+  },
+  {
+   "brief": "db512",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 18
+  },
+  {
+   "brief": "db513",
+   "figure": 1,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db513",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 9
+  },
+  {
+   "brief": "db513",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 6
+  },
+  {
+   "brief": "db513",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 4
+  },
+  {
+   "brief": "db514",
+   "figure": 1,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db514",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 7
+  },
+  {
+   "brief": "db514",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 5
+  },
+  {
+   "brief": "db514",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 4
+  },
+  {
+   "brief": "db515",
+   "figure": 1,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db515",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db515",
+   "figure": 3,
+   "kind": "trend",
+   "labels": 0
+  },
+  {
+   "brief": "db516",
+   "figure": 1,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db516",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 9
+  },
+  {
+   "brief": "db516",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 9
+  },
+  {
+   "brief": "db516",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 9
+  },
+  {
+   "brief": "db516",
+   "figure": 5,
+   "kind": "trend",
+   "labels": 0
+  },
+  {
+   "brief": "db517",
+   "figure": 1,
+   "kind": "trend",
+   "labels": 0
+  },
+  {
+   "brief": "db517",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 10
+  },
+  {
+   "brief": "db517",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 9
+  },
+  {
+   "brief": "db517",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 8
+  },
+  {
+   "brief": "db518",
+   "figure": 1,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db518",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 8
+  },
+  {
+   "brief": "db518",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db518",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 8
+  },
+  {
+   "brief": "db519",
+   "figure": 1,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db519",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db519",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 9
+  },
+  {
+   "brief": "db520",
+   "figure": 1,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db520",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 8
+  },
+  {
+   "brief": "db520",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 6
+  },
+  {
+   "brief": "db520",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 6
+  },
+  {
+   "brief": "db520",
+   "figure": 5,
+   "kind": "labelled",
+   "labels": 6
+  },
+  {
+   "brief": "db521",
+   "figure": 1,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db521",
+   "figure": 2,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db521",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 20
+  },
+  {
+   "brief": "db521",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 20
+  },
+  {
+   "brief": "db521",
+   "figure": 5,
+   "kind": "labelled",
+   "labels": 20
+  },
+  {
+   "brief": "db522",
+   "figure": 1,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db522",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db522",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db522",
+   "figure": 4,
+   "kind": "trend",
+   "labels": 0
+  },
+  {
+   "brief": "db522",
+   "figure": 5,
+   "kind": "trend",
+   "labels": 0
+  },
+  {
+   "brief": "db523",
+   "figure": 1,
+   "kind": "labelled",
+   "labels": 10
+  },
+  {
+   "brief": "db523",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 10
+  },
+  {
+   "brief": "db523",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 6
+  },
+  {
+   "brief": "db523",
+   "figure": 4,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db524",
+   "figure": 1,
+   "kind": "trend",
+   "labels": 0
+  },
+  {
+   "brief": "db524",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 4
+  },
+  {
+   "brief": "db524",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db524",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 10
+  },
+  {
+   "brief": "db525",
+   "figure": 1,
+   "kind": "trend",
+   "labels": 0
+  },
+  {
+   "brief": "db525",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 8
+  },
+  {
+   "brief": "db525",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db525",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db525",
+   "figure": 5,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db526",
+   "figure": 1,
+   "kind": "trend",
+   "labels": 0
+  },
+  {
+   "brief": "db526",
+   "figure": 2,
+   "kind": "trend",
+   "labels": 0
+  },
+  {
+   "brief": "db526",
+   "figure": 3,
+   "kind": "trend",
+   "labels": 0
+  },
+  {
+   "brief": "db526",
+   "figure": 4,
+   "kind": "trend",
+   "labels": 0
+  },
+  {
+   "brief": "db527",
+   "figure": 1,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db527",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db527",
+   "figure": 3,
+   "kind": "trend",
+   "labels": 0
+  },
+  {
+   "brief": "db527",
+   "figure": 4,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db527",
+   "figure": 5,
+   "kind": "labelled",
+   "labels": 3
+  },
+  {
+   "brief": "db528",
+   "figure": 1,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db528",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 10
+  },
+  {
+   "brief": "db528",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 8
+  },
+  {
+   "brief": "db528",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 8
+  },
+  {
+   "brief": "db529",
+   "figure": 1,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db529",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 5
+  },
+  {
+   "brief": "db529",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 8
+  },
+  {
+   "brief": "db529",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 5
+  },
+  {
+   "brief": "db530",
+   "figure": 1,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db530",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db530",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db530",
+   "figure": 4,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db531",
+   "figure": 1,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db531",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 11
+  },
+  {
+   "brief": "db531",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 4
+  },
+  {
+   "brief": "db531",
+   "figure": 4,
+   "why_not": "no value with a decimal or thousands is printed"
+  },
+  {
+   "brief": "db532",
+   "figure": 1,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db532",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 15
+  },
+  {
+   "brief": "db532",
+   "figure": 3,
+   "kind": "trend",
+   "labels": 0
+  },
+  {
+   "brief": "db532",
+   "figure": 4,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db533",
+   "figure": 1,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db533",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db533",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db533",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db533",
+   "figure": 5,
+   "why_not": "no value with a decimal or thousands is printed"
+  },
+  {
+   "brief": "db534",
+   "figure": 1,
+   "kind": "trend",
+   "labels": 0
+  },
+  {
+   "brief": "db534",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 9
+  },
+  {
+   "brief": "db534",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 18
+  },
+  {
+   "brief": "db534",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 15
+  },
+  {
+   "brief": "db535",
+   "figure": 1,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db535",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db535",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 14
+  },
+  {
+   "brief": "db535",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 14
+  },
+  {
+   "brief": "db536",
+   "figure": 1,
+   "kind": "labelled",
+   "labels": 9
+  },
+  {
+   "brief": "db536",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 6
+  },
+  {
+   "brief": "db536",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 6
+  },
+  {
+   "brief": "db536",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 10
+  },
+  {
+   "brief": "db536",
+   "figure": 5,
+   "kind": "trend",
+   "labels": 0
+  },
+  {
+   "brief": "db537",
+   "figure": 1,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db537",
+   "figure": 2,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db537",
+   "figure": 3,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db537",
+   "figure": 4,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db538",
+   "figure": 1,
+   "kind": "labelled",
+   "labels": 6
+  },
+  {
+   "brief": "db538",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 6
+  },
+  {
+   "brief": "db538",
+   "figure": 3,
+   "kind": "trend",
+   "labels": 0
+  },
+  {
+   "brief": "db538",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 10
+  },
+  {
+   "brief": "db539",
+   "figure": 1,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db539",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 15
+  },
+  {
+   "brief": "db539",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 15
+  },
+  {
+   "brief": "db539",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db539",
+   "figure": 5,
+   "kind": "labelled",
+   "labels": 16
+  },
+  {
+   "brief": "db540",
+   "figure": 1,
+   "kind": "labelled",
+   "labels": 9
+  },
+  {
+   "brief": "db540",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 9
+  },
+  {
+   "brief": "db540",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 9
+  },
+  {
+   "brief": "db540",
+   "figure": 4,
+   "kind": "trend",
+   "labels": 0
+  },
+  {
+   "brief": "db541",
+   "figure": 1,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db541",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db541",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db541",
+   "figure": 4,
+   "why_not": "no value with a decimal or thousands is printed"
+  },
+  {
+   "brief": "db542",
+   "figure": 1,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db542",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db542",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db542",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 9
+  },
+  {
+   "brief": "db543",
+   "figure": 1,
+   "kind": "labelled",
+   "labels": 5
+  },
+  {
+   "brief": "db543",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 6
+  },
+  {
+   "brief": "db543",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 6
+  },
+  {
+   "brief": "db543",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 5
+  },
+  {
+   "brief": "db544",
+   "figure": 1,
+   "kind": "labelled",
+   "labels": 6
+  },
+  {
+   "brief": "db544",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 5
+  },
+  {
+   "brief": "db544",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 8
+  },
+  {
+   "brief": "db544",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 4
+  },
+  {
+   "brief": "db545",
+   "figure": 1,
+   "kind": "labelled",
+   "labels": 4
+  },
+  {
+   "brief": "db545",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db545",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db545",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db546",
+   "figure": 1,
+   "kind": "labelled",
+   "labels": 4
+  },
+  {
+   "brief": "db546",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 7
+  },
+  {
+   "brief": "db546",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 7
+  },
+  {
+   "brief": "db546",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 7
+  },
+  {
+   "brief": "db547",
+   "figure": 1,
+   "why_not": "no value with a decimal or thousands is printed"
+  },
+  {
+   "brief": "db547",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 13
+  },
+  {
+   "brief": "db547",
+   "figure": 3,
+   "why_not": "no value with a decimal or thousands is printed"
+  },
+  {
+   "brief": "db548",
+   "figure": 1,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db548",
+   "figure": 2,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db548",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 19
+  },
+  {
+   "brief": "db548",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 20
+  },
+  {
+   "brief": "db548",
+   "figure": 5,
+   "kind": "labelled",
+   "labels": 20
+  },
+  {
+   "brief": "db549",
+   "figure": 1,
+   "kind": "trend",
+   "labels": 0
+  },
+  {
+   "brief": "db549",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db549",
+   "figure": 3,
+   "why_not": "no value with a decimal or thousands is printed"
+  },
+  {
+   "brief": "db549",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 8
+  },
+  {
+   "brief": "db549",
+   "figure": 5,
+   "kind": "labelled",
+   "labels": 4
+  },
+  {
+   "brief": "db550",
+   "figure": 1,
+   "kind": "trend",
+   "labels": 0
+  },
+  {
+   "brief": "db550",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 24
+  },
+  {
+   "brief": "db550",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 36
+  },
+  {
+   "brief": "db550",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 51
+  },
+  {
+   "brief": "db551",
+   "figure": 1,
+   "kind": "labelled",
+   "labels": 9
+  },
+  {
+   "brief": "db551",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 10
+  },
+  {
+   "brief": "db551",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 9
+  },
+  {
+   "brief": "db551",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 10
+  },
+  {
+   "brief": "db552",
+   "figure": 1,
+   "kind": "labelled",
+   "labels": 4
+  },
+  {
+   "brief": "db552",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 6
+  },
+  {
+   "brief": "db552",
+   "figure": 3,
+   "kind": "trend",
+   "labels": 0
+  },
+  {
+   "brief": "db553",
+   "figure": 1,
+   "kind": "trend",
+   "labels": 0
+  },
+  {
+   "brief": "db553",
+   "figure": 2,
+   "why_not": "no value with a decimal or thousands is printed"
+  },
+  {
+   "brief": "db553",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db553",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 8
+  },
+  {
+   "brief": "db553",
+   "figure": 5,
+   "kind": "labelled",
+   "labels": 51
+  },
+  {
+   "brief": "db554",
+   "figure": 1,
+   "kind": "trend",
+   "labels": 0
+  },
+  {
+   "brief": "db554",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 8
+  },
+  {
+   "brief": "db554",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db554",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 10
+  },
+  {
+   "brief": "db554",
+   "figure": 5,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db555",
+   "figure": 0,
+   "why_not": "no PDF in the archive"
+  },
+  {
+   "brief": "db556",
+   "figure": 1,
+   "kind": "labelled",
+   "labels": 54
+  },
+  {
+   "brief": "db556",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 53
+  },
+  {
+   "brief": "db556",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 53
+  },
+  {
+   "brief": "db557",
+   "figure": 1,
+   "kind": "labelled",
+   "labels": 15
+  },
+  {
+   "brief": "db557",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 15
+  },
+  {
+   "brief": "db557",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 15
+  },
+  {
+   "brief": "db557",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 15
+  },
+  {
+   "brief": "db558",
+   "figure": 1,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db558",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 7
+  },
+  {
+   "brief": "db558",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 7
+  },
+  {
+   "brief": "db558",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 7
+  },
+  {
+   "brief": "db558",
+   "figure": 5,
+   "kind": "labelled",
+   "labels": 7
+  },
+  {
+   "brief": "db559",
+   "figure": 1,
+   "kind": "labelled",
+   "labels": 11
+  },
+  {
+   "brief": "db559",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 11
+  },
+  {
+   "brief": "db559",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 11
+  },
+  {
+   "brief": "db559",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 11
+  },
+  {
+   "brief": "db560",
+   "figure": 1,
+   "kind": "labelled",
+   "labels": 9
+  },
+  {
+   "brief": "db560",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db560",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db561",
+   "figure": 0,
+   "why_not": "no PDF in the archive"
+  },
+  {
+   "brief": "db562",
+   "figure": 1,
+   "kind": "labelled",
+   "labels": 8
+  },
+  {
+   "brief": "db562",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db562",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db563",
+   "figure": 1,
+   "kind": "trend",
+   "labels": 0
+  },
+  {
+   "brief": "db563",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 9
+  },
+  {
+   "brief": "db563",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 15
+  },
+  {
+   "brief": "db563",
+   "figure": 4,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db564",
+   "figure": 1,
+   "kind": "labelled",
+   "labels": 6
+  },
+  {
+   "brief": "db564",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 10
+  },
+  {
+   "brief": "db564",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 8
+  },
+  {
+   "brief": "db564",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 8
+  },
+  {
+   "brief": "db565",
+   "figure": 1,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db565",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 8
+  },
+  {
+   "brief": "db565",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 19
+  },
+  {
+   "brief": "db565",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 16
+  },
+  {
+   "brief": "db566",
+   "figure": 0,
+   "why_not": "no PDF in the archive"
+  },
+  {
+   "brief": "db567",
+   "figure": 1,
+   "kind": "labelled",
+   "labels": 5
+  },
+  {
+   "brief": "db567",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 5
+  },
+  {
+   "brief": "db567",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 10
+  },
+  {
+   "brief": "db567",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 10
+  },
+  {
+   "brief": "db568",
+   "figure": 1,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db568",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 18
+  },
+  {
+   "brief": "db568",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 18
+  },
+  {
+   "brief": "db568",
+   "figure": 4,
+   "kind": "trend",
+   "labels": 0
+  },
+  {
+   "brief": "db568",
+   "figure": 5,
+   "kind": "trend",
+   "labels": 0
+  },
+  {
+   "brief": "db569",
+   "figure": 1,
+   "kind": "labelled",
+   "labels": 4
+  },
+  {
+   "brief": "db569",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 4
+  },
+  {
+   "brief": "db569",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 16
+  },
+  {
+   "brief": "db569",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 16
+  },
+  {
+   "brief": "db570",
+   "figure": 1,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db570",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 15
+  },
+  {
+   "brief": "db570",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db570",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 15
+  },
+  {
+   "brief": "db571",
+   "figure": 1,
+   "kind": "labelled",
+   "labels": 4
+  },
+  {
+   "brief": "db571",
+   "figure": 2,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db571",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 14
+  },
+  {
+   "brief": "db571",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 14
+  },
+  {
+   "brief": "db572",
+   "figure": 1,
+   "kind": "trend",
+   "labels": 0
+  },
+  {
+   "brief": "db572",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db572",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db572",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db572",
+   "figure": 5,
+   "why_not": "the PDF shows a number that the data table does not have"
+  },
+  {
+   "brief": "db573",
+   "figure": 1,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db573",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 12
+  },
+  {
+   "brief": "db573",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 20
+  },
+  {
+   "brief": "db573",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 20
+  },
+  {
+   "brief": "db573",
+   "figure": 5,
+   "kind": "trend",
+   "labels": 0
+  },
+  {
+   "brief": "db574",
+   "figure": 1,
+   "kind": "labelled",
+   "labels": 5
+  },
+  {
+   "brief": "db574",
+   "figure": 2,
+   "why_not": "no value with a decimal or thousands is printed"
+  },
+  {
+   "brief": "db574",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 6
+  },
+  {
+   "brief": "db574",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 6
+  },
+  {
+   "brief": "db575",
+   "figure": 1,
+   "kind": "labelled",
+   "labels": 6
+  },
+  {
+   "brief": "db575",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 4
+  },
+  {
+   "brief": "db575",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 4
+  },
+  {
+   "brief": "db575",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 4
+  },
+  {
+   "brief": "db575",
+   "figure": 5,
+   "kind": "labelled",
+   "labels": 6
+  },
+  {
+   "brief": "db576",
+   "figure": 1,
+   "kind": "labelled",
+   "labels": 8
+  },
+  {
+   "brief": "db576",
+   "figure": 2,
+   "kind": "labelled",
+   "labels": 8
+  },
+  {
+   "brief": "db576",
+   "figure": 3,
+   "kind": "labelled",
+   "labels": 7
+  },
+  {
+   "brief": "db576",
+   "figure": 4,
+   "kind": "labelled",
+   "labels": 4
+  }
+ ]
+}
