@@ -143,6 +143,43 @@ class Comparing(unittest.TestCase):
         self.assertEqual(got["charts with a wrong confirmed number"], 1)
 
 
+class Published(unittest.TestCase):
+    def setUp(self):
+        self.published = external.load(os.path.join(external3.RESULTS, "external3.json"))
+        self.saved = {side: external.load(external3.path(side)) for side in ("new", "old")}
+
+    def test_the_answers_give_the_published_numbers(self):
+        again = external3.compared(SET, self.saved["new"], self.saved["old"])
+        self.assertEqual(json.loads(json.dumps(again)), self.published)
+        self.assertTrue(all(self.published["accepted"].values()))
+        missed = {s: [k for k, c in self.published[s]["criteria"].items() if not c["met"]] for s in ("new", "old")}  # fmt: skip
+        self.assertEqual(missed, {"new": [], "old": ["labels confirmed right"]})
+
+    def test_both_ran_as_locked_on_every_picture(self):
+        lock = external.load(external3.LOCK)
+        for side, saved in self.saved.items():
+            self.assertEqual(
+                (saved["code"], saved["set"], saved["rules"]),
+                (lock["programs"][side], lock["set_sha256"], lock["rules_sha256"]),
+            )
+            self.assertEqual(list(saved["answers"]), [p["id"] for p in PICTURES])
+            self.assertFalse(any("not_saved" in a for a in saved["answers"].values()))
+
+    def test_the_documents_give_the_published_numbers(self):
+        root = os.path.dirname(external.HERE)
+        for name in ("README.md", os.path.join("docs", "external-validation-3.md")):
+            with open(os.path.join(root, name), encoding="utf-8") as fh:
+                text = fh.read()
+            for side in ("old", "new"):
+                for m in ("confirmed numbers right", "labels confirmed right", "labels listed right"):  # fmt: skip
+                    x = self.published[side]["result"]["all"][m]
+                    self.assertIn(f"{x['good']} of {x['of']}", text)
+            for m in ("labels confirmed right", "labels listed right"):
+                d = self.published["comparison"]["all"][m]
+                low, high = d["by_picture"]
+                self.assertIn(f"+{100 * d['difference']:.1f} points ({100 * low:.1f} to {100 * high:.1f})", text)  # fmt: skip
+
+
 class Running(unittest.TestCase):
     def test_fetch_checks_every_picture(self):
         data = png(drawing(1))

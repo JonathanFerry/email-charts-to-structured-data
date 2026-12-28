@@ -1,0 +1,5979 @@
+{
+ "new": {
+  "commit": "f4feea856f2f8ad2f3047277ea455a62095f0010",
+  "code": "d52b0714c7616a1a8a3e0681ca987f17fceff4ee4a3a6e3bbd0c89c8a1f301a0",
+  "seconds": 338,
+  "requests": 136,
+  "list_price_usd": 18.14,
+  "tokens": {
+   "input_tokens": 382,
+   "cache_creation_input_tokens": 1823089,
+   "cache_read_input_tokens": 929240,
+   "output_tokens": 185434
+  },
+  "answered": {
+   "requests by model asked for -> model that answered": {
+    "opus -> claude-opus-5": 68,
+    "sonnet -> claude-sonnet-5": 68
+   },
+   "pictures sorted by": {
+    "haiku -> claude-haiku-4-5-20251001": 54
+   },
+   "second look": {
+    "not needed": 41,
+    "done": 12,
+    "not done: picture too unclear": 1
+   },
+   "claude_code": [
+    "2.1.234"
+   ],
+   "read": [
+    "2026-12-28T12:35:13+00:00",
+    "2026-12-28T12:40:24+00:00"
+   ]
+  },
+  "set": "aaf4a6cbb418bc3a049081ea6fa9d4d9dbe393a8ee8b1c5432545064ff926285",
+  "rules": "f94d092147b0bff8d50cdc0ecf7e19dda34941688a7209f2dd26e2320c21160a",
+  "criteria": {
+   "confirmed numbers right": {
+    "needed": 0.975,
+    "reached": 1.0,
+    "met": true,
+    "interval_reaches_it": null
+   },
+   "labels confirmed right": {
+    "needed": 0.75,
+    "reached": 0.9109,
+    "met": true
+   },
+   "labels listed right": {
+    "needed": 0.9,
+    "reached": 0.996,
+    "met": true
+   },
+   "facts given that are right": {
+    "needed": 0.95,
+    "reached": 0.992,
+    "met": true
+   },
+   "true facts given right": {
+    "needed": 0.9,
+    "reached": 0.9805,
+    "met": true
+   },
+   "panels found": {
+    "needed": 0.95,
+    "reached": 1.0,
+    "met": true
+   },
+   "pictures with a chart noticed": {
+    "needed": 0.95,
+    "reached": 1.0,
+    "met": true
+   }
+  },
+  "errors": {
+   "charts with a confirmed number": 54,
+   "charts with a wrong confirmed number": 0,
+   "confirmed on the wrong panel": 0
+  },
+  "result": {
+   "all": {
+    "pictures": 54,
+    "confirmed numbers right": {
+     "good": 685,
+     "of": 685,
+     "share": 1.0,
+     "if_independent": [
+      0.9944,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 45,
+      "of": 45,
+      "exact": [
+       0.9213,
+       1.0
+      ]
+     }
+    },
+    "confirmed numbers in the picture": {
+     "good": 685,
+     "of": 685,
+     "share": 1.0,
+     "if_independent": [
+      0.9944,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 45,
+      "of": 45,
+      "exact": [
+       0.9213,
+       1.0
+      ]
+     }
+    },
+    "labels confirmed right": {
+     "good": 685,
+     "of": 752,
+     "share": 0.9109,
+     "if_independent": [
+      0.8884,
+      0.9292
+     ],
+     "by_picture": [
+      0.8353,
+      0.97
+     ],
+     "perfect_pictures": {
+      "good": 42,
+      "of": 49,
+      "exact": [
+       0.7276,
+       0.9406
+      ]
+     }
+    },
+    "labels listed right": {
+     "good": 749,
+     "of": 752,
+     "share": 0.996,
+     "if_independent": [
+      0.9883,
+      0.9986
+     ],
+     "by_picture": [
+      0.9872,
+      1.0
+     ],
+     "perfect_pictures": {
+      "good": 48,
+      "of": 49,
+      "exact": [
+       0.8915,
+       0.9995
+      ]
+     }
+    },
+    "labels listed right, not confirmed": {
+     "good": 64,
+     "of": 752,
+     "share": 0.0851,
+     "if_independent": [
+      0.0672,
+      0.1072
+     ],
+     "by_picture": [
+      0.0281,
+      0.1601
+     ],
+     "perfect_pictures": {
+      "good": 4,
+      "of": 49,
+      "exact": [
+       0.0227,
+       0.196
+      ]
+     }
+    },
+    "facts given that are right": {
+     "good": 247,
+     "of": 249,
+     "share": 0.992,
+     "if_independent": [
+      0.9712,
+      0.9978
+     ],
+     "by_picture": [
+      0.9736,
+      1.0
+     ],
+     "perfect_pictures": {
+      "good": 53,
+      "of": 54,
+      "exact": [
+       0.9011,
+       0.9995
+      ]
+     }
+    },
+    "true facts given right": {
+     "good": 201,
+     "of": 205,
+     "share": 0.9805,
+     "if_independent": [
+      0.9509,
+      0.9924
+     ],
+     "by_picture": [
+      0.9541,
+      1.0
+     ],
+     "perfect_pictures": {
+      "good": 51,
+      "of": 54,
+      "exact": [
+       0.8461,
+       0.9884
+      ]
+     }
+    },
+    "first year, if given": {
+     "good": 28,
+     "of": 28,
+     "share": 1.0,
+     "if_independent": [
+      0.8794,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 22,
+      "of": 22,
+      "exact": [
+       0.8456,
+       1.0
+      ]
+     }
+    },
+    "last year, if given": {
+     "good": 27,
+     "of": 28,
+     "share": 0.9643,
+     "if_independent": [
+      0.8229,
+      0.9937
+     ],
+     "by_picture": [
+      0.8846,
+      1.0
+     ],
+     "perfect_pictures": {
+      "good": 21,
+      "of": 22,
+      "exact": [
+       0.7716,
+       0.9988
+      ]
+     }
+    },
+    "date of the data, if given": {
+     "good": 62,
+     "of": 63,
+     "share": 0.9841,
+     "if_independent": [
+      0.9154,
+      0.9972
+     ],
+     "by_picture": [
+      0.9492,
+      1.0
+     ],
+     "perfect_pictures": {
+      "good": 51,
+      "of": 52,
+      "exact": [
+       0.8974,
+       0.9995
+      ]
+     }
+    },
+    "source, if given": {
+     "good": 65,
+     "of": 65,
+     "share": 1.0,
+     "if_independent": [
+      0.9442,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 54,
+      "of": 54,
+      "exact": [
+       0.934,
+       1.0
+      ]
+     }
+    },
+    "topic, if given": {
+     "good": 65,
+     "of": 65,
+     "share": 1.0,
+     "if_independent": [
+      0.9442,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 54,
+      "of": 54,
+      "exact": [
+       0.934,
+       1.0
+      ]
+     }
+    },
+    "panels found": {
+     "good": 65,
+     "of": 65,
+     "share": 1.0,
+     "if_independent": [
+      0.9442,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 54,
+      "of": 54,
+      "exact": [
+       0.934,
+       1.0
+      ]
+     }
+    },
+    "charts given that are a panel": {
+     "good": 65,
+     "of": 65,
+     "share": 1.0,
+     "if_independent": [
+      0.9442,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 54,
+      "of": 54,
+      "exact": [
+       0.934,
+       1.0
+      ]
+     }
+    },
+    "confirmed numbers on the right panel": {
+     "good": 685,
+     "of": 685,
+     "share": 1.0,
+     "if_independent": [
+      0.9944,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 45,
+      "of": 45,
+      "exact": [
+       0.9213,
+       1.0
+      ]
+     }
+    },
+    "pictures with a chart noticed": {
+     "good": 54,
+     "of": 54,
+     "share": 1.0,
+     "if_independent": [
+      0.9336,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 54,
+      "of": 54,
+      "exact": [
+       0.934,
+       1.0
+      ]
+     }
+    },
+    "sorting: pictures passed on": {
+     "good": 54,
+     "of": 54,
+     "share": 1.0,
+     "if_independent": [
+      0.9336,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 54,
+      "of": 54,
+      "exact": [
+       0.934,
+       1.0
+      ]
+     }
+    }
+   },
+   "footnotes": {
+    "pictures": 12,
+    "confirmed numbers right": {
+     "good": 128,
+     "of": 128,
+     "share": 1.0,
+     "if_independent": [
+      0.9709,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 12,
+      "of": 12,
+      "exact": [
+       0.7354,
+       1.0
+      ]
+     }
+    },
+    "confirmed numbers in the picture": {
+     "good": 128,
+     "of": 128,
+     "share": 1.0,
+     "if_independent": [
+      0.9709,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 12,
+      "of": 12,
+      "exact": [
+       0.7354,
+       1.0
+      ]
+     }
+    },
+    "labels confirmed right": {
+     "good": 128,
+     "of": 137,
+     "share": 0.9343,
+     "if_independent": [
+      0.8799,
+      0.9651
+     ],
+     "by_picture": [
+      0.8058,
+      1.0
+     ],
+     "perfect_pictures": {
+      "good": 11,
+      "of": 12,
+      "exact": [
+       0.6152,
+       0.9979
+      ]
+     }
+    },
+    "labels listed right": {
+     "good": 137,
+     "of": 137,
+     "share": 1.0,
+     "if_independent": [
+      0.9727,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 12,
+      "of": 12,
+      "exact": [
+       0.7354,
+       1.0
+      ]
+     }
+    },
+    "labels listed right, not confirmed": {
+     "good": 9,
+     "of": 137,
+     "share": 0.0657,
+     "if_independent": [
+      0.0349,
+      0.1201
+     ],
+     "by_picture": [
+      0.0,
+      0.1942
+     ],
+     "perfect_pictures": {
+      "good": 0,
+      "of": 12,
+      "exact": [
+       0.0,
+       0.2646
+      ]
+     }
+    },
+    "facts given that are right": {
+     "good": 40,
+     "of": 40,
+     "share": 1.0,
+     "if_independent": [
+      0.9124,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 12,
+      "of": 12,
+      "exact": [
+       0.7354,
+       1.0
+      ]
+     }
+    },
+    "true facts given right": {
+     "good": 34,
+     "of": 36,
+     "share": 0.9444,
+     "if_independent": [
+      0.8186,
+      0.9846
+     ],
+     "by_picture": [
+      0.8611,
+      1.0
+     ],
+     "perfect_pictures": {
+      "good": 10,
+      "of": 12,
+      "exact": [
+       0.5159,
+       0.9791
+      ]
+     }
+    },
+    "first year, if given": {
+     "good": 3,
+     "of": 3,
+     "share": 1.0,
+     "if_independent": [
+      0.4385,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 3,
+      "of": 3,
+      "exact": [
+       0.2924,
+       1.0
+      ]
+     }
+    },
+    "last year, if given": {
+     "good": 3,
+     "of": 3,
+     "share": 1.0,
+     "if_independent": [
+      0.4385,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 3,
+      "of": 3,
+      "exact": [
+       0.2924,
+       1.0
+      ]
+     }
+    },
+    "date of the data, if given": {
+     "good": 10,
+     "of": 10,
+     "share": 1.0,
+     "if_independent": [
+      0.7225,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 10,
+      "of": 10,
+      "exact": [
+       0.6915,
+       1.0
+      ]
+     }
+    },
+    "source, if given": {
+     "good": 12,
+     "of": 12,
+     "share": 1.0,
+     "if_independent": [
+      0.7575,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 12,
+      "of": 12,
+      "exact": [
+       0.7354,
+       1.0
+      ]
+     }
+    },
+    "topic, if given": {
+     "good": 12,
+     "of": 12,
+     "share": 1.0,
+     "if_independent": [
+      0.7575,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 12,
+      "of": 12,
+      "exact": [
+       0.7354,
+       1.0
+      ]
+     }
+    },
+    "panels found": {
+     "good": 12,
+     "of": 12,
+     "share": 1.0,
+     "if_independent": [
+      0.7575,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 12,
+      "of": 12,
+      "exact": [
+       0.7354,
+       1.0
+      ]
+     }
+    },
+    "charts given that are a panel": {
+     "good": 12,
+     "of": 12,
+     "share": 1.0,
+     "if_independent": [
+      0.7575,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 12,
+      "of": 12,
+      "exact": [
+       0.7354,
+       1.0
+      ]
+     }
+    },
+    "confirmed numbers on the right panel": {
+     "good": 128,
+     "of": 128,
+     "share": 1.0,
+     "if_independent": [
+      0.9709,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 12,
+      "of": 12,
+      "exact": [
+       0.7354,
+       1.0
+      ]
+     }
+    },
+    "pictures with a chart noticed": {
+     "good": 12,
+     "of": 12,
+     "share": 1.0,
+     "if_independent": [
+      0.7575,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 12,
+      "of": 12,
+      "exact": [
+       0.7354,
+       1.0
+      ]
+     }
+    },
+    "sorting: pictures passed on": {
+     "good": 12,
+     "of": 12,
+     "share": 1.0,
+     "if_independent": [
+      0.7575,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 12,
+      "of": 12,
+      "exact": [
+       0.7354,
+       1.0
+      ]
+     }
+    }
+   },
+   "two charts": {
+    "pictures": 11,
+    "confirmed numbers right": {
+     "good": 262,
+     "of": 262,
+     "share": 1.0,
+     "if_independent": [
+      0.9855,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 10,
+      "of": 10,
+      "exact": [
+       0.6915,
+       1.0
+      ]
+     }
+    },
+    "confirmed numbers in the picture": {
+     "good": 262,
+     "of": 262,
+     "share": 1.0,
+     "if_independent": [
+      0.9855,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 10,
+      "of": 10,
+      "exact": [
+       0.6915,
+       1.0
+      ]
+     }
+    },
+    "labels confirmed right": {
+     "good": 262,
+     "of": 290,
+     "share": 0.9034,
+     "if_independent": [
+      0.864,
+      0.9324
+     ],
+     "by_picture": [
+      0.7574,
+      1.0
+     ],
+     "perfect_pictures": {
+      "good": 8,
+      "of": 11,
+      "exact": [
+       0.3903,
+       0.9398
+      ]
+     }
+    },
+    "labels listed right": {
+     "good": 287,
+     "of": 290,
+     "share": 0.9897,
+     "if_independent": [
+      0.97,
+      0.9965
+     ],
+     "by_picture": [
+      0.9677,
+      1.0
+     ],
+     "perfect_pictures": {
+      "good": 10,
+      "of": 11,
+      "exact": [
+       0.5872,
+       0.9977
+      ]
+     }
+    },
+    "labels listed right, not confirmed": {
+     "good": 25,
+     "of": 290,
+     "share": 0.0862,
+     "if_independent": [
+      0.0591,
+      0.1242
+     ],
+     "by_picture": [
+      0.0,
+      0.229
+     ],
+     "perfect_pictures": {
+      "good": 1,
+      "of": 11,
+      "exact": [
+       0.0023,
+       0.4128
+      ]
+     }
+    },
+    "facts given that are right": {
+     "good": 92,
+     "of": 92,
+     "share": 1.0,
+     "if_independent": [
+      0.9599,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 11,
+      "of": 11,
+      "exact": [
+       0.7151,
+       1.0
+      ]
+     }
+    },
+    "true facts given right": {
+     "good": 66,
+     "of": 66,
+     "share": 1.0,
+     "if_independent": [
+      0.945,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 11,
+      "of": 11,
+      "exact": [
+       0.7151,
+       1.0
+      ]
+     }
+    },
+    "first year, if given": {
+     "good": 13,
+     "of": 13,
+     "share": 1.0,
+     "if_independent": [
+      0.7719,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 7,
+      "of": 7,
+      "exact": [
+       0.5904,
+       1.0
+      ]
+     }
+    },
+    "last year, if given": {
+     "good": 13,
+     "of": 13,
+     "share": 1.0,
+     "if_independent": [
+      0.7719,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 7,
+      "of": 7,
+      "exact": [
+       0.5904,
+       1.0
+      ]
+     }
+    },
+    "date of the data, if given": {
+     "good": 22,
+     "of": 22,
+     "share": 1.0,
+     "if_independent": [
+      0.8513,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 11,
+      "of": 11,
+      "exact": [
+       0.7151,
+       1.0
+      ]
+     }
+    },
+    "source, if given": {
+     "good": 22,
+     "of": 22,
+     "share": 1.0,
+     "if_independent": [
+      0.8513,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 11,
+      "of": 11,
+      "exact": [
+       0.7151,
+       1.0
+      ]
+     }
+    },
+    "topic, if given": {
+     "good": 22,
+     "of": 22,
+     "share": 1.0,
+     "if_independent": [
+      0.8513,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 11,
+      "of": 11,
+      "exact": [
+       0.7151,
+       1.0
+      ]
+     }
+    },
+    "panels found": {
+     "good": 22,
+     "of": 22,
+     "share": 1.0,
+     "if_independent": [
+      0.8513,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 11,
+      "of": 11,
+      "exact": [
+       0.7151,
+       1.0
+      ]
+     }
+    },
+    "charts given that are a panel": {
+     "good": 22,
+     "of": 22,
+     "share": 1.0,
+     "if_independent": [
+      0.8513,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 11,
+      "of": 11,
+      "exact": [
+       0.7151,
+       1.0
+      ]
+     }
+    },
+    "confirmed numbers on the right panel": {
+     "good": 262,
+     "of": 262,
+     "share": 1.0,
+     "if_independent": [
+      0.9855,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 10,
+      "of": 10,
+      "exact": [
+       0.6915,
+       1.0
+      ]
+     }
+    },
+    "pictures with a chart noticed": {
+     "good": 11,
+     "of": 11,
+     "share": 1.0,
+     "if_independent": [
+      0.7412,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 11,
+      "of": 11,
+      "exact": [
+       0.7151,
+       1.0
+      ]
+     }
+    },
+    "sorting: pictures passed on": {
+     "good": 11,
+     "of": 11,
+     "share": 1.0,
+     "if_independent": [
+      0.7412,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 11,
+      "of": 11,
+      "exact": [
+       0.7151,
+       1.0
+      ]
+     }
+    }
+   },
+   "labelled, NCHS": {
+    "pictures": 6,
+    "confirmed numbers right": {
+     "good": 87,
+     "of": 87,
+     "share": 1.0,
+     "if_independent": [
+      0.9577,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 6,
+      "of": 6,
+      "exact": [
+       0.5407,
+       1.0
+      ]
+     }
+    },
+    "confirmed numbers in the picture": {
+     "good": 87,
+     "of": 87,
+     "share": 1.0,
+     "if_independent": [
+      0.9577,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 6,
+      "of": 6,
+      "exact": [
+       0.5407,
+       1.0
+      ]
+     }
+    },
+    "labels confirmed right": {
+     "good": 87,
+     "of": 87,
+     "share": 1.0,
+     "if_independent": [
+      0.9577,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 6,
+      "of": 6,
+      "exact": [
+       0.5407,
+       1.0
+      ]
+     }
+    },
+    "labels listed right": {
+     "good": 87,
+     "of": 87,
+     "share": 1.0,
+     "if_independent": [
+      0.9577,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 6,
+      "of": 6,
+      "exact": [
+       0.5407,
+       1.0
+      ]
+     }
+    },
+    "labels listed right, not confirmed": {
+     "good": 0,
+     "of": 87,
+     "share": 0.0,
+     "if_independent": [
+      0.0,
+      0.0423
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 0,
+      "of": 6,
+      "exact": [
+       0.0,
+       0.4593
+      ]
+     }
+    },
+    "facts given that are right": {
+     "good": 24,
+     "of": 24,
+     "share": 1.0,
+     "if_independent": [
+      0.862,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 6,
+      "of": 6,
+      "exact": [
+       0.5407,
+       1.0
+      ]
+     }
+    },
+    "true facts given right": {
+     "good": 18,
+     "of": 18,
+     "share": 1.0,
+     "if_independent": [
+      0.8241,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 6,
+      "of": 6,
+      "exact": [
+       0.5407,
+       1.0
+      ]
+     }
+    },
+    "first year, if given": {
+     "good": 3,
+     "of": 3,
+     "share": 1.0,
+     "if_independent": [
+      0.4385,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 3,
+      "of": 3,
+      "exact": [
+       0.2924,
+       1.0
+      ]
+     }
+    },
+    "last year, if given": {
+     "good": 3,
+     "of": 3,
+     "share": 1.0,
+     "if_independent": [
+      0.4385,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 3,
+      "of": 3,
+      "exact": [
+       0.2924,
+       1.0
+      ]
+     }
+    },
+    "date of the data, if given": {
+     "good": 6,
+     "of": 6,
+     "share": 1.0,
+     "if_independent": [
+      0.6097,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 6,
+      "of": 6,
+      "exact": [
+       0.5407,
+       1.0
+      ]
+     }
+    },
+    "source, if given": {
+     "good": 6,
+     "of": 6,
+     "share": 1.0,
+     "if_independent": [
+      0.6097,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 6,
+      "of": 6,
+      "exact": [
+       0.5407,
+       1.0
+      ]
+     }
+    },
+    "topic, if given": {
+     "good": 6,
+     "of": 6,
+     "share": 1.0,
+     "if_independent": [
+      0.6097,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 6,
+      "of": 6,
+      "exact": [
+       0.5407,
+       1.0
+      ]
+     }
+    },
+    "panels found": {
+     "good": 6,
+     "of": 6,
+     "share": 1.0,
+     "if_independent": [
+      0.6097,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 6,
+      "of": 6,
+      "exact": [
+       0.5407,
+       1.0
+      ]
+     }
+    },
+    "charts given that are a panel": {
+     "good": 6,
+     "of": 6,
+     "share": 1.0,
+     "if_independent": [
+      0.6097,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 6,
+      "of": 6,
+      "exact": [
+       0.5407,
+       1.0
+      ]
+     }
+    },
+    "confirmed numbers on the right panel": {
+     "good": 87,
+     "of": 87,
+     "share": 1.0,
+     "if_independent": [
+      0.9577,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 6,
+      "of": 6,
+      "exact": [
+       0.5407,
+       1.0
+      ]
+     }
+    },
+    "pictures with a chart noticed": {
+     "good": 6,
+     "of": 6,
+     "share": 1.0,
+     "if_independent": [
+      0.6097,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 6,
+      "of": 6,
+      "exact": [
+       0.5407,
+       1.0
+      ]
+     }
+    },
+    "sorting: pictures passed on": {
+     "good": 6,
+     "of": 6,
+     "share": 1.0,
+     "if_independent": [
+      0.6097,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 6,
+      "of": 6,
+      "exact": [
+       0.5407,
+       1.0
+      ]
+     }
+    }
+   },
+   "labelled, AHRQ": {
+    "pictures": 12,
+    "confirmed numbers right": {
+     "good": 140,
+     "of": 140,
+     "share": 1.0,
+     "if_independent": [
+      0.9733,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 10,
+      "of": 10,
+      "exact": [
+       0.6915,
+       1.0
+      ]
+     }
+    },
+    "confirmed numbers in the picture": {
+     "good": 140,
+     "of": 140,
+     "share": 1.0,
+     "if_independent": [
+      0.9733,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 10,
+      "of": 10,
+      "exact": [
+       0.6915,
+       1.0
+      ]
+     }
+    },
+    "labels confirmed right": {
+     "good": 140,
+     "of": 158,
+     "share": 0.8861,
+     "if_independent": [
+      0.8271,
+      0.9267
+     ],
+     "by_picture": [
+      0.6636,
+      1.0
+     ],
+     "perfect_pictures": {
+      "good": 10,
+      "of": 12,
+      "exact": [
+       0.5159,
+       0.9791
+      ]
+     }
+    },
+    "labels listed right": {
+     "good": 158,
+     "of": 158,
+     "share": 1.0,
+     "if_independent": [
+      0.9763,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 12,
+      "of": 12,
+      "exact": [
+       0.7354,
+       1.0
+      ]
+     }
+    },
+    "labels listed right, not confirmed": {
+     "good": 18,
+     "of": 158,
+     "share": 0.1139,
+     "if_independent": [
+      0.0733,
+      0.1729
+     ],
+     "by_picture": [
+      0.0,
+      0.3364
+     ],
+     "perfect_pictures": {
+      "good": 2,
+      "of": 12,
+      "exact": [
+       0.0209,
+       0.4841
+      ]
+     }
+    },
+    "facts given that are right": {
+     "good": 44,
+     "of": 44,
+     "share": 1.0,
+     "if_independent": [
+      0.9197,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 12,
+      "of": 12,
+      "exact": [
+       0.7354,
+       1.0
+      ]
+     }
+    },
+    "true facts given right": {
+     "good": 36,
+     "of": 36,
+     "share": 1.0,
+     "if_independent": [
+      0.9036,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 12,
+      "of": 12,
+      "exact": [
+       0.7354,
+       1.0
+      ]
+     }
+    },
+    "first year, if given": {
+     "good": 4,
+     "of": 4,
+     "share": 1.0,
+     "if_independent": [
+      0.5101,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 4,
+      "of": 4,
+      "exact": [
+       0.3976,
+       1.0
+      ]
+     }
+    },
+    "last year, if given": {
+     "good": 4,
+     "of": 4,
+     "share": 1.0,
+     "if_independent": [
+      0.5101,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 4,
+      "of": 4,
+      "exact": [
+       0.3976,
+       1.0
+      ]
+     }
+    },
+    "date of the data, if given": {
+     "good": 12,
+     "of": 12,
+     "share": 1.0,
+     "if_independent": [
+      0.7575,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 12,
+      "of": 12,
+      "exact": [
+       0.7354,
+       1.0
+      ]
+     }
+    },
+    "source, if given": {
+     "good": 12,
+     "of": 12,
+     "share": 1.0,
+     "if_independent": [
+      0.7575,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 12,
+      "of": 12,
+      "exact": [
+       0.7354,
+       1.0
+      ]
+     }
+    },
+    "topic, if given": {
+     "good": 12,
+     "of": 12,
+     "share": 1.0,
+     "if_independent": [
+      0.7575,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 12,
+      "of": 12,
+      "exact": [
+       0.7354,
+       1.0
+      ]
+     }
+    },
+    "panels found": {
+     "good": 12,
+     "of": 12,
+     "share": 1.0,
+     "if_independent": [
+      0.7575,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 12,
+      "of": 12,
+      "exact": [
+       0.7354,
+       1.0
+      ]
+     }
+    },
+    "charts given that are a panel": {
+     "good": 12,
+     "of": 12,
+     "share": 1.0,
+     "if_independent": [
+      0.7575,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 12,
+      "of": 12,
+      "exact": [
+       0.7354,
+       1.0
+      ]
+     }
+    },
+    "confirmed numbers on the right panel": {
+     "good": 140,
+     "of": 140,
+     "share": 1.0,
+     "if_independent": [
+      0.9733,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 10,
+      "of": 10,
+      "exact": [
+       0.6915,
+       1.0
+      ]
+     }
+    },
+    "pictures with a chart noticed": {
+     "good": 12,
+     "of": 12,
+     "share": 1.0,
+     "if_independent": [
+      0.7575,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 12,
+      "of": 12,
+      "exact": [
+       0.7354,
+       1.0
+      ]
+     }
+    },
+    "sorting: pictures passed on": {
+     "good": 12,
+     "of": 12,
+     "share": 1.0,
+     "if_independent": [
+      0.7575,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 12,
+      "of": 12,
+      "exact": [
+       0.7354,
+       1.0
+      ]
+     }
+    }
+   },
+   "labelled, Our World in Data": {
+    "pictures": 8,
+    "confirmed numbers right": {
+     "good": 68,
+     "of": 68,
+     "share": 1.0,
+     "if_independent": [
+      0.9465,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 7,
+      "of": 7,
+      "exact": [
+       0.5904,
+       1.0
+      ]
+     }
+    },
+    "confirmed numbers in the picture": {
+     "good": 68,
+     "of": 68,
+     "share": 1.0,
+     "if_independent": [
+      0.9465,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 7,
+      "of": 7,
+      "exact": [
+       0.5904,
+       1.0
+      ]
+     }
+    },
+    "labels confirmed right": {
+     "good": 68,
+     "of": 80,
+     "share": 0.85,
+     "if_independent": [
+      0.7559,
+      0.9121
+     ],
+     "by_picture": [
+      0.55,
+      1.0
+     ],
+     "perfect_pictures": {
+      "good": 7,
+      "of": 8,
+      "exact": [
+       0.4735,
+       0.9968
+      ]
+     }
+    },
+    "labels listed right": {
+     "good": 80,
+     "of": 80,
+     "share": 1.0,
+     "if_independent": [
+      0.9542,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 8,
+      "of": 8,
+      "exact": [
+       0.6306,
+       1.0
+      ]
+     }
+    },
+    "labels listed right, not confirmed": {
+     "good": 12,
+     "of": 80,
+     "share": 0.15,
+     "if_independent": [
+      0.0879,
+      0.2441
+     ],
+     "by_picture": [
+      0.0,
+      0.45
+     ],
+     "perfect_pictures": {
+      "good": 1,
+      "of": 8,
+      "exact": [
+       0.0032,
+       0.5265
+      ]
+     }
+    },
+    "facts given that are right": {
+     "good": 24,
+     "of": 24,
+     "share": 1.0,
+     "if_independent": [
+      0.862,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 8,
+      "of": 8,
+      "exact": [
+       0.6306,
+       1.0
+      ]
+     }
+    },
+    "true facts given right": {
+     "good": 24,
+     "of": 24,
+     "share": 1.0,
+     "if_independent": [
+      0.862,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 8,
+      "of": 8,
+      "exact": [
+       0.6306,
+       1.0
+      ]
+     }
+    },
+    "first year, if given": {
+     "good": 0,
+     "of": 0,
+     "share": null,
+     "if_independent": [
+      0.0,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 0,
+      "of": 0,
+      "exact": [
+       0.0,
+       1.0
+      ]
+     }
+    },
+    "last year, if given": {
+     "good": 0,
+     "of": 0,
+     "share": null,
+     "if_independent": [
+      0.0,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 0,
+      "of": 0,
+      "exact": [
+       0.0,
+       1.0
+      ]
+     }
+    },
+    "date of the data, if given": {
+     "good": 8,
+     "of": 8,
+     "share": 1.0,
+     "if_independent": [
+      0.6756,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 8,
+      "of": 8,
+      "exact": [
+       0.6306,
+       1.0
+      ]
+     }
+    },
+    "source, if given": {
+     "good": 8,
+     "of": 8,
+     "share": 1.0,
+     "if_independent": [
+      0.6756,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 8,
+      "of": 8,
+      "exact": [
+       0.6306,
+       1.0
+      ]
+     }
+    },
+    "topic, if given": {
+     "good": 8,
+     "of": 8,
+     "share": 1.0,
+     "if_independent": [
+      0.6756,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 8,
+      "of": 8,
+      "exact": [
+       0.6306,
+       1.0
+      ]
+     }
+    },
+    "panels found": {
+     "good": 8,
+     "of": 8,
+     "share": 1.0,
+     "if_independent": [
+      0.6756,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 8,
+      "of": 8,
+      "exact": [
+       0.6306,
+       1.0
+      ]
+     }
+    },
+    "charts given that are a panel": {
+     "good": 8,
+     "of": 8,
+     "share": 1.0,
+     "if_independent": [
+      0.6756,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 8,
+      "of": 8,
+      "exact": [
+       0.6306,
+       1.0
+      ]
+     }
+    },
+    "confirmed numbers on the right panel": {
+     "good": 68,
+     "of": 68,
+     "share": 1.0,
+     "if_independent": [
+      0.9465,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 7,
+      "of": 7,
+      "exact": [
+       0.5904,
+       1.0
+      ]
+     }
+    },
+    "pictures with a chart noticed": {
+     "good": 8,
+     "of": 8,
+     "share": 1.0,
+     "if_independent": [
+      0.6756,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 8,
+      "of": 8,
+      "exact": [
+       0.6306,
+       1.0
+      ]
+     }
+    },
+    "sorting: pictures passed on": {
+     "good": 8,
+     "of": 8,
+     "share": 1.0,
+     "if_independent": [
+      0.6756,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 8,
+      "of": 8,
+      "exact": [
+       0.6306,
+       1.0
+      ]
+     }
+    }
+   },
+   "trend": {
+    "pictures": 5,
+    "confirmed numbers right": {
+     "good": 0,
+     "of": 0,
+     "share": null,
+     "if_independent": [
+      0.0,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 0,
+      "of": 0,
+      "exact": [
+       0.0,
+       1.0
+      ]
+     }
+    },
+    "confirmed numbers in the picture": {
+     "good": 0,
+     "of": 0,
+     "share": null,
+     "if_independent": [
+      0.0,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 0,
+      "of": 0,
+      "exact": [
+       0.0,
+       1.0
+      ]
+     }
+    },
+    "labels confirmed right": {
+     "good": 0,
+     "of": 0,
+     "share": null,
+     "if_independent": [
+      0.0,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 0,
+      "of": 0,
+      "exact": [
+       0.0,
+       1.0
+      ]
+     }
+    },
+    "labels listed right": {
+     "good": 0,
+     "of": 0,
+     "share": null,
+     "if_independent": [
+      0.0,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 0,
+      "of": 0,
+      "exact": [
+       0.0,
+       1.0
+      ]
+     }
+    },
+    "labels listed right, not confirmed": {
+     "good": 0,
+     "of": 0,
+     "share": null,
+     "if_independent": [
+      0.0,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 0,
+      "of": 0,
+      "exact": [
+       0.0,
+       1.0
+      ]
+     }
+    },
+    "facts given that are right": {
+     "good": 23,
+     "of": 25,
+     "share": 0.92,
+     "if_independent": [
+      0.7503,
+      0.9778
+     ],
+     "by_picture": [
+      0.76,
+      1.0
+     ],
+     "perfect_pictures": {
+      "good": 4,
+      "of": 5,
+      "exact": [
+       0.2836,
+       0.9949
+      ]
+     }
+    },
+    "true facts given right": {
+     "good": 23,
+     "of": 25,
+     "share": 0.92,
+     "if_independent": [
+      0.7503,
+      0.9778
+     ],
+     "by_picture": [
+      0.76,
+      1.0
+     ],
+     "perfect_pictures": {
+      "good": 4,
+      "of": 5,
+      "exact": [
+       0.2836,
+       0.9949
+      ]
+     }
+    },
+    "first year, if given": {
+     "good": 5,
+     "of": 5,
+     "share": 1.0,
+     "if_independent": [
+      0.5655,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 5,
+      "of": 5,
+      "exact": [
+       0.4782,
+       1.0
+      ]
+     }
+    },
+    "last year, if given": {
+     "good": 4,
+     "of": 5,
+     "share": 0.8,
+     "if_independent": [
+      0.3755,
+      0.9638
+     ],
+     "by_picture": [
+      0.4,
+      1.0
+     ],
+     "perfect_pictures": {
+      "good": 4,
+      "of": 5,
+      "exact": [
+       0.2836,
+       0.9949
+      ]
+     }
+    },
+    "date of the data, if given": {
+     "good": 4,
+     "of": 5,
+     "share": 0.8,
+     "if_independent": [
+      0.3755,
+      0.9638
+     ],
+     "by_picture": [
+      0.4,
+      1.0
+     ],
+     "perfect_pictures": {
+      "good": 4,
+      "of": 5,
+      "exact": [
+       0.2836,
+       0.9949
+      ]
+     }
+    },
+    "source, if given": {
+     "good": 5,
+     "of": 5,
+     "share": 1.0,
+     "if_independent": [
+      0.5655,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 5,
+      "of": 5,
+      "exact": [
+       0.4782,
+       1.0
+      ]
+     }
+    },
+    "topic, if given": {
+     "good": 5,
+     "of": 5,
+     "share": 1.0,
+     "if_independent": [
+      0.5655,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 5,
+      "of": 5,
+      "exact": [
+       0.4782,
+       1.0
+      ]
+     }
+    },
+    "panels found": {
+     "good": 5,
+     "of": 5,
+     "share": 1.0,
+     "if_independent": [
+      0.5655,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 5,
+      "of": 5,
+      "exact": [
+       0.4782,
+       1.0
+      ]
+     }
+    },
+    "charts given that are a panel": {
+     "good": 5,
+     "of": 5,
+     "share": 1.0,
+     "if_independent": [
+      0.5655,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 5,
+      "of": 5,
+      "exact": [
+       0.4782,
+       1.0
+      ]
+     }
+    },
+    "confirmed numbers on the right panel": {
+     "good": 0,
+     "of": 0,
+     "share": null,
+     "if_independent": [
+      0.0,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 0,
+      "of": 0,
+      "exact": [
+       0.0,
+       1.0
+      ]
+     }
+    },
+    "pictures with a chart noticed": {
+     "good": 5,
+     "of": 5,
+     "share": 1.0,
+     "if_independent": [
+      0.5655,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 5,
+      "of": 5,
+      "exact": [
+       0.4782,
+       1.0
+      ]
+     }
+    },
+    "sorting: pictures passed on": {
+     "good": 5,
+     "of": 5,
+     "share": 1.0,
+     "if_independent": [
+      0.5655,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 5,
+      "of": 5,
+      "exact": [
+       0.4782,
+       1.0
+      ]
+     }
+    }
+   },
+   "counts": {
+    "labels": 752,
+    "confirmed right": 685,
+    "confirmed misplaced": 0,
+    "confirmed wrong": 0,
+    "inferred right": 0,
+    "inferred misplaced": 0,
+    "inferred wrong": 0,
+    "open right": 64,
+    "open misplaced": 3,
+    "open wrong": 8
+   },
+   "by picture": {
+    "db510f4": {
+     "labels": 8,
+     "confirmed right": 8,
+     "charts": 1
+    },
+    "db512f4": {
+     "labels": 18,
+     "confirmed right": 9,
+     "open right": 9,
+     "charts": 1
+    },
+    "db515f1": {
+     "labels": 12,
+     "confirmed right": 12,
+     "charts": 1
+    },
+    "db514f2": {
+     "labels": 7,
+     "confirmed right": 7,
+     "charts": 1
+    },
+    "db501f4": {
+     "labels": 14,
+     "confirmed right": 14,
+     "charts": 1
+    },
+    "db524f3": {
+     "labels": 12,
+     "confirmed right": 12,
+     "charts": 1
+    },
+    "db507f4": {
+     "labels": 12,
+     "confirmed right": 12,
+     "charts": 1
+    },
+    "db521f5": {
+     "labels": 20,
+     "confirmed right": 20,
+     "charts": 1
+    },
+    "db520f3": {
+     "labels": 6,
+     "confirmed right": 6,
+     "charts": 1
+    },
+    "db532f2": {
+     "labels": 15,
+     "confirmed right": 15,
+     "charts": 1
+    },
+    "db513f4": {
+     "labels": 4,
+     "confirmed right": 4,
+     "charts": 1
+    },
+    "db519f3": {
+     "labels": 9,
+     "confirmed right": 9,
+     "charts": 1
+    },
+    "Health-E-Stat-104f2f3": {
+     "labels": 18,
+     "confirmed right": 18,
+     "charts": 2
+    },
+    "nvsr74-09f2f3": {
+     "labels": 22,
+     "confirmed right": 22,
+     "charts": 2
+    },
+    "vsrr037f1f2": {
+     "labels": 18,
+     "confirmed right": 18,
+     "charts": 2
+    },
+    "hestat123f1f2": {
+     "labels": 36,
+     "confirmed right": 36,
+     "charts": 2
+    },
+    "db523f1f2": {
+     "labels": 20,
+     "confirmed right": 20,
+     "charts": 2
+    },
+    "sb236f5f6": {
+     "labels": 26,
+     "confirmed right": 26,
+     "charts": 2
+    },
+    "sb235f3f4": {
+     "labels": 16,
+     "open right": 16,
+     "open wrong": 8,
+     "charts": 2
+    },
+    "sb241f3f5": {
+     "labels": 33,
+     "confirmed right": 24,
+     "open right": 6,
+     "charts": 2
+    },
+    "sb238f4f5": {
+     "labels": 16,
+     "confirmed right": 16,
+     "charts": 2
+    },
+    "sb191f1f2": {
+     "labels": 50,
+     "confirmed right": 50,
+     "charts": 2
+    },
+    "sb230f2f3": {
+     "labels": 35,
+     "confirmed right": 32,
+     "open right": 3,
+     "charts": 2
+    },
+    "E-Stat-Dementia-Mortalityf3": {
+     "labels": 25,
+     "confirmed right": 25,
+     "charts": 1
+    },
+    "nhsr208f2": {
+     "labels": 25,
+     "confirmed right": 25,
+     "charts": 1
+    },
+    "hestat106f2": {
+     "labels": 9,
+     "confirmed right": 9,
+     "charts": 1
+    },
+    "db525f3": {
+     "labels": 12,
+     "confirmed right": 12,
+     "charts": 1
+    },
+    "db517f4": {
+     "labels": 8,
+     "confirmed right": 8,
+     "charts": 1
+    },
+    "nvsr75-06f3": {
+     "labels": 8,
+     "confirmed right": 8,
+     "charts": 1
+    },
+    "sb237f1": {
+     "labels": 39,
+     "confirmed right": 39,
+     "charts": 1
+    },
+    "sb215f2": {
+     "labels": 9,
+     "confirmed right": 9,
+     "charts": 1
+    },
+    "sb20f1": {
+     "labels": 4,
+     "confirmed right": 4,
+     "charts": 1
+    },
+    "sb212f4": {
+     "labels": 15,
+     "confirmed right": 15,
+     "charts": 1
+    },
+    "sb37f2": {
+     "labels": 10,
+     "confirmed right": 10,
+     "charts": 1
+    },
+    "sb265f1": {
+     "labels": 18,
+     "confirmed right": 18,
+     "charts": 1
+    },
+    "sb261f1": {
+     "labels": 12,
+     "confirmed right": 12,
+     "charts": 1
+    },
+    "sb173f1": {
+     "labels": 4,
+     "confirmed right": 4,
+     "charts": 1
+    },
+    "sb180f3": {
+     "labels": 9,
+     "open right": 9,
+     "charts": 1
+    },
+    "sb75f1": {
+     "labels": 5,
+     "confirmed right": 5,
+     "charts": 1
+    },
+    "sb239f1": {
+     "labels": 24,
+     "confirmed right": 24,
+     "charts": 1
+    },
+    "sb232f2": {
+     "labels": 9,
+     "open right": 9,
+     "open misplaced": 3,
+     "charts": 1
+    },
+    "gov-procurement-share-gov-expenditure": {
+     "labels": 10,
+     "confirmed right": 10,
+     "charts": 1
+    },
+    "electronic-waste-recycling-rate": {
+     "labels": 7,
+     "confirmed right": 7,
+     "charts": 1
+    },
+    "minimum-requirement-calories": {
+     "labels": 12,
+     "open right": 12,
+     "charts": 1
+    },
+    "number-species-evaluated-iucn": {
+     "labels": 11,
+     "confirmed right": 11,
+     "charts": 1
+    },
+    "countries-that-adopt-guarantees-for-public-access-to-information": {
+     "labels": 11,
+     "confirmed right": 11,
+     "charts": 1
+    },
+    "us-women-are-overrepresented-in-low-wage-occupations": {
+     "labels": 10,
+     "confirmed right": 10,
+     "charts": 1
+    },
+    "share-of-countries-with-procedures-for-community-participation-in-water-sanitation-management": {
+     "labels": 3,
+     "confirmed right": 3,
+     "charts": 1
+    },
+    "carbon-footprint-travel-mode": {
+     "labels": 16,
+     "confirmed right": 16,
+     "charts": 1
+    },
+    "db509f3": {
+     "charts": 1
+    },
+    "vsrr043f2": {
+     "charts": 1
+    },
+    "db526f2": {
+     "charts": 1
+    },
+    "nvsr74-3f2": {
+     "charts": 1
+    },
+    "nvsr75-01f2": {
+     "charts": 1
+    }
+   }
+  }
+ },
+ "old": {
+  "commit": "f4feea856f2f8ad2f3047277ea455a62095f0010",
+  "code": "1d3f2aecbf83d4ffd3e0c669ecfd822a65fecb4bcf4c1b0a683bc0450ac47bc5",
+  "seconds": 291,
+  "requests": 114,
+  "list_price_usd": 17.66,
+  "tokens": {
+   "input_tokens": 312,
+   "cache_creation_input_tokens": 1809804,
+   "cache_read_input_tokens": 694855,
+   "output_tokens": 165966
+  },
+  "answered": {
+   "requests by model asked for -> model that answered": {
+    "opus -> claude-opus-5": 57,
+    "sonnet -> claude-sonnet-5": 57
+   },
+   "pictures sorted by": {
+    "haiku -> claude-haiku-4-5-20251001": 54
+   },
+   "second look": {
+    "not needed": 51,
+    "done": 3
+   },
+   "claude_code": [
+    "2.1.234"
+   ],
+   "read": [
+    "2026-12-28T12:35:09+00:00",
+    "2026-12-28T12:39:37+00:00"
+   ]
+  },
+  "set": "aaf4a6cbb418bc3a049081ea6fa9d4d9dbe393a8ee8b1c5432545064ff926285",
+  "rules": "f94d092147b0bff8d50cdc0ecf7e19dda34941688a7209f2dd26e2320c21160a",
+  "criteria": {
+   "confirmed numbers right": {
+    "needed": 0.975,
+    "reached": 0.9934,
+    "met": true,
+    "interval_reaches_it": true
+   },
+   "labels confirmed right": {
+    "needed": 0.75,
+    "reached": 0.6037,
+    "met": false
+   },
+   "labels listed right": {
+    "needed": 0.9,
+    "reached": 0.9681,
+    "met": true
+   },
+   "facts given that are right": {
+    "needed": 0.95,
+    "reached": 0.9701,
+    "met": true
+   },
+   "true facts given right": {
+    "needed": 0.9,
+    "reached": 0.9317,
+    "met": true
+   },
+   "panels found": {
+    "needed": 0.95,
+    "reached": 1.0,
+    "met": true
+   },
+   "pictures with a chart noticed": {
+    "needed": 0.95,
+    "reached": 1.0,
+    "met": true
+   }
+  },
+  "errors": {
+   "charts with a confirmed number": 40,
+   "charts with a wrong confirmed number": 1,
+   "confirmed on the wrong panel": 0
+  },
+  "result": {
+   "all": {
+    "pictures": 54,
+    "confirmed numbers right": {
+     "good": 454,
+     "of": 457,
+     "share": 0.9934,
+     "if_independent": [
+      0.9809,
+      0.9978
+     ],
+     "by_picture": [
+      0.9774,
+      1.0
+     ],
+     "perfect_pictures": {
+      "good": 34,
+      "of": 35,
+      "exact": [
+       0.8508,
+       0.9993
+      ]
+     }
+    },
+    "confirmed numbers in the picture": {
+     "good": 454,
+     "of": 457,
+     "share": 0.9934,
+     "if_independent": [
+      0.9809,
+      0.9978
+     ],
+     "by_picture": [
+      0.9774,
+      1.0
+     ],
+     "perfect_pictures": {
+      "good": 34,
+      "of": 35,
+      "exact": [
+       0.8508,
+       0.9993
+      ]
+     }
+    },
+    "labels confirmed right": {
+     "good": 454,
+     "of": 752,
+     "share": 0.6037,
+     "if_independent": [
+      0.5683,
+      0.6381
+     ],
+     "by_picture": [
+      0.4484,
+      0.7635
+     ],
+     "perfect_pictures": {
+      "good": 29,
+      "of": 49,
+      "exact": [
+       0.4421,
+       0.73
+      ]
+     }
+    },
+    "labels listed right": {
+     "good": 728,
+     "of": 752,
+     "share": 0.9681,
+     "if_independent": [
+      0.953,
+      0.9785
+     ],
+     "by_picture": [
+      0.9287,
+      0.9959
+     ],
+     "perfect_pictures": {
+      "good": 45,
+      "of": 49,
+      "exact": [
+       0.804,
+       0.9773
+      ]
+     }
+    },
+    "labels listed right, not confirmed": {
+     "good": 274,
+     "of": 752,
+     "share": 0.3644,
+     "if_independent": [
+      0.3307,
+      0.3994
+     ],
+     "by_picture": [
+      0.2078,
+      0.5158
+     ],
+     "perfect_pictures": {
+      "good": 13,
+      "of": 49,
+      "exact": [
+       0.1495,
+       0.4108
+      ]
+     }
+    },
+    "facts given that are right": {
+     "good": 227,
+     "of": 234,
+     "share": 0.9701,
+     "if_independent": [
+      0.9395,
+      0.9854
+     ],
+     "by_picture": [
+      0.9216,
+      1.0
+     ],
+     "perfect_pictures": {
+      "good": 52,
+      "of": 54,
+      "exact": [
+       0.8725,
+       0.9955
+      ]
+     }
+    },
+    "true facts given right": {
+     "good": 191,
+     "of": 205,
+     "share": 0.9317,
+     "if_independent": [
+      0.8886,
+      0.9589
+     ],
+     "by_picture": [
+      0.8905,
+      0.9695
+     ],
+     "perfect_pictures": {
+      "good": 44,
+      "of": 54,
+      "exact": [
+       0.6857,
+       0.9075
+      ]
+     }
+    },
+    "first year, if given": {
+     "good": 23,
+     "of": 23,
+     "share": 1.0,
+     "if_independent": [
+      0.8569,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 19,
+      "of": 19,
+      "exact": [
+       0.8235,
+       1.0
+      ]
+     }
+    },
+    "last year, if given": {
+     "good": 22,
+     "of": 23,
+     "share": 0.9565,
+     "if_independent": [
+      0.7901,
+      0.9923
+     ],
+     "by_picture": [
+      0.8571,
+      1.0
+     ],
+     "perfect_pictures": {
+      "good": 18,
+      "of": 19,
+      "exact": [
+       0.7397,
+       0.9987
+      ]
+     }
+    },
+    "date of the data, if given": {
+     "good": 52,
+     "of": 53,
+     "share": 0.9811,
+     "if_independent": [
+      0.9006,
+      0.9967
+     ],
+     "by_picture": [
+      0.94,
+      1.0
+     ],
+     "perfect_pictures": {
+      "good": 44,
+      "of": 45,
+      "exact": [
+       0.8823,
+       0.9994
+      ]
+     }
+    },
+    "source, if given": {
+     "good": 65,
+     "of": 65,
+     "share": 1.0,
+     "if_independent": [
+      0.9442,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 54,
+      "of": 54,
+      "exact": [
+       0.934,
+       1.0
+      ]
+     }
+    },
+    "topic, if given": {
+     "good": 65,
+     "of": 65,
+     "share": 1.0,
+     "if_independent": [
+      0.9442,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 54,
+      "of": 54,
+      "exact": [
+       0.934,
+       1.0
+      ]
+     }
+    },
+    "panels found": {
+     "good": 65,
+     "of": 65,
+     "share": 1.0,
+     "if_independent": [
+      0.9442,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 54,
+      "of": 54,
+      "exact": [
+       0.934,
+       1.0
+      ]
+     }
+    },
+    "charts given that are a panel": {
+     "good": 65,
+     "of": 66,
+     "share": 0.9848,
+     "if_independent": [
+      0.919,
+      0.9973
+     ],
+     "by_picture": [
+      0.9531,
+      1.0
+     ],
+     "perfect_pictures": {
+      "good": 53,
+      "of": 54,
+      "exact": [
+       0.9011,
+       0.9995
+      ]
+     }
+    },
+    "confirmed numbers on the right panel": {
+     "good": 454,
+     "of": 454,
+     "share": 1.0,
+     "if_independent": [
+      0.9916,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 35,
+      "of": 35,
+      "exact": [
+       0.9,
+       1.0
+      ]
+     }
+    },
+    "pictures with a chart noticed": {
+     "good": 54,
+     "of": 54,
+     "share": 1.0,
+     "if_independent": [
+      0.9336,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 54,
+      "of": 54,
+      "exact": [
+       0.934,
+       1.0
+      ]
+     }
+    },
+    "sorting: pictures passed on": {
+     "good": 54,
+     "of": 54,
+     "share": 1.0,
+     "if_independent": [
+      0.9336,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 54,
+      "of": 54,
+      "exact": [
+       0.934,
+       1.0
+      ]
+     }
+    }
+   },
+   "footnotes": {
+    "pictures": 12,
+    "confirmed numbers right": {
+     "good": 113,
+     "of": 116,
+     "share": 0.9741,
+     "if_independent": [
+      0.9267,
+      0.9912
+     ],
+     "by_picture": [
+      0.9091,
+      1.0
+     ],
+     "perfect_pictures": {
+      "good": 9,
+      "of": 10,
+      "exact": [
+       0.555,
+       0.9975
+      ]
+     }
+    },
+    "confirmed numbers in the picture": {
+     "good": 113,
+     "of": 116,
+     "share": 0.9741,
+     "if_independent": [
+      0.9267,
+      0.9912
+     ],
+     "by_picture": [
+      0.9091,
+      1.0
+     ],
+     "perfect_pictures": {
+      "good": 9,
+      "of": 10,
+      "exact": [
+       0.555,
+       0.9975
+      ]
+     }
+    },
+    "labels confirmed right": {
+     "good": 113,
+     "of": 137,
+     "share": 0.8248,
+     "if_independent": [
+      0.7526,
+      0.8794
+     ],
+     "by_picture": [
+      0.629,
+      0.9623
+     ],
+     "perfect_pictures": {
+      "good": 8,
+      "of": 12,
+      "exact": [
+       0.3489,
+       0.9008
+      ]
+     }
+    },
+    "labels listed right": {
+     "good": 131,
+     "of": 137,
+     "share": 0.9562,
+     "if_independent": [
+      0.9077,
+      0.9798
+     ],
+     "by_picture": [
+      0.8594,
+      1.0
+     ],
+     "perfect_pictures": {
+      "good": 11,
+      "of": 12,
+      "exact": [
+       0.6152,
+       0.9979
+      ]
+     }
+    },
+    "labels listed right, not confirmed": {
+     "good": 18,
+     "of": 137,
+     "share": 0.1314,
+     "if_independent": [
+      0.0847,
+      0.1981
+     ],
+     "by_picture": [
+      0.0,
+      0.3178
+     ],
+     "perfect_pictures": {
+      "good": 2,
+      "of": 12,
+      "exact": [
+       0.0209,
+       0.4841
+      ]
+     }
+    },
+    "facts given that are right": {
+     "good": 38,
+     "of": 38,
+     "share": 1.0,
+     "if_independent": [
+      0.9082,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 12,
+      "of": 12,
+      "exact": [
+       0.7354,
+       1.0
+      ]
+     }
+    },
+    "true facts given right": {
+     "good": 34,
+     "of": 36,
+     "share": 0.9444,
+     "if_independent": [
+      0.8186,
+      0.9846
+     ],
+     "by_picture": [
+      0.8611,
+      1.0
+     ],
+     "perfect_pictures": {
+      "good": 10,
+      "of": 12,
+      "exact": [
+       0.5159,
+       0.9791
+      ]
+     }
+    },
+    "first year, if given": {
+     "good": 2,
+     "of": 2,
+     "share": 1.0,
+     "if_independent": [
+      0.3424,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 2,
+      "of": 2,
+      "exact": [
+       0.1581,
+       1.0
+      ]
+     }
+    },
+    "last year, if given": {
+     "good": 2,
+     "of": 2,
+     "share": 1.0,
+     "if_independent": [
+      0.3424,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 2,
+      "of": 2,
+      "exact": [
+       0.1581,
+       1.0
+      ]
+     }
+    },
+    "date of the data, if given": {
+     "good": 10,
+     "of": 10,
+     "share": 1.0,
+     "if_independent": [
+      0.7225,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 10,
+      "of": 10,
+      "exact": [
+       0.6915,
+       1.0
+      ]
+     }
+    },
+    "source, if given": {
+     "good": 12,
+     "of": 12,
+     "share": 1.0,
+     "if_independent": [
+      0.7575,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 12,
+      "of": 12,
+      "exact": [
+       0.7354,
+       1.0
+      ]
+     }
+    },
+    "topic, if given": {
+     "good": 12,
+     "of": 12,
+     "share": 1.0,
+     "if_independent": [
+      0.7575,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 12,
+      "of": 12,
+      "exact": [
+       0.7354,
+       1.0
+      ]
+     }
+    },
+    "panels found": {
+     "good": 12,
+     "of": 12,
+     "share": 1.0,
+     "if_independent": [
+      0.7575,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 12,
+      "of": 12,
+      "exact": [
+       0.7354,
+       1.0
+      ]
+     }
+    },
+    "charts given that are a panel": {
+     "good": 12,
+     "of": 12,
+     "share": 1.0,
+     "if_independent": [
+      0.7575,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 12,
+      "of": 12,
+      "exact": [
+       0.7354,
+       1.0
+      ]
+     }
+    },
+    "confirmed numbers on the right panel": {
+     "good": 113,
+     "of": 113,
+     "share": 1.0,
+     "if_independent": [
+      0.9671,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 10,
+      "of": 10,
+      "exact": [
+       0.6915,
+       1.0
+      ]
+     }
+    },
+    "pictures with a chart noticed": {
+     "good": 12,
+     "of": 12,
+     "share": 1.0,
+     "if_independent": [
+      0.7575,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 12,
+      "of": 12,
+      "exact": [
+       0.7354,
+       1.0
+      ]
+     }
+    },
+    "sorting: pictures passed on": {
+     "good": 12,
+     "of": 12,
+     "share": 1.0,
+     "if_independent": [
+      0.7575,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 12,
+      "of": 12,
+      "exact": [
+       0.7354,
+       1.0
+      ]
+     }
+    }
+   },
+   "two charts": {
+    "pictures": 11,
+    "confirmed numbers right": {
+     "good": 134,
+     "of": 134,
+     "share": 1.0,
+     "if_independent": [
+      0.9721,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 6,
+      "of": 6,
+      "exact": [
+       0.5407,
+       1.0
+      ]
+     }
+    },
+    "confirmed numbers in the picture": {
+     "good": 134,
+     "of": 134,
+     "share": 1.0,
+     "if_independent": [
+      0.9721,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 6,
+      "of": 6,
+      "exact": [
+       0.5407,
+       1.0
+      ]
+     }
+    },
+    "labels confirmed right": {
+     "good": 134,
+     "of": 290,
+     "share": 0.4621,
+     "if_independent": [
+      0.4056,
+      0.5196
+     ],
+     "by_picture": [
+      0.18,
+      0.7541
+     ],
+     "perfect_pictures": {
+      "good": 4,
+      "of": 11,
+      "exact": [
+       0.1093,
+       0.6921
+      ]
+     }
+    },
+    "labels listed right": {
+     "good": 284,
+     "of": 290,
+     "share": 0.9793,
+     "if_independent": [
+      0.9556,
+      0.9905
+     ],
+     "by_picture": [
+      0.9536,
+      1.0
+     ],
+     "perfect_pictures": {
+      "good": 9,
+      "of": 11,
+      "exact": [
+       0.4822,
+       0.9772
+      ]
+     }
+    },
+    "labels listed right, not confirmed": {
+     "good": 150,
+     "of": 290,
+     "share": 0.5172,
+     "if_independent": [
+      0.4599,
+      0.5742
+     ],
+     "by_picture": [
+      0.2214,
+      0.8067
+     ],
+     "perfect_pictures": {
+      "good": 5,
+      "of": 11,
+      "exact": [
+       0.1675,
+       0.7662
+      ]
+     }
+    },
+    "facts given that are right": {
+     "good": 82,
+     "of": 82,
+     "share": 1.0,
+     "if_independent": [
+      0.9552,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 11,
+      "of": 11,
+      "exact": [
+       0.7151,
+       1.0
+      ]
+     }
+    },
+    "true facts given right": {
+     "good": 60,
+     "of": 66,
+     "share": 0.9091,
+     "if_independent": [
+      0.8155,
+      0.9577
+     ],
+     "by_picture": [
+      0.8182,
+      1.0
+     ],
+     "perfect_pictures": {
+      "good": 8,
+      "of": 11,
+      "exact": [
+       0.3903,
+       0.9398
+      ]
+     }
+    },
+    "first year, if given": {
+     "good": 11,
+     "of": 11,
+     "share": 1.0,
+     "if_independent": [
+      0.7412,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 7,
+      "of": 7,
+      "exact": [
+       0.5904,
+       1.0
+      ]
+     }
+    },
+    "last year, if given": {
+     "good": 11,
+     "of": 11,
+     "share": 1.0,
+     "if_independent": [
+      0.7412,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 7,
+      "of": 7,
+      "exact": [
+       0.5904,
+       1.0
+      ]
+     }
+    },
+    "date of the data, if given": {
+     "good": 16,
+     "of": 16,
+     "share": 1.0,
+     "if_independent": [
+      0.8064,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 8,
+      "of": 8,
+      "exact": [
+       0.6306,
+       1.0
+      ]
+     }
+    },
+    "source, if given": {
+     "good": 22,
+     "of": 22,
+     "share": 1.0,
+     "if_independent": [
+      0.8513,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 11,
+      "of": 11,
+      "exact": [
+       0.7151,
+       1.0
+      ]
+     }
+    },
+    "topic, if given": {
+     "good": 22,
+     "of": 22,
+     "share": 1.0,
+     "if_independent": [
+      0.8513,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 11,
+      "of": 11,
+      "exact": [
+       0.7151,
+       1.0
+      ]
+     }
+    },
+    "panels found": {
+     "good": 22,
+     "of": 22,
+     "share": 1.0,
+     "if_independent": [
+      0.8513,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 11,
+      "of": 11,
+      "exact": [
+       0.7151,
+       1.0
+      ]
+     }
+    },
+    "charts given that are a panel": {
+     "good": 22,
+     "of": 22,
+     "share": 1.0,
+     "if_independent": [
+      0.8513,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 11,
+      "of": 11,
+      "exact": [
+       0.7151,
+       1.0
+      ]
+     }
+    },
+    "confirmed numbers on the right panel": {
+     "good": 134,
+     "of": 134,
+     "share": 1.0,
+     "if_independent": [
+      0.9721,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 6,
+      "of": 6,
+      "exact": [
+       0.5407,
+       1.0
+      ]
+     }
+    },
+    "pictures with a chart noticed": {
+     "good": 11,
+     "of": 11,
+     "share": 1.0,
+     "if_independent": [
+      0.7412,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 11,
+      "of": 11,
+      "exact": [
+       0.7151,
+       1.0
+      ]
+     }
+    },
+    "sorting: pictures passed on": {
+     "good": 11,
+     "of": 11,
+     "share": 1.0,
+     "if_independent": [
+      0.7412,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 11,
+      "of": 11,
+      "exact": [
+       0.7151,
+       1.0
+      ]
+     }
+    }
+   },
+   "labelled, NCHS": {
+    "pictures": 6,
+    "confirmed numbers right": {
+     "good": 87,
+     "of": 87,
+     "share": 1.0,
+     "if_independent": [
+      0.9577,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 6,
+      "of": 6,
+      "exact": [
+       0.5407,
+       1.0
+      ]
+     }
+    },
+    "confirmed numbers in the picture": {
+     "good": 87,
+     "of": 87,
+     "share": 1.0,
+     "if_independent": [
+      0.9577,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 6,
+      "of": 6,
+      "exact": [
+       0.5407,
+       1.0
+      ]
+     }
+    },
+    "labels confirmed right": {
+     "good": 87,
+     "of": 87,
+     "share": 1.0,
+     "if_independent": [
+      0.9577,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 6,
+      "of": 6,
+      "exact": [
+       0.5407,
+       1.0
+      ]
+     }
+    },
+    "labels listed right": {
+     "good": 87,
+     "of": 87,
+     "share": 1.0,
+     "if_independent": [
+      0.9577,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 6,
+      "of": 6,
+      "exact": [
+       0.5407,
+       1.0
+      ]
+     }
+    },
+    "labels listed right, not confirmed": {
+     "good": 0,
+     "of": 87,
+     "share": 0.0,
+     "if_independent": [
+      0.0,
+      0.0423
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 0,
+      "of": 6,
+      "exact": [
+       0.0,
+       0.4593
+      ]
+     }
+    },
+    "facts given that are right": {
+     "good": 19,
+     "of": 19,
+     "share": 1.0,
+     "if_independent": [
+      0.8318,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 6,
+      "of": 6,
+      "exact": [
+       0.5407,
+       1.0
+      ]
+     }
+    },
+    "true facts given right": {
+     "good": 17,
+     "of": 18,
+     "share": 0.9444,
+     "if_independent": [
+      0.7424,
+      0.9901
+     ],
+     "by_picture": [
+      0.8333,
+      1.0
+     ],
+     "perfect_pictures": {
+      "good": 5,
+      "of": 6,
+      "exact": [
+       0.3588,
+       0.9958
+      ]
+     }
+    },
+    "first year, if given": {
+     "good": 1,
+     "of": 1,
+     "share": 1.0,
+     "if_independent": [
+      0.2065,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 1,
+      "of": 1,
+      "exact": [
+       0.025,
+       1.0
+      ]
+     }
+    },
+    "last year, if given": {
+     "good": 1,
+     "of": 1,
+     "share": 1.0,
+     "if_independent": [
+      0.2065,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 1,
+      "of": 1,
+      "exact": [
+       0.025,
+       1.0
+      ]
+     }
+    },
+    "date of the data, if given": {
+     "good": 5,
+     "of": 5,
+     "share": 1.0,
+     "if_independent": [
+      0.5655,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 5,
+      "of": 5,
+      "exact": [
+       0.4782,
+       1.0
+      ]
+     }
+    },
+    "source, if given": {
+     "good": 6,
+     "of": 6,
+     "share": 1.0,
+     "if_independent": [
+      0.6097,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 6,
+      "of": 6,
+      "exact": [
+       0.5407,
+       1.0
+      ]
+     }
+    },
+    "topic, if given": {
+     "good": 6,
+     "of": 6,
+     "share": 1.0,
+     "if_independent": [
+      0.6097,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 6,
+      "of": 6,
+      "exact": [
+       0.5407,
+       1.0
+      ]
+     }
+    },
+    "panels found": {
+     "good": 6,
+     "of": 6,
+     "share": 1.0,
+     "if_independent": [
+      0.6097,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 6,
+      "of": 6,
+      "exact": [
+       0.5407,
+       1.0
+      ]
+     }
+    },
+    "charts given that are a panel": {
+     "good": 6,
+     "of": 6,
+     "share": 1.0,
+     "if_independent": [
+      0.6097,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 6,
+      "of": 6,
+      "exact": [
+       0.5407,
+       1.0
+      ]
+     }
+    },
+    "confirmed numbers on the right panel": {
+     "good": 87,
+     "of": 87,
+     "share": 1.0,
+     "if_independent": [
+      0.9577,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 6,
+      "of": 6,
+      "exact": [
+       0.5407,
+       1.0
+      ]
+     }
+    },
+    "pictures with a chart noticed": {
+     "good": 6,
+     "of": 6,
+     "share": 1.0,
+     "if_independent": [
+      0.6097,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 6,
+      "of": 6,
+      "exact": [
+       0.5407,
+       1.0
+      ]
+     }
+    },
+    "sorting: pictures passed on": {
+     "good": 6,
+     "of": 6,
+     "share": 1.0,
+     "if_independent": [
+      0.6097,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 6,
+      "of": 6,
+      "exact": [
+       0.5407,
+       1.0
+      ]
+     }
+    }
+   },
+   "labelled, AHRQ": {
+    "pictures": 12,
+    "confirmed numbers right": {
+     "good": 40,
+     "of": 40,
+     "share": 1.0,
+     "if_independent": [
+      0.9124,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 5,
+      "of": 5,
+      "exact": [
+       0.4782,
+       1.0
+      ]
+     }
+    },
+    "confirmed numbers in the picture": {
+     "good": 40,
+     "of": 40,
+     "share": 1.0,
+     "if_independent": [
+      0.9124,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 5,
+      "of": 5,
+      "exact": [
+       0.4782,
+       1.0
+      ]
+     }
+    },
+    "labels confirmed right": {
+     "good": 40,
+     "of": 158,
+     "share": 0.2532,
+     "if_independent": [
+      0.1918,
+      0.3263
+     ],
+     "by_picture": [
+      0.0714,
+      0.5403
+     ],
+     "perfect_pictures": {
+      "good": 3,
+      "of": 12,
+      "exact": [
+       0.0549,
+       0.5719
+      ]
+     }
+    },
+    "labels listed right": {
+     "good": 146,
+     "of": 158,
+     "share": 0.9241,
+     "if_independent": [
+      0.8719,
+      0.956
+     ],
+     "by_picture": [
+      0.7757,
+      1.0
+     ],
+     "perfect_pictures": {
+      "good": 11,
+      "of": 12,
+      "exact": [
+       0.6152,
+       0.9979
+      ]
+     }
+    },
+    "labels listed right, not confirmed": {
+     "good": 106,
+     "of": 158,
+     "share": 0.6709,
+     "if_independent": [
+      0.5943,
+      0.7393
+     ],
+     "by_picture": [
+      0.4085,
+      0.8757
+     ],
+     "perfect_pictures": {
+      "good": 6,
+      "of": 12,
+      "exact": [
+       0.2109,
+       0.7891
+      ]
+     }
+    },
+    "facts given that are right": {
+     "good": 41,
+     "of": 46,
+     "share": 0.8913,
+     "if_independent": [
+      0.7696,
+      0.9527
+     ],
+     "by_picture": [
+      0.7368,
+      1.0
+     ],
+     "perfect_pictures": {
+      "good": 11,
+      "of": 12,
+      "exact": [
+       0.6152,
+       0.9979
+      ]
+     }
+    },
+    "true facts given right": {
+     "good": 33,
+     "of": 36,
+     "share": 0.9167,
+     "if_independent": [
+      0.7817,
+      0.9713
+     ],
+     "by_picture": [
+      0.8333,
+      1.0
+     ],
+     "perfect_pictures": {
+      "good": 9,
+      "of": 12,
+      "exact": [
+       0.4281,
+       0.9451
+      ]
+     }
+    },
+    "first year, if given": {
+     "good": 4,
+     "of": 4,
+     "share": 1.0,
+     "if_independent": [
+      0.5101,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 4,
+      "of": 4,
+      "exact": [
+       0.3976,
+       1.0
+      ]
+     }
+    },
+    "last year, if given": {
+     "good": 4,
+     "of": 4,
+     "share": 1.0,
+     "if_independent": [
+      0.5101,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 4,
+      "of": 4,
+      "exact": [
+       0.3976,
+       1.0
+      ]
+     }
+    },
+    "date of the data, if given": {
+     "good": 9,
+     "of": 9,
+     "share": 1.0,
+     "if_independent": [
+      0.7008,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 9,
+      "of": 9,
+      "exact": [
+       0.6637,
+       1.0
+      ]
+     }
+    },
+    "source, if given": {
+     "good": 12,
+     "of": 12,
+     "share": 1.0,
+     "if_independent": [
+      0.7575,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 12,
+      "of": 12,
+      "exact": [
+       0.7354,
+       1.0
+      ]
+     }
+    },
+    "topic, if given": {
+     "good": 12,
+     "of": 12,
+     "share": 1.0,
+     "if_independent": [
+      0.7575,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 12,
+      "of": 12,
+      "exact": [
+       0.7354,
+       1.0
+      ]
+     }
+    },
+    "panels found": {
+     "good": 12,
+     "of": 12,
+     "share": 1.0,
+     "if_independent": [
+      0.7575,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 12,
+      "of": 12,
+      "exact": [
+       0.7354,
+       1.0
+      ]
+     }
+    },
+    "charts given that are a panel": {
+     "good": 12,
+     "of": 13,
+     "share": 0.9231,
+     "if_independent": [
+      0.6669,
+      0.9863
+     ],
+     "by_picture": [
+      0.8,
+      1.0
+     ],
+     "perfect_pictures": {
+      "good": 11,
+      "of": 12,
+      "exact": [
+       0.6152,
+       0.9979
+      ]
+     }
+    },
+    "confirmed numbers on the right panel": {
+     "good": 40,
+     "of": 40,
+     "share": 1.0,
+     "if_independent": [
+      0.9124,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 5,
+      "of": 5,
+      "exact": [
+       0.4782,
+       1.0
+      ]
+     }
+    },
+    "pictures with a chart noticed": {
+     "good": 12,
+     "of": 12,
+     "share": 1.0,
+     "if_independent": [
+      0.7575,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 12,
+      "of": 12,
+      "exact": [
+       0.7354,
+       1.0
+      ]
+     }
+    },
+    "sorting: pictures passed on": {
+     "good": 12,
+     "of": 12,
+     "share": 1.0,
+     "if_independent": [
+      0.7575,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 12,
+      "of": 12,
+      "exact": [
+       0.7354,
+       1.0
+      ]
+     }
+    }
+   },
+   "labelled, Our World in Data": {
+    "pictures": 8,
+    "confirmed numbers right": {
+     "good": 80,
+     "of": 80,
+     "share": 1.0,
+     "if_independent": [
+      0.9542,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 8,
+      "of": 8,
+      "exact": [
+       0.6306,
+       1.0
+      ]
+     }
+    },
+    "confirmed numbers in the picture": {
+     "good": 80,
+     "of": 80,
+     "share": 1.0,
+     "if_independent": [
+      0.9542,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 8,
+      "of": 8,
+      "exact": [
+       0.6306,
+       1.0
+      ]
+     }
+    },
+    "labels confirmed right": {
+     "good": 80,
+     "of": 80,
+     "share": 1.0,
+     "if_independent": [
+      0.9542,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 8,
+      "of": 8,
+      "exact": [
+       0.6306,
+       1.0
+      ]
+     }
+    },
+    "labels listed right": {
+     "good": 80,
+     "of": 80,
+     "share": 1.0,
+     "if_independent": [
+      0.9542,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 8,
+      "of": 8,
+      "exact": [
+       0.6306,
+       1.0
+      ]
+     }
+    },
+    "labels listed right, not confirmed": {
+     "good": 0,
+     "of": 80,
+     "share": 0.0,
+     "if_independent": [
+      0.0,
+      0.0458
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 0,
+      "of": 8,
+      "exact": [
+       0.0,
+       0.3694
+      ]
+     }
+    },
+    "facts given that are right": {
+     "good": 24,
+     "of": 24,
+     "share": 1.0,
+     "if_independent": [
+      0.862,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 8,
+      "of": 8,
+      "exact": [
+       0.6306,
+       1.0
+      ]
+     }
+    },
+    "true facts given right": {
+     "good": 24,
+     "of": 24,
+     "share": 1.0,
+     "if_independent": [
+      0.862,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 8,
+      "of": 8,
+      "exact": [
+       0.6306,
+       1.0
+      ]
+     }
+    },
+    "first year, if given": {
+     "good": 0,
+     "of": 0,
+     "share": null,
+     "if_independent": [
+      0.0,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 0,
+      "of": 0,
+      "exact": [
+       0.0,
+       1.0
+      ]
+     }
+    },
+    "last year, if given": {
+     "good": 0,
+     "of": 0,
+     "share": null,
+     "if_independent": [
+      0.0,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 0,
+      "of": 0,
+      "exact": [
+       0.0,
+       1.0
+      ]
+     }
+    },
+    "date of the data, if given": {
+     "good": 8,
+     "of": 8,
+     "share": 1.0,
+     "if_independent": [
+      0.6756,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 8,
+      "of": 8,
+      "exact": [
+       0.6306,
+       1.0
+      ]
+     }
+    },
+    "source, if given": {
+     "good": 8,
+     "of": 8,
+     "share": 1.0,
+     "if_independent": [
+      0.6756,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 8,
+      "of": 8,
+      "exact": [
+       0.6306,
+       1.0
+      ]
+     }
+    },
+    "topic, if given": {
+     "good": 8,
+     "of": 8,
+     "share": 1.0,
+     "if_independent": [
+      0.6756,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 8,
+      "of": 8,
+      "exact": [
+       0.6306,
+       1.0
+      ]
+     }
+    },
+    "panels found": {
+     "good": 8,
+     "of": 8,
+     "share": 1.0,
+     "if_independent": [
+      0.6756,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 8,
+      "of": 8,
+      "exact": [
+       0.6306,
+       1.0
+      ]
+     }
+    },
+    "charts given that are a panel": {
+     "good": 8,
+     "of": 8,
+     "share": 1.0,
+     "if_independent": [
+      0.6756,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 8,
+      "of": 8,
+      "exact": [
+       0.6306,
+       1.0
+      ]
+     }
+    },
+    "confirmed numbers on the right panel": {
+     "good": 80,
+     "of": 80,
+     "share": 1.0,
+     "if_independent": [
+      0.9542,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 8,
+      "of": 8,
+      "exact": [
+       0.6306,
+       1.0
+      ]
+     }
+    },
+    "pictures with a chart noticed": {
+     "good": 8,
+     "of": 8,
+     "share": 1.0,
+     "if_independent": [
+      0.6756,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 8,
+      "of": 8,
+      "exact": [
+       0.6306,
+       1.0
+      ]
+     }
+    },
+    "sorting: pictures passed on": {
+     "good": 8,
+     "of": 8,
+     "share": 1.0,
+     "if_independent": [
+      0.6756,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 8,
+      "of": 8,
+      "exact": [
+       0.6306,
+       1.0
+      ]
+     }
+    }
+   },
+   "trend": {
+    "pictures": 5,
+    "confirmed numbers right": {
+     "good": 0,
+     "of": 0,
+     "share": null,
+     "if_independent": [
+      0.0,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 0,
+      "of": 0,
+      "exact": [
+       0.0,
+       1.0
+      ]
+     }
+    },
+    "confirmed numbers in the picture": {
+     "good": 0,
+     "of": 0,
+     "share": null,
+     "if_independent": [
+      0.0,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 0,
+      "of": 0,
+      "exact": [
+       0.0,
+       1.0
+      ]
+     }
+    },
+    "labels confirmed right": {
+     "good": 0,
+     "of": 0,
+     "share": null,
+     "if_independent": [
+      0.0,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 0,
+      "of": 0,
+      "exact": [
+       0.0,
+       1.0
+      ]
+     }
+    },
+    "labels listed right": {
+     "good": 0,
+     "of": 0,
+     "share": null,
+     "if_independent": [
+      0.0,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 0,
+      "of": 0,
+      "exact": [
+       0.0,
+       1.0
+      ]
+     }
+    },
+    "labels listed right, not confirmed": {
+     "good": 0,
+     "of": 0,
+     "share": null,
+     "if_independent": [
+      0.0,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 0,
+      "of": 0,
+      "exact": [
+       0.0,
+       1.0
+      ]
+     }
+    },
+    "facts given that are right": {
+     "good": 23,
+     "of": 25,
+     "share": 0.92,
+     "if_independent": [
+      0.7503,
+      0.9778
+     ],
+     "by_picture": [
+      0.76,
+      1.0
+     ],
+     "perfect_pictures": {
+      "good": 4,
+      "of": 5,
+      "exact": [
+       0.2836,
+       0.9949
+      ]
+     }
+    },
+    "true facts given right": {
+     "good": 23,
+     "of": 25,
+     "share": 0.92,
+     "if_independent": [
+      0.7503,
+      0.9778
+     ],
+     "by_picture": [
+      0.76,
+      1.0
+     ],
+     "perfect_pictures": {
+      "good": 4,
+      "of": 5,
+      "exact": [
+       0.2836,
+       0.9949
+      ]
+     }
+    },
+    "first year, if given": {
+     "good": 5,
+     "of": 5,
+     "share": 1.0,
+     "if_independent": [
+      0.5655,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 5,
+      "of": 5,
+      "exact": [
+       0.4782,
+       1.0
+      ]
+     }
+    },
+    "last year, if given": {
+     "good": 4,
+     "of": 5,
+     "share": 0.8,
+     "if_independent": [
+      0.3755,
+      0.9638
+     ],
+     "by_picture": [
+      0.4,
+      1.0
+     ],
+     "perfect_pictures": {
+      "good": 4,
+      "of": 5,
+      "exact": [
+       0.2836,
+       0.9949
+      ]
+     }
+    },
+    "date of the data, if given": {
+     "good": 4,
+     "of": 5,
+     "share": 0.8,
+     "if_independent": [
+      0.3755,
+      0.9638
+     ],
+     "by_picture": [
+      0.4,
+      1.0
+     ],
+     "perfect_pictures": {
+      "good": 4,
+      "of": 5,
+      "exact": [
+       0.2836,
+       0.9949
+      ]
+     }
+    },
+    "source, if given": {
+     "good": 5,
+     "of": 5,
+     "share": 1.0,
+     "if_independent": [
+      0.5655,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 5,
+      "of": 5,
+      "exact": [
+       0.4782,
+       1.0
+      ]
+     }
+    },
+    "topic, if given": {
+     "good": 5,
+     "of": 5,
+     "share": 1.0,
+     "if_independent": [
+      0.5655,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 5,
+      "of": 5,
+      "exact": [
+       0.4782,
+       1.0
+      ]
+     }
+    },
+    "panels found": {
+     "good": 5,
+     "of": 5,
+     "share": 1.0,
+     "if_independent": [
+      0.5655,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 5,
+      "of": 5,
+      "exact": [
+       0.4782,
+       1.0
+      ]
+     }
+    },
+    "charts given that are a panel": {
+     "good": 5,
+     "of": 5,
+     "share": 1.0,
+     "if_independent": [
+      0.5655,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 5,
+      "of": 5,
+      "exact": [
+       0.4782,
+       1.0
+      ]
+     }
+    },
+    "confirmed numbers on the right panel": {
+     "good": 0,
+     "of": 0,
+     "share": null,
+     "if_independent": [
+      0.0,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 0,
+      "of": 0,
+      "exact": [
+       0.0,
+       1.0
+      ]
+     }
+    },
+    "pictures with a chart noticed": {
+     "good": 5,
+     "of": 5,
+     "share": 1.0,
+     "if_independent": [
+      0.5655,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 5,
+      "of": 5,
+      "exact": [
+       0.4782,
+       1.0
+      ]
+     }
+    },
+    "sorting: pictures passed on": {
+     "good": 5,
+     "of": 5,
+     "share": 1.0,
+     "if_independent": [
+      0.5655,
+      1.0
+     ],
+     "by_picture": null,
+     "perfect_pictures": {
+      "good": 5,
+      "of": 5,
+      "exact": [
+       0.4782,
+       1.0
+      ]
+     }
+    }
+   },
+   "counts": {
+    "labels": 752,
+    "confirmed right": 454,
+    "confirmed misplaced": 0,
+    "confirmed wrong": 3,
+    "inferred right": 0,
+    "inferred misplaced": 0,
+    "inferred wrong": 0,
+    "open right": 274,
+    "open misplaced": 12,
+    "open wrong": 19
+   },
+   "by picture": {
+    "db510f4": {
+     "labels": 8,
+     "open right": 8,
+     "charts": 1
+    },
+    "db512f4": {
+     "labels": 18,
+     "confirmed right": 18,
+     "open wrong": 4,
+     "charts": 1
+    },
+    "db515f1": {
+     "labels": 12,
+     "confirmed right": 6,
+     "confirmed wrong": 3,
+     "open wrong": 9,
+     "charts": 1
+    },
+    "db514f2": {
+     "labels": 7,
+     "confirmed right": 7,
+     "charts": 1
+    },
+    "db501f4": {
+     "labels": 14,
+     "confirmed right": 10,
+     "open right": 4,
+     "open wrong": 4,
+     "charts": 1
+    },
+    "db524f3": {
+     "labels": 12,
+     "confirmed right": 12,
+     "charts": 1
+    },
+    "db507f4": {
+     "labels": 12,
+     "confirmed right": 12,
+     "charts": 1
+    },
+    "db521f5": {
+     "labels": 20,
+     "confirmed right": 20,
+     "charts": 1
+    },
+    "db520f3": {
+     "labels": 6,
+     "open right": 6,
+     "open wrong": 2,
+     "charts": 1
+    },
+    "db532f2": {
+     "labels": 15,
+     "confirmed right": 15,
+     "charts": 1
+    },
+    "db513f4": {
+     "labels": 4,
+     "confirmed right": 4,
+     "charts": 1
+    },
+    "db519f3": {
+     "labels": 9,
+     "confirmed right": 9,
+     "charts": 1
+    },
+    "Health-E-Stat-104f2f3": {
+     "labels": 18,
+     "confirmed right": 18,
+     "charts": 2
+    },
+    "nvsr74-09f2f3": {
+     "labels": 22,
+     "confirmed right": 22,
+     "charts": 2
+    },
+    "vsrr037f1f2": {
+     "labels": 18,
+     "open right": 18,
+     "charts": 2
+    },
+    "hestat123f1f2": {
+     "labels": 36,
+     "confirmed right": 36,
+     "charts": 2
+    },
+    "db523f1f2": {
+     "labels": 20,
+     "confirmed right": 20,
+     "charts": 2
+    },
+    "sb236f5f6": {
+     "labels": 26,
+     "open right": 26,
+     "charts": 2
+    },
+    "sb235f3f4": {
+     "labels": 16,
+     "open right": 16,
+     "charts": 2
+    },
+    "sb241f3f5": {
+     "labels": 33,
+     "confirmed right": 30,
+     "charts": 2
+    },
+    "sb238f4f5": {
+     "labels": 16,
+     "open right": 16,
+     "charts": 2
+    },
+    "sb191f1f2": {
+     "labels": 50,
+     "open right": 50,
+     "charts": 2
+    },
+    "sb230f2f3": {
+     "labels": 35,
+     "confirmed right": 8,
+     "open right": 24,
+     "charts": 2
+    },
+    "E-Stat-Dementia-Mortalityf3": {
+     "labels": 25,
+     "confirmed right": 25,
+     "charts": 1
+    },
+    "nhsr208f2": {
+     "labels": 25,
+     "confirmed right": 25,
+     "charts": 1
+    },
+    "hestat106f2": {
+     "labels": 9,
+     "confirmed right": 9,
+     "charts": 1
+    },
+    "db525f3": {
+     "labels": 12,
+     "confirmed right": 12,
+     "charts": 1
+    },
+    "db517f4": {
+     "labels": 8,
+     "confirmed right": 8,
+     "charts": 1
+    },
+    "nvsr75-06f3": {
+     "labels": 8,
+     "confirmed right": 8,
+     "charts": 1
+    },
+    "sb237f1": {
+     "labels": 39,
+     "open right": 39,
+     "charts": 1
+    },
+    "sb215f2": {
+     "labels": 9,
+     "open right": 9,
+     "charts": 1
+    },
+    "sb20f1": {
+     "labels": 4,
+     "confirmed right": 4,
+     "charts": 1
+    },
+    "sb212f4": {
+     "labels": 15,
+     "open right": 15,
+     "charts": 1
+    },
+    "sb37f2": {
+     "labels": 10,
+     "open right": 10,
+     "charts": 1
+    },
+    "sb265f1": {
+     "labels": 18,
+     "confirmed right": 12,
+     "open right": 6,
+     "charts": 1
+    },
+    "sb261f1": {
+     "labels": 12,
+     "confirmed right": 10,
+     "open right": 2,
+     "charts": 1
+    },
+    "sb173f1": {
+     "labels": 4,
+     "open right": 4,
+     "charts": 1
+    },
+    "sb180f3": {
+     "labels": 9,
+     "open right": 9,
+     "charts": 1
+    },
+    "sb75f1": {
+     "labels": 5,
+     "confirmed right": 5,
+     "charts": 1
+    },
+    "sb239f1": {
+     "labels": 24,
+     "open right": 12,
+     "open misplaced": 12,
+     "charts": 2
+    },
+    "sb232f2": {
+     "labels": 9,
+     "confirmed right": 9,
+     "charts": 1
+    },
+    "gov-procurement-share-gov-expenditure": {
+     "labels": 10,
+     "confirmed right": 10,
+     "charts": 1
+    },
+    "electronic-waste-recycling-rate": {
+     "labels": 7,
+     "confirmed right": 7,
+     "charts": 1
+    },
+    "minimum-requirement-calories": {
+     "labels": 12,
+     "confirmed right": 12,
+     "charts": 1
+    },
+    "number-species-evaluated-iucn": {
+     "labels": 11,
+     "confirmed right": 11,
+     "charts": 1
+    },
+    "countries-that-adopt-guarantees-for-public-access-to-information": {
+     "labels": 11,
+     "confirmed right": 11,
+     "charts": 1
+    },
+    "us-women-are-overrepresented-in-low-wage-occupations": {
+     "labels": 10,
+     "confirmed right": 10,
+     "charts": 1
+    },
+    "share-of-countries-with-procedures-for-community-participation-in-water-sanitation-management": {
+     "labels": 3,
+     "confirmed right": 3,
+     "charts": 1
+    },
+    "carbon-footprint-travel-mode": {
+     "labels": 16,
+     "confirmed right": 16,
+     "charts": 1
+    },
+    "db509f3": {
+     "charts": 1
+    },
+    "vsrr043f2": {
+     "charts": 1
+    },
+    "db526f2": {
+     "charts": 1
+    },
+    "nvsr74-3f2": {
+     "charts": 1
+    },
+    "nvsr75-01f2": {
+     "charts": 1
+    }
+   }
+  }
+ },
+ "comparison": {
+  "all": {
+   "confirmed numbers right": {
+    "new": [
+     685,
+     685
+    ],
+    "old": [
+     454,
+     457
+    ],
+    "difference": 0.0066,
+    "by_picture": [
+     0.0,
+     0.023
+    ],
+    "shown": false
+   },
+   "labels confirmed right": {
+    "new": [
+     685,
+     752
+    ],
+    "old": [
+     454,
+     752
+    ],
+    "difference": 0.3072,
+    "by_picture": [
+     0.1257,
+     0.4833
+    ],
+    "shown": true
+   },
+   "labels listed right": {
+    "new": [
+     749,
+     752
+    ],
+    "old": [
+     728,
+     752
+    ],
+    "difference": 0.0279,
+    "by_picture": [
+     0.0,
+     0.0684
+    ],
+    "shown": false
+   },
+   "facts given that are right": {
+    "new": [
+     247,
+     249
+    ],
+    "old": [
+     227,
+     234
+    ],
+    "difference": 0.0219,
+    "by_picture": [
+     0.0,
+     0.0656
+    ],
+    "shown": false
+   },
+   "true facts given right": {
+    "new": [
+     201,
+     205
+    ],
+    "old": [
+     191,
+     205
+    ],
+    "difference": 0.0488,
+    "by_picture": [
+     0.0152,
+     0.0861
+    ],
+    "shown": true
+   },
+   "confirmed numbers on the right panel": {
+    "new": [
+     685,
+     685
+    ],
+    "old": [
+     454,
+     454
+    ],
+    "difference": 0.0,
+    "by_picture": [
+     0.0,
+     0.0
+    ],
+    "shown": false
+   }
+  },
+  "footnotes": {
+   "confirmed numbers right": {
+    "new": [
+     128,
+     128
+    ],
+    "old": [
+     113,
+     116
+    ],
+    "difference": 0.0259,
+    "by_picture": [
+     0.0,
+     0.09
+    ],
+    "shown": false
+   },
+   "labels confirmed right": {
+    "new": [
+     128,
+     137
+    ],
+    "old": [
+     113,
+     137
+    ],
+    "difference": 0.1095,
+    "by_picture": [
+     -0.0966,
+     0.3559
+    ],
+    "shown": false
+   },
+   "labels listed right": {
+    "new": [
+     137,
+     137
+    ],
+    "old": [
+     131,
+     137
+    ],
+    "difference": 0.0438,
+    "by_picture": [
+     0.0,
+     0.1406
+    ],
+    "shown": false
+   },
+   "facts given that are right": {
+    "new": [
+     40,
+     40
+    ],
+    "old": [
+     38,
+     38
+    ],
+    "difference": 0.0,
+    "by_picture": [
+     0.0,
+     0.0
+    ],
+    "shown": false
+   },
+   "true facts given right": {
+    "new": [
+     34,
+     36
+    ],
+    "old": [
+     34,
+     36
+    ],
+    "difference": 0.0,
+    "by_picture": [
+     0.0,
+     0.0
+    ],
+    "shown": false
+   },
+   "confirmed numbers on the right panel": {
+    "new": [
+     128,
+     128
+    ],
+    "old": [
+     113,
+     113
+    ],
+    "difference": 0.0,
+    "by_picture": [
+     0.0,
+     0.0
+    ],
+    "shown": false
+   }
+  },
+  "two charts": {
+   "confirmed numbers right": {
+    "new": [
+     262,
+     262
+    ],
+    "old": [
+     134,
+     134
+    ],
+    "difference": 0.0,
+    "by_picture": [
+     0.0,
+     0.0
+    ],
+    "shown": false
+   },
+   "labels confirmed right": {
+    "new": [
+     262,
+     290
+    ],
+    "old": [
+     134,
+     290
+    ],
+    "difference": 0.4414,
+    "by_picture": [
+     0.1273,
+     0.747
+    ],
+    "shown": true
+   },
+   "labels listed right": {
+    "new": [
+     287,
+     290
+    ],
+    "old": [
+     284,
+     290
+    ],
+    "difference": 0.0103,
+    "by_picture": [
+     0.0,
+     0.0317
+    ],
+    "shown": false
+   },
+   "facts given that are right": {
+    "new": [
+     92,
+     92
+    ],
+    "old": [
+     82,
+     82
+    ],
+    "difference": 0.0,
+    "by_picture": [
+     0.0,
+     0.0
+    ],
+    "shown": false
+   },
+   "true facts given right": {
+    "new": [
+     66,
+     66
+    ],
+    "old": [
+     60,
+     66
+    ],
+    "difference": 0.0909,
+    "by_picture": [
+     0.0,
+     0.1818
+    ],
+    "shown": false
+   },
+   "confirmed numbers on the right panel": {
+    "new": [
+     262,
+     262
+    ],
+    "old": [
+     134,
+     134
+    ],
+    "difference": 0.0,
+    "by_picture": [
+     0.0,
+     0.0
+    ],
+    "shown": false
+   }
+  },
+  "labelled, NCHS": {
+   "confirmed numbers right": {
+    "new": [
+     87,
+     87
+    ],
+    "old": [
+     87,
+     87
+    ],
+    "difference": 0.0,
+    "by_picture": [
+     0.0,
+     0.0
+    ],
+    "shown": false
+   },
+   "labels confirmed right": {
+    "new": [
+     87,
+     87
+    ],
+    "old": [
+     87,
+     87
+    ],
+    "difference": 0.0,
+    "by_picture": [
+     0.0,
+     0.0
+    ],
+    "shown": false
+   },
+   "labels listed right": {
+    "new": [
+     87,
+     87
+    ],
+    "old": [
+     87,
+     87
+    ],
+    "difference": 0.0,
+    "by_picture": [
+     0.0,
+     0.0
+    ],
+    "shown": false
+   },
+   "facts given that are right": {
+    "new": [
+     24,
+     24
+    ],
+    "old": [
+     19,
+     19
+    ],
+    "difference": 0.0,
+    "by_picture": [
+     0.0,
+     0.0
+    ],
+    "shown": false
+   },
+   "true facts given right": {
+    "new": [
+     18,
+     18
+    ],
+    "old": [
+     17,
+     18
+    ],
+    "difference": 0.0556,
+    "by_picture": [
+     0.0,
+     0.1667
+    ],
+    "shown": false
+   },
+   "confirmed numbers on the right panel": {
+    "new": [
+     87,
+     87
+    ],
+    "old": [
+     87,
+     87
+    ],
+    "difference": 0.0,
+    "by_picture": [
+     0.0,
+     0.0
+    ],
+    "shown": false
+   }
+  },
+  "labelled, AHRQ": {
+   "confirmed numbers right": {
+    "new": [
+     140,
+     140
+    ],
+    "old": [
+     40,
+     40
+    ],
+    "difference": 0.0,
+    "by_picture": [
+     0.0,
+     0.0
+    ],
+    "shown": false
+   },
+   "labels confirmed right": {
+    "new": [
+     140,
+     158
+    ],
+    "old": [
+     40,
+     158
+    ],
+    "difference": 0.6329,
+    "by_picture": [
+     0.216,
+     0.8836
+    ],
+    "shown": true
+   },
+   "labels listed right": {
+    "new": [
+     158,
+     158
+    ],
+    "old": [
+     146,
+     158
+    ],
+    "difference": 0.0759,
+    "by_picture": [
+     0.0,
+     0.2243
+    ],
+    "shown": false
+   },
+   "facts given that are right": {
+    "new": [
+     44,
+     44
+    ],
+    "old": [
+     41,
+     46
+    ],
+    "difference": 0.1087,
+    "by_picture": [
+     0.0,
+     0.2632
+    ],
+    "shown": false
+   },
+   "true facts given right": {
+    "new": [
+     36,
+     36
+    ],
+    "old": [
+     33,
+     36
+    ],
+    "difference": 0.0833,
+    "by_picture": [
+     0.0,
+     0.1667
+    ],
+    "shown": false
+   },
+   "confirmed numbers on the right panel": {
+    "new": [
+     140,
+     140
+    ],
+    "old": [
+     40,
+     40
+    ],
+    "difference": 0.0,
+    "by_picture": [
+     0.0,
+     0.0
+    ],
+    "shown": false
+   }
+  },
+  "labelled, Our World in Data": {
+   "confirmed numbers right": {
+    "new": [
+     68,
+     68
+    ],
+    "old": [
+     80,
+     80
+    ],
+    "difference": 0.0,
+    "by_picture": [
+     0.0,
+     0.0
+    ],
+    "shown": false
+   },
+   "labels confirmed right": {
+    "new": [
+     68,
+     80
+    ],
+    "old": [
+     80,
+     80
+    ],
+    "difference": -0.15,
+    "by_picture": [
+     -0.45,
+     0.0
+    ],
+    "shown": false
+   },
+   "labels listed right": {
+    "new": [
+     80,
+     80
+    ],
+    "old": [
+     80,
+     80
+    ],
+    "difference": 0.0,
+    "by_picture": [
+     0.0,
+     0.0
+    ],
+    "shown": false
+   },
+   "facts given that are right": {
+    "new": [
+     24,
+     24
+    ],
+    "old": [
+     24,
+     24
+    ],
+    "difference": 0.0,
+    "by_picture": [
+     0.0,
+     0.0
+    ],
+    "shown": false
+   },
+   "true facts given right": {
+    "new": [
+     24,
+     24
+    ],
+    "old": [
+     24,
+     24
+    ],
+    "difference": 0.0,
+    "by_picture": [
+     0.0,
+     0.0
+    ],
+    "shown": false
+   },
+   "confirmed numbers on the right panel": {
+    "new": [
+     68,
+     68
+    ],
+    "old": [
+     80,
+     80
+    ],
+    "difference": 0.0,
+    "by_picture": [
+     0.0,
+     0.0
+    ],
+    "shown": false
+   }
+  },
+  "trend": {
+   "confirmed numbers right": {
+    "new": [
+     0,
+     0
+    ],
+    "old": [
+     0,
+     0
+    ]
+   },
+   "labels confirmed right": {
+    "new": [
+     0,
+     0
+    ],
+    "old": [
+     0,
+     0
+    ]
+   },
+   "labels listed right": {
+    "new": [
+     0,
+     0
+    ],
+    "old": [
+     0,
+     0
+    ]
+   },
+   "facts given that are right": {
+    "new": [
+     23,
+     25
+    ],
+    "old": [
+     23,
+     25
+    ],
+    "difference": 0.0,
+    "by_picture": [
+     0.0,
+     0.0
+    ],
+    "shown": false
+   },
+   "true facts given right": {
+    "new": [
+     23,
+     25
+    ],
+    "old": [
+     23,
+     25
+    ],
+    "difference": 0.0,
+    "by_picture": [
+     0.0,
+     0.0
+    ],
+    "shown": false
+   },
+   "confirmed numbers on the right panel": {
+    "new": [
+     0,
+     0
+    ],
+    "old": [
+     0,
+     0
+    ]
+   }
+  },
+  "ordinary charts": {
+   "confirmed numbers right": {
+    "new": [
+     295,
+     295
+    ],
+    "old": [
+     207,
+     207
+    ],
+    "difference": 0.0,
+    "by_picture": [
+     0.0,
+     0.0
+    ],
+    "shown": false
+   },
+   "labels confirmed right": {
+    "new": [
+     295,
+     325
+    ],
+    "old": [
+     207,
+     325
+    ],
+    "difference": 0.2708,
+    "by_picture": [
+     0.0036,
+     0.5178
+    ],
+    "shown": true
+   },
+   "labels listed right": {
+    "new": [
+     325,
+     325
+    ],
+    "old": [
+     313,
+     325
+    ],
+    "difference": 0.0369,
+    "by_picture": [
+     0.0,
+     0.1146
+    ],
+    "shown": false
+   },
+   "facts given that are right": {
+    "new": [
+     92,
+     92
+    ],
+    "old": [
+     84,
+     89
+    ],
+    "difference": 0.0562,
+    "by_picture": [
+     0.0,
+     0.1515
+    ],
+    "shown": false
+   },
+   "true facts given right": {
+    "new": [
+     78,
+     78
+    ],
+    "old": [
+     74,
+     78
+    ],
+    "difference": 0.0513,
+    "by_picture": [
+     0.0128,
+     0.1026
+    ],
+    "shown": true
+   },
+   "confirmed numbers on the right panel": {
+    "new": [
+     295,
+     295
+    ],
+    "old": [
+     207,
+     207
+    ],
+    "difference": 0.0,
+    "by_picture": [
+     0.0,
+     0.0
+    ],
+    "shown": false
+   }
+  }
+ },
+ "accepted": {
+  "all seven criteria met": true,
+  "at least 75% of labels confirmed right": true,
+  "confirmed numbers right: at least 97.5%, and not below the old version": true,
+  "labels listed right: not more than 2 points below the old version": true,
+  "ordinary charts: no share more than 2 points below the old version": true,
+  "footnote charts: confirmed numbers right and labels confirmed right not below the old version": true,
+  "no rightly read number changed into a wrong one": true
+ }
+}

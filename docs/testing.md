@@ -26,7 +26,9 @@ CI also checks lint, types, the lowest supported dependency versions, known vuln
 | Whole steps, with stand-ins for Gmail and Claude | `test_fetch`, `test_reader`, `test_pipeline`, `test_report`, `test_cli` |
 | Hostile input, damage and recovery | `test_robustness` |
 | Demo, benchmark and leak guard | `test_demo_and_benchmark` |
-| The external sets: their locks, choice, scoring and published numbers | `test_external`, `test_external2` |
+| The external sets: their locks, choice, scoring and published numbers | `test_external`, `test_external2`, `test_external3` |
+| Raised footnotes: the pixel search, the enlarged label, forged or missing answers | `test_raised_footnotes` |
+| One title in two wordings, and two charts that only look like one | `test_chart_identity` |
 | One test or more for every finding of the second and third audit | `test_audit_regressions`, `test_final_audit` |
 
 ## What the tests can't show
@@ -55,7 +57,7 @@ So the old rule was also too loose, which the external validation had not shown.
 
 What is left:
 
-- If both readings make the same mistake, 158.2 for 58.2, nothing shows it. In the [second external validation](external-validation-2.md) this gave 6 wrong confirmations, all on one chart.
+- If both readings make the same mistake, 158.2 for 58.2, the readings alone don't show it. In the [second external validation](external-validation-2.md) this gave 6 wrong confirmations, all on one chart. Since then the pixels are searched for raised marks; what the search misses can still be confirmed. The tests are in `test_raised_footnotes.py`.
 - Where one reading has only 158.2 and the other only 58.2, both stay open, also if both are printed.
 - A title that a reader rewords freely is still not recognised, so its numbers stay unconfirmed: 134 of 617 in the second validation.
 - Words that one reading adds to a value, such as `100% (Croatia)`, keep it unconfirmed.

@@ -2,6 +2,23 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, a new middle number can change behaviour.
 
+## Unreleased
+
+Far more numbers are confirmed, because the readings now copy the printed title. The questions to Claude have changed.
+
+### Added
+- A [third external validation](docs/external-validation-3.md) on 65 new charts, read by 0.2.2 and by this version. Set, scoring and both programs were locked before. This version confirmed 685 of 752 printed numbers (91.1%), all of them rightly; 0.2.2 confirmed 454 (60.4%) and 3 wrong ones. All seven criteria were met.
+- `benchmark.external3` to compare two versions, and offline tests that work out the published numbers again.
+
+### Changed
+- Each reading copies the printed title word for word, and charts are matched on it first. Two whole titles that differ are two charts, however alike the descriptions are. If only the wording differs, equal numbers can settle it, under strict conditions, unless a figure number, year, place, age or group speaks against it.
+- Claude is asked to write raised digits as superscripts, and to list totals printed beside a bar.
+- Raised marks before a number are searched for in the pixels, without AI. Doubtful labels are enlarged and read again by both models. A value is changed only if both models and the pixels agree; otherwise it is not confirmed.
+
+### Known limits
+- In the third validation the pixel check corrected nothing and withheld 21 right numbers, 12 of them on a chart without footnotes.
+- Marks after a value (`58.2¹`) are not searched for.
+
 ## 0.2.2 - 2026-12-27
 
 Fixes for what the first external validation found, and a second one on new charts, which shows that **they work only in part**. The questions to Claude are unchanged.

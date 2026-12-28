@@ -8,6 +8,7 @@ Six kinds of evidence, which answer different questions:
 | The same saved private readings under old and new rules | do the new rules let fewer wrong numbers through? | done |
 | [Real published charts](external-validation.md), answers from their data tables | how does 0.2 do on real charts, without an AI as grader? | done: six of seven criteria met, too few numbers confirmed |
 | [New charts of three publishers](external-validation-2.md), the same way | do the fixes after 0.2.1 hold on new charts? | done: only partly. Six of seven criteria met, again too few numbers confirmed |
+| [A third set, read by 0.2.2 and the version after it](external-validation-3.md), the same way | does the change made after the second set help on new charts? | done: yes for how much is confirmed. All seven criteria met; 0.2.2 missed the same one again |
 | Drawn charts, simulated readers | do the rules handle each kind of mistake? | done |
 | Drawn charts, live readings | how well does Claude read clean charts with known answers? | done: [the final test](#final-live-test-2026-12-23) met all criteria |
 

@@ -11,22 +11,22 @@ AI misreads numbers, and a wrong number looks just like a right one. So most of 
 
 ## At a glance
 
-Results of the [latest external test](docs/external-validation-2.md), on 50 new charts from three publishers:
+Results of the [latest external test](docs/external-validation-3.md), on 65 new charts from three publishers, with the code after release 0.2.2:
 
-- **98.6% of the confirmed numbers were right** (418 of 424).
-- **67.8% of the printed numbers were confirmed** (418 of 617). The target was 75%, so this was missed. The other six of the seven criteria, all set beforehand, were met.
-- **96.6% of the printed numbers were listed correctly**, confirmed or not (596 of 617).
+- **All 685 confirmed numbers were right.** That doesn't mean there are never wrong ones: earlier tests found some.
+- **91.1% of the printed numbers were confirmed** (685 of 752; target 75%). Release 0.2.2 confirmed 60.4% of the same numbers, and 3 wrong ones.
+- **99.6% of the printed numbers were listed correctly**, confirmed or not (749 of 752).
 - **The answers were not made by AI.** They come from the publishers' own documents and data, among them two US health agencies, NCHS and AHRQ.
-- **Two models agreeing is no proof.** Both can make the same mistake, and on charts with raised footnotes they did. [All results and limits](#how-accurate-is-it)
+- **Two models agreeing is no proof.** Both can make the same mistake, and on charts with raised footnotes they did in earlier tests. [All results and limits](#how-accurate-is-it)
 
-The software itself has 418 tests, which cover 99% of the code, branches included.
+The software itself has 470 tests, which cover 99% of the code, branches included.
 
 ```mermaid
 flowchart LR
     G[Gmail<br>read-only] --> F[Fetch new emails] --> S[Sort charts from<br>other pictures]
     S --> A[Model 1 reads] --> M[Compare by chart,<br>label and number]
     S --> B[Model 2 reads] --> M
-    M --> L[Arithmetic check] --> X[Second look among<br>altered copies] --> R[Markdown and JSON<br>with evidence]
+    M --> L[Arithmetic check] --> N[Raised footnotes,<br>checked in the pixels] --> X[Second look among<br>altered copies] --> R[Markdown and JSON<br>with evidence]
 ```
 
 Jonathan Ferry designed, directed and verified this project. [Claude Code](https://claude.com/claude-code) (Anthropic's Claude) wrote most of the code as co-author.
@@ -80,20 +80,31 @@ The target, set before the first test, is that 97.5% of confirmed numbers are ri
 
 ### Real published charts
 
-**Version 0.2 was tested twice on real published charts it had not seen, 50 each time. Both times it met six of seven criteria and missed the same one: too few numbers confirmed.** The answers come from the publishers' own documents and data, not from an AI. The charts, the scoring and the criteria were locked first:
+**The program was tested three times on real published charts it had not seen. The first two times it met six of seven criteria and missed the same one: too few numbers confirmed. After a change it met all seven.** The answers come from the publishers' own documents and data, not from an AI. The charts, the scoring and the criteria were locked first.
 
-| Real published charts | Needed | [Latest set](docs/external-validation-2.md), with the fixes after 0.2.1 | [First set](docs/external-validation.md), 0.2.1 |
+In the [third test](docs/external-validation-3.md), release 0.2.2 and the changed version read the same 65 charts:
+
+| Same new charts | Needed | 0.2.2 | After the change | Difference |
+|---|---|---|---|---|
+| Confirmed numbers right (precision) | 97.5% | 454 of 457 (99.3%) | **685 of 685** | +0.7 points (0.0 to 2.3): could be chance |
+| Printed numbers confirmed (recall) | 75% | 454 of 752 (60.4%): **missed** | **685 of 752 (91.1%; 83.5 to 97.0%)** | **+30.7 points (12.6 to 48.3)** |
+| Printed numbers listed right, confirmed or not | 90% | 728 of 752 (96.8%) | 749 of 752 (99.6%) | +2.8 points (0.0 to 6.8): could be chance |
+
+The two tests before:
+
+| Real published charts | Needed | [Second set](docs/external-validation-2.md), with the fixes after 0.2.1 | [First set](docs/external-validation.md), 0.2.1 |
 |---|---|---|---|
 | Publishers | | NCHS, AHRQ, Our World in Data | NCHS |
 | Confirmed numbers right (precision) | 97.5% | **418 of 424 (98.6%; 94.9 to 100.0%)** | 281 of 283 (99.3%; 97.6 to 100.0%) |
 | Printed numbers confirmed (recall) | 75% | **418 of 617 (67.8%; 51.3 to 82.5%): missed** | 281 of 446 (63.0%; 43.8 to 80.8%): **missed** |
 | Printed numbers listed right, confirmed or not | 90% | 596 of 617 (96.6%; 92.0 to 100.0%) | 446 of 446 (100%) |
 
-In brackets: 95% intervals by picture. In the latest set, the one for confirmed numbers goes down to 94.9%, so the true share may be below the target. Don't compare the columns: the charts differ. NCHS and AHRQ are the US National Center for Health Statistics and the Agency for Healthcare Research and Quality.
+In brackets: 95% intervals by picture. In the second set, the one for confirmed numbers goes down to 94.9%, so the true share may be below the target. Don't compare the columns: the charts differ. NCHS and AHRQ are the US National Center for Health Statistics and the Agency for Healthcare Research and Quality.
 
-- **Known defect: check confirmed numbers on charts with raised footnotes.** On those, 6 of 29 were wrong in the latest test, such as 161.4 for ¹61.4. On all other charts, none of 395.
-- Most unconfirmed numbers are read correctly, but the two models worded a long chart title differently.
-- The latest run was interrupted by a crash, fixed in 0.2.2. The picture that caused it counts as a failure.
+- **Still check confirmed numbers on charts with raised footnotes.** On those, 6 of 29 were wrong in the second test, such as 161.4 for ¹61.4. In the third, 0.2.2 had 3 of 116 wrong and the changed version none of 128. That is 12 pictures, too few to call it solved.
+- **The gain comes from copying the printed title and writing raised digits as such.** The new check in the pixels corrected nothing in the third test and held back 21 right numbers.
+- The third test has the same publishers as the second, so it says little about charts in another style.
+- The second run was interrupted by a crash, fixed in 0.2.2. The picture that caused it counts as a failure.
 - These charts are clean, so this says little about small or blurry ones.
 
 ### Drawn charts
@@ -168,17 +179,17 @@ A result looks like this (from the demo):
 
 - Gmail access is read-only. The pictures, and unless you turn it off the email's subject and text, go to Claude under your own account. Everything else stays on your computer. [Details](docs/security.md)
 - Text and pictures in emails are treated as hostile: Claude is started without any tools, and its start-up report is checked for that before every run.
-- If both readings take a raised footnote number for a digit in the same way, such as 161.4 for ¹61.4, the wrong value is confirmed. This happened on 1 of 8 test charts with footnotes.
+- If both readings take a raised footnote number for a digit in the same way, such as 161.4 for ¹61.4, and the check in the pixels misses the mark, the wrong value is confirmed.
 - Confirmed means that two AI models agree under strict rules. They come from the same company and see the same picture, so both can be wrong in the same way, most likely on small or blurry pictures.
 - Only pictures attached to or embedded in an email are read. Linked web pictures are counted, not loaded.
 - It is a personal research tool, not validated for regulated use, and not financial advice.
 
 ## Tests
 
-418 tests cover 99% of the code, branches included. They need no account and no network. CI runs them on Linux (Python 3.11 to 3.14), macOS and Windows, along with lint, type, package, dependency and private-data checks. [Testing strategy and defects found](docs/testing.md)
+470 tests cover 99% of the code, branches included. They need no account and no network. CI runs them on Linux (Python 3.11 to 3.14), macOS and Windows, along with lint, type, package, dependency and private-data checks. [Testing strategy and defects found](docs/testing.md)
 
 ## More
 
-[Architecture and design decisions](docs/architecture.md) · [Output format](docs/output.md) · [Validation](docs/validation.md) · External validation [1](docs/external-validation.md) and [2](docs/external-validation-2.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [How to cite](CITATION.cff)
+[Architecture and design decisions](docs/architecture.md) · [Output format](docs/output.md) · [Validation](docs/validation.md) · External validation [1](docs/external-validation.md), [2](docs/external-validation-2.md) and [3](docs/external-validation-3.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [How to cite](CITATION.cff)
 
 [Apache 2.0](LICENSE). Please keep the [NOTICE](NOTICE) if you pass it on.
