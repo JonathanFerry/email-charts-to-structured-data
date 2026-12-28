@@ -12,7 +12,7 @@ No email is involved. The `external` files are about real published charts, all 
 | `external.json` | live, Claude's readings of public domain charts | `python -m benchmark.external --live PICTURES --json FILE --answers FILE --yes-use-my-claude-account` |
 | `external-answers.json` | both readings and the result for each picture in that run | the same; shortened to what is scored |
 | `external2.json`, `external2-answers.json` | the same for the second set, of three publishers | `python -m benchmark.external2` with the same options |
-| `external3-old-answers.json`, `external3-new-answers.json` | live: the readings and results of version 0.2.2 and of the version after it on the third set | `python -m benchmark.external3 --live PICTURES --as old` and `--as new` |
+| `external3-old-answers.json`, `external3-new-answers.json` | live: the readings and results of versions 0.2.2 (old) and 0.3.0 (new) on the third set | `python -m benchmark.external3 --live PICTURES --as old` and `--as new` |
 | `external3.json` | both scored, and compared | `python -m benchmark.external3 --compare` |
 
 `tests/test_published_results.py` works out the live numbers again from the answers, and `tests/test_external.py`, `test_external2.py` and `test_external3.py` the external ones.

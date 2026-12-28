@@ -2,7 +2,7 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, a new middle number can change behaviour.
 
-## Unreleased
+## 0.3.0 - 2026-12-28
 
 Far more numbers are confirmed, because the readings now copy the printed title. The questions to Claude have changed.
 

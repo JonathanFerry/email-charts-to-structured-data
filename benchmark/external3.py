@@ -1,6 +1,6 @@
 """The third external set: published charts that neither version has seen, read by two versions of the program.
 
-    python -m benchmark.external3 --fetch FOLDER --archive FILE    # unpack the pictures and check them
+    python -m benchmark.external3 --fetch FOLDER [--archive FILE]    # download the pictures and check them
     python -m benchmark.external3 --live FOLDER --as new --workspace W1 --yes-use-my-claude-account
     python -m benchmark.external3 --live FOLDER --as old --program UNPACKED --workspace W2 --yes-use-my-claude-account
     python -m benchmark.external3 --compare                          # score the saved answers of both; no network
@@ -18,6 +18,7 @@ import json
 import os
 import sys
 import time
+import urllib.request
 import zipfile
 from typing import Any
 from unittest import mock
@@ -27,6 +28,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SET = os.path.join(HERE, "external3_set.json")
 LOCK = os.path.join(HERE, "external3.lock.json")
 RESULTS = os.path.join(HERE, "results")
+PICTURES = (
+    "https://github.com/JonathanFerry/email-charts-to-structured-data/releases/download/"
+    "v0.3.0/external3-pictures.zip"
+)
 
 
 def rules() -> str:
@@ -49,10 +54,14 @@ def check_lock() -> Json:
     return the_set
 
 
-def fetch(the_set: Json, folder: str, archive: str) -> None:
-    """Unpack the pictures and check each one. No release holds them yet; `external3_build` makes them."""
-    with open(archive, "rb") as fh:
-        data = fh.read()
+def fetch(the_set: Json, folder: str, archive: str = "") -> None:
+    """Download the pictures, or take a copy you already have, and check each one."""
+    if archive:
+        with open(archive, "rb") as fh:
+            data = fh.read()
+    else:
+        with urllib.request.urlopen(PICTURES, timeout=300) as r:
+            data = r.read()
     os.makedirs(folder, exist_ok=True)
     with zipfile.ZipFile(io.BytesIO(data)) as z:
         for f in (f for p in the_set["pictures"] for f in p["panels"]):
@@ -129,8 +138,8 @@ def path(side: str) -> str:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Two versions of the program on the same new charts.")
-    ap.add_argument("--fetch", metavar="FOLDER", help="put the pictures into this folder")
-    ap.add_argument("--archive", default="", help="with --fetch: the zip file with the pictures")
+    ap.add_argument("--fetch", metavar="FOLDER", help="download the pictures into this folder")
+    ap.add_argument("--archive", default="", help="with --fetch: a copy you already have")
     ap.add_argument("--live", metavar="FOLDER", help="read the pictures in this folder with Claude")
     ap.add_argument("--as", choices=("new", "old"), dest="side", default="new")
     ap.add_argument("--program", default="", help="folder that holds the email_charts to test")
@@ -143,10 +152,6 @@ def main() -> int:
     from . import external, run
 
     the_set, lock = check_lock(), external.load(LOCK)
-    if a.fetch and not a.archive:
-        ap.error(
-            "--fetch needs --archive: no release holds the pictures yet, external3_build makes them"
-        )
     if a.fetch:
         fetch(the_set, a.fetch, a.archive)
         print("All pictures are there and are the ones that were locked.")
