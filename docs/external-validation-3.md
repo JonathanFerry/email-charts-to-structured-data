@@ -96,7 +96,7 @@ One run of each version on 2026-12-28, side by side, with `claude-opus-5` and `c
 | 9 | `sb232f2` | the readings clashed on too many numbers, so the picture counts as too unclear. 0.2.2 confirmed all 9 |
 | 6 | `sb230f2f3`, `sb241f3f5` | group sizes such as `N=795,709`, which were not confirmed, and three values not listed |
 
-After this result, nothing in the program was changed.
+After this result, nothing in the program was changed but the version number: "the new version" is 0.3.0.
 
 ## What this does and doesn't show
 
@@ -115,8 +115,9 @@ This set has now been used too.
 ```bash
 python -m unittest tests.test_external3            # works out the numbers from the published answers; offline
 python -m benchmark.external3 --compare            # the same, printed in full
+python -m benchmark.external3 --fetch pictures     # downloads 4 MB from this project's release, checks every picture
 ```
 
-The pictures are not published yet, because that needs a release. [The builder](../benchmark/external3_build.py) makes them from the publishers' files; the set has the address and checksum of each archive, and the checksum of each picture. Every answer: [0.2.2](../benchmark/results/external3-old-answers.json), [new version](../benchmark/results/external3-new-answers.json). Every measure: [`external3.json`](../benchmark/results/external3.json).
+The run used the program at `f4feea8`. Version 0.3.0 is the same program with another version number, so a new run needs that commit to pass the lock. The pictures as used, with the SVG, CSV and JSON files of Our World in Data, are kept in the release. Every answer: [0.2.2](../benchmark/results/external3-old-answers.json), [new version](../benchmark/results/external3-new-answers.json). Every measure: [`external3.json`](../benchmark/results/external3.json).
 
 Sources: Agency for Healthcare Research and Quality, Healthcare Cost and Utilization Project, Statistical Briefs. National Center for Health Statistics. Our World in Data, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); the data source is named on each chart. None of them has a part in this project or endorses it.

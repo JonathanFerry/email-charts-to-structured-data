@@ -11,10 +11,10 @@ AI misreads numbers, and a wrong number looks just like a right one. So most of 
 
 ## At a glance
 
-Results of the [latest external test](docs/external-validation-3.md), on 65 new charts from three publishers, with the code after release 0.2.2:
+Results of the [latest external test](docs/external-validation-3.md), on 65 new charts from three publishers, read by version 0.3.0:
 
 - **All 685 confirmed numbers were right.** That doesn't mean there are never wrong ones: earlier tests found some.
-- **91.1% of the printed numbers were confirmed** (685 of 752; target 75%). Release 0.2.2 confirmed 60.4% of the same numbers, and 3 wrong ones.
+- **91.1% of the printed numbers were confirmed** (685 of 752; target 75%). Version 0.2.2 confirmed 60.4% of the same numbers, and 3 wrong ones.
 - **99.6% of the printed numbers were listed correctly**, confirmed or not (749 of 752).
 - **The answers were not made by AI.** They come from the publishers' own documents and data, among them two US health agencies, NCHS and AHRQ.
 - **Two models agreeing is no proof.** Both can make the same mistake, and on charts with raised footnotes they did in earlier tests. [All results and limits](#how-accurate-is-it)
@@ -80,11 +80,11 @@ The target, set before the first test, is that 97.5% of confirmed numbers are ri
 
 ### Real published charts
 
-**The program was tested three times on real published charts it had not seen. The first two times it met six of seven criteria and missed the same one: too few numbers confirmed. After a change it met all seven.** The answers come from the publishers' own documents and data, not from an AI. The charts, the scoring and the criteria were locked first.
+**The program was tested three times on real published charts it had not seen. The first two times it met six of seven criteria and missed the same one: too few numbers confirmed. Version 0.3.0 met all seven.** The answers come from the publishers' own documents and data, not from an AI. The charts, the scoring and the criteria were locked first.
 
-In the [third test](docs/external-validation-3.md), release 0.2.2 and the changed version read the same 65 charts:
+In the [third test](docs/external-validation-3.md), versions 0.2.2 and 0.3.0 read the same 65 charts:
 
-| Same new charts | Needed | 0.2.2 | After the change | Difference |
+| Same new charts | Needed | 0.2.2 | 0.3.0 | Difference |
 |---|---|---|---|---|
 | Confirmed numbers right (precision) | 97.5% | 454 of 457 (99.3%) | **685 of 685** | +0.7 points (0.0 to 2.3): could be chance |
 | Printed numbers confirmed (recall) | 75% | 454 of 752 (60.4%): **missed** | **685 of 752 (91.1%; 83.5 to 97.0%)** | **+30.7 points (12.6 to 48.3)** |
@@ -101,7 +101,7 @@ The two tests before:
 
 In brackets: 95% intervals by picture. In the second set, the one for confirmed numbers goes down to 94.9%, so the true share may be below the target. Don't compare the columns: the charts differ. NCHS and AHRQ are the US National Center for Health Statistics and the Agency for Healthcare Research and Quality.
 
-- **Still check confirmed numbers on charts with raised footnotes.** On those, 6 of 29 were wrong in the second test, such as 161.4 for ¹61.4. In the third, 0.2.2 had 3 of 116 wrong and the changed version none of 128. That is 12 pictures, too few to call it solved.
+- **Still check confirmed numbers on charts with raised footnotes.** On those, 6 of 29 were wrong in the second test, such as 161.4 for ¹61.4. In the third, 0.2.2 had 3 of 116 wrong and 0.3.0 none of 128. That is 12 pictures, too few to call it solved.
 - **The gain comes from copying the printed title and writing raised digits as such.** The new check in the pixels corrected nothing in the third test and held back 21 right numbers.
 - The third test has the same publishers as the second, so it says little about charts in another style.
 - The second run was interrupted by a crash, fixed in 0.2.2. The picture that caused it counts as a failure.
