@@ -122,8 +122,8 @@ class Saving(Case):
         return [(x["value"], x["status"]) for x in got]
 
     def test_a_footnote_kept_by_both_readings(self):
-        ai = Claude(reading(chart("AAA", "\u00b910.7", "\u00b9,\u00b214.5", "14.8*")))
-        want = [(v, CORROBORATED) for v in ("10.7", "14.5", "14.8")]
+        ai = Claude(reading(chart("AAA", "\u00b910.7", "\u00b9,\u00b214.5", "34.8*")))
+        want = [(v, CORROBORATED) for v in ("10.7", "14.5", "34.8")]
         self.assertEqual(self.saved(ai), want)
 
     def test_a_footnote_on_a_number_confirmed_by_the_second_look(self):
@@ -255,8 +255,8 @@ class PublishedReadings(unittest.TestCase):
         got = external_score.summarise(self.pictures, results)["all"]
         right = got["confirmed numbers right"]
         self.assertEqual(
-            (right["good"], right["of"]), (356, 356)
-        )  # 279 of 279 with the rules of 0.2.1
+            (right["good"], right["of"]), (373, 373)
+        )  # 279 of 279 with the rules of 0.2.1, 356 of 356 with those of 0.2.2
 
     def test_no_two_figures_of_the_set_are_one_chart(self):
         titles = [titled(f["title"], "") for p in self.pictures for f in p["panels"]]

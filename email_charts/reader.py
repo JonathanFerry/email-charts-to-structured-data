@@ -42,6 +42,7 @@ READ = obj(
     is_chart={"type": "boolean"},
     charts=arr(
         obj(
+            title=S,
             symbol=S,
             timeframe=S,
             chart_date=S,
@@ -73,12 +74,15 @@ READ_PROMPT = (
     "These are views of one image from an email: the whole image first, then enlarged overlapping tiles if any "
     "(left to right, top to bottom). Use the tiles to read digits and the whole image to see what belongs together. "
     "Record what each chart in it says. If there is no chart, or only tables or boxes of figures, set is_chart to false and leave charts empty.\n"
+    "- title: the title printed over or under this chart, copied word for word with its figure number and everything after "
+    'a colon or comma, else "". Never a summary of your own, the notes below the chart, or the heading of the page or of an axis.\n'
     "- symbol: exactly as printed, or the name of the data series. timeframe: the bar size if printed "
     '(Daily, Weekly, 15 min), else "".\n'
-    '- chart_date: last date with actual data, not forecasts, as YYYY-MM-DD, or YYYY-MM if that is all you can tell, else "".\n'
+    "- chart_date: last date with actual data, not forecasts, as YYYY-MM-DD, or YYYY-MM or YYYY if that is all you can tell. "
+    'Often only the title or a note says it: give it here too. "" if nothing does.\n'
     '- source: the site, author or platform named on the image, else "".\n'
     "- symbol is never a label of the screen or window itself, such as F4.\n"
-    "- shows: what is plotted, in a few words, such as the title or series names. Nothing about dates, direction, "
+    "- shows: what is plotted: the words of the title if there is one, also if given above, else a few words or the series names. Nothing about dates, direction, "
     "rises, falls, value or meaning, and not whether it is drawn as candlesticks, bars or a line.\n"
     "- first_year, last_year: the years at the left and right ends of the plotted data, as YYYY. The data may start after "
     'the axis does. "" unless dates are printed.\n'
@@ -86,10 +90,13 @@ READ_PROMPT = (
     'between: up, down, or flat if within a tenth of the chart height. "" if there are several panels or main lines, or no time axis.\n'
     "- levels: each number marked on the chart by a line, label, coloured tag or arrow, copied digit for digit with its sign. "
     "Write ladder labels as printed, such as 61.80% (138.20). "
+    "Totals and counts printed beside a bar or its name belong to it: list them too. "
     "Leave out plain axis numbers, including round ones beside a lower panel, numbers that belong to another window, and the "
     "quote line (open, high, low, bid, ask, volume), but keep the last price.\n"
     "  Read each label on its own: two labels close together often differ by a digit. Check a tag against its height on "
     "the axis. Write ? for every digit that is covered or unclear, such as 12?.45, and never a digit you are guessing.\n"
+    "  Small raised digits or signs beside a number are footnote marks, not part of it. Look at the size and height of the "
+    "first character of each number. Write raised ones as superscripts, such as \u00b9 or \u00b2\u02d2\u00b3 before 12.5, never as ordinary digits.\n"
     "A faded number that is part of the axis is not a tag. Two ladders or fans can repeat the same percentages: list both.\n"
     "  what: only what carries the number: line, tag, ladder level, fan level, arrow, point label, cursor readout or "
     "last price. A number in a box that follows the cursor is a cursor readout, not the last price. No colours, dates or meaning.\n"
