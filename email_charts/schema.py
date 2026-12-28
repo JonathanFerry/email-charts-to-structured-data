@@ -25,7 +25,9 @@ OBSERVED = "observed"  # one model read it; nothing has checked it
 CORROBORATED = (
     "corroborated"  # two different models read the same value, role and chart, separately
 )
-SECOND_LOOK = "second_look"  # both models then picked it out from altered copies
+SECOND_LOOK = (
+    "second_look"  # both models then picked it out from altered copies, or read it enlarged
+)
 INFERRED = "inferred"  # not (fully) read: worked out from the other levels of a percentage ladder
 DISPUTED = "disputed"  # the evidence conflicts
 UNCONFIRMED = "unconfirmed"  # not enough evidence either way
@@ -117,6 +119,8 @@ def _chart(value: Any, n: int) -> Json:
     lists = ("written_notes", "indicators", "uncertain")
     c = _object(value, f"chart {n}", (*METADATA, "levels", *lists))
     out: Json = {k: _text(c[k], k) for k in METADATA}
+    if "title" in c:  # readings saved by earlier versions have none
+        out["title"] = _text(c["title"], "title")
     for k in lists:
         out[k] = [t for t in (_text(x, k) for x in _list(c[k], k)) if t]
     if out["chart_date"] and not check_date(out["chart_date"]):
@@ -162,6 +166,18 @@ def sort_labels(answer: Any, n: int) -> list[str]:
     """A label per thumbnail. Skipped or contradictory ones become "unsure", which means they get read."""
     got = _numbered(answer, n, "label", LABELS)
     return [got.get(k, "unsure") for k in range(1, n + 1)]
+
+
+def raised(answer: Any, n: int) -> dict[int, Json]:
+    """What each enlarged label says. A number answered twice, or out of range, has no answer."""
+    items = _list(_object(answer, "the answer", ("items",))["items"], "items", 10 * n + 50)
+    got: dict[int, list[Json]] = {}
+    for i in items:
+        i = _object(i, "an entry", ("number", "raised", "value"))
+        _need(type(i["number"]) is int, "an entry's number is not a whole number")
+        said = {k: _text(i[k], f"an entry's {k}", MAX_VALUE) for k in ("raised", "value")}
+        got.setdefault(i["number"], []).append(said)
+    return {k: v[0] for k, v in got.items() if 1 <= k <= n and len(v) == 1}
 
 
 def verdicts(answer: Any, n: int) -> dict[int, str]:

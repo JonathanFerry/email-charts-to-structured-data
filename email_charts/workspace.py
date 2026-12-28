@@ -12,7 +12,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any
 
-from . import merge, numbers, reader, schema, store
+from . import footnotes, merge, numbers, reader, schema, store
 from .config import Config
 from .errors import WorkspaceError
 from .schema import Json
@@ -189,6 +189,13 @@ def _backed(x: Json, c: Json, r: Json) -> bool:
         found = all(
             _pair(s) in own for s, own in zip(x["evidence"][-1]["readings"], raw, strict=True)
         )
+    elif "enlarged" in x["evidence"][-1]:
+        mark = x["evidence"][-1]["enlarged"][0]["raised"]
+        found = any(
+            what == x["what"] and footnotes.reads(v, mark, x["value"])
+            for own in raw
+            for v, what in own
+        )
     else:
         plain = [[(numbers.unmarked(v), what) for v, what in own] for own in raw]
         found = any(_pair(x) in own for own in plain)
@@ -288,6 +295,8 @@ def _level_proved(x: Json, distinct: bool) -> bool:
     if x["status"] == schema.CORROBORATED:
         said = steps[-1]["readings"]
         return distinct and len(said) == 2 and all(said) and _same_label(x, *said)
+    if x["status"] == schema.SECOND_LOOK and "enlarged" in steps[-1]:
+        return distinct and footnotes.proved(x["value"], steps[-1]["enlarged"], steps[-1]["pixels"])
     if x["status"] == schema.SECOND_LOOK:
         votes = steps[-1]["votes"]
         real = [v for v in votes if v["real"] is True]
@@ -327,7 +336,8 @@ def _partial_ok(r: Json) -> bool:
     elif not _call_ok(call) or call["requested"] != r["asked"]:
         return False
     if "answer" in r:  # one model's second look
-        schema.verdicts(r["answer"], 10**6)  # raises if it can't be used
+        # raises if it can't be used
+        (schema.raised if r["email"] == "enlarged labels" else schema.verdicts)(r["answer"], 10**6)
         return True
     return _reading_ok(r["reading"])
 

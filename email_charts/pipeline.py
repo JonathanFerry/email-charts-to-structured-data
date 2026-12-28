@@ -15,6 +15,7 @@ from typing import Any, TypeVar
 from . import (
     __version__,
     crosscheck,
+    footnotes,
     images,
     ladder,
     mailtext,
@@ -287,13 +288,20 @@ def _read(
 
     def look(model: str, imgs: list[str], prompt: str, schema_: Json, timeout: int = 0) -> Any:
         """One model's second look: retried by itself and saved, like a reading."""
-        key = (name, model, hashlib.sha256(prompt.encode()).hexdigest()[:16], "second look")
+        kind, check = (
+            ("enlarged labels", schema.raised)
+            if schema_ is footnotes.ANSWERS
+            else ("second look", schema.verdicts)
+        )
+        # What is shown depends on the readings too, so it is part of the key.
+        shown = hashlib.sha256("|".join([prompt, *imgs]).encode()).hexdigest()[:16]
+        key = (name, model, shown, kind)
         if saved and (old := saved.get(key)) and old["call"]["model"]:  # a nameless one can't count
             return old["answer"], old["call"]
 
         def request() -> tuple[Json, Json]:
             got, facts = ask(model, imgs, prompt, schema_)
-            schema.verdicts(got, crosscheck.asked(prompt))  # raises if it is not usable at all
+            check(got, crosscheck.asked(prompt))  # raises if it is not usable at all
             return got, _by(model, facts)
 
         got, facts = run.call(request)
@@ -319,8 +327,12 @@ def _read(
     else:
         try:
             asked = (cfg.read_model, cfg.second_model)
+            enlarged = footnotes.settle(result, _open(cfg, name), asked, look)
+            calls += enlarged
             more = crosscheck.settle(result, asked, views, look)
             calls += more
+            if enlarged:
+                second_look = "done"
             if more:
                 known = len(more) == 1 or reader.different([c.get("model") for c in more])
                 second_look = "done" if known else crosscheck.SAME_MODEL

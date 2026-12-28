@@ -56,6 +56,7 @@ class Pair(NamedTuple):
     conflict: str = ""  # the identifying field the readings disagree on
     certain: bool = True  # False: other panels match just as well
     known: bool = True  # False: nothing shows that they are the same chart
+    by_numbers: bool = False  # the names differ in wording; the numbers printed on it settled it
 
 
 def _words(text: str) -> set[str]:
@@ -75,10 +76,34 @@ def _overlap(a: set[str], b: set[str]) -> float:
 def same_name(x: Json, y: Json) -> bool:
     """The same symbol, or the same title, which one reader may have put in the description. Two whole titles are
     compared only as titles: they share most of their words also when they are two figures of one report."""
+    if printed := _printed(x, y):
+        return printed == "same"
     if numbers.same_chart_title(x["symbol"], x["shows"], y["symbol"], y["shows"]):
         return True
     titles = numbers.is_title(x["symbol"]) and numbers.is_title(y["symbol"])
     return not titles and numbers.same_symbol(x["symbol"], y["symbol"])
+
+
+def _title(c: Json) -> str:
+    return str(c.get("title", ""))  # older readings were not asked for it
+
+
+def _said_about(c: Json) -> str:
+    return f"{c['symbol']}; {_title(c)}; {c['shows']}"
+
+
+def _printed(x: Json, y: Json) -> str:
+    """What the printed titles say, as each reader copied them: "same", "other", or "" if they don't settle it."""
+    a, b, one, two = _title(x), _title(y), _said_about(x), _said_about(y)
+    if not (numbers.is_title(a) and numbers.is_title(b)):
+        return ""
+    if numbers.other_years(a, b):
+        return "other"
+    if numbers.same_printed_title(a, b, one, two):
+        # Panels under one common title have names of their own: "Germany" and "France".
+        named = numbers.mentioned(x["symbol"], two) or numbers.mentioned(y["symbol"], one)
+        return "same" if named or numbers.same_symbol(x["symbol"], y["symbol"]) else ""
+    return "other" if numbers.contradict(a, one, b, two) else ""
 
 
 def conflict(x: Json, y: Json) -> str:
@@ -108,6 +133,10 @@ def identified(x: Json, y: Json) -> bool:
     That a picture has only one chart is not enough: each reading may have picked something else in it."""
     if x["symbol"] and y["symbol"]:
         return same_name(x, y)
+    if printed := _printed(x, y):
+        return printed == "same"
+    if numbers.is_title(_title(x)) and numbers.is_title(_title(y)):
+        return False  # two whole titles, and not one: like descriptions don't outweigh that
     p, q = (_words(c["shows"]) - _GENERAL for c in (x, y))
     here, there = p & numbers.PLACES, q & numbers.PLACES
     if here and there and not here & there:
@@ -130,10 +159,69 @@ def _likeness(x: Json, y: Json) -> float:
     return 0.01 + symbol + exact + bars + 2 * share + 0.5 * shows
 
 
+def _printed_values(c: Json) -> set[str]:
+    """The numbers on a chart that can tell it from others."""
+    good = (
+        x["value"]
+        for x in c["levels"]
+        if not why_not_a_number(x["value"], x["what"]) and numbers.distinctive(x["value"])
+    )
+    return {plain(v) for v in good}
+
+
+SHARED, OF_FEWER, OF_ALL = 4, 0.8, 0.5
+
+
+def _same_by_numbers(a: list[Json], b: list[Json], i: int, j: int) -> bool:
+    """Are two charts one although their titles are worded differently? It takes all of this:
+
+    - Each reading, apart from the other, has mostly the same numbers on it: at least four that are not round, four
+      fifths of the shorter list and half of all. Equal numbers on an axis or a ladder don't count.
+    - At least one name is a printed title, and the descriptions share at least half of the shorter one's words.
+      Two ticker symbols that differ are two series, whatever the numbers.
+    - Nothing in the titles speaks against it: figure number, year, place, group of people, age, breakdown, or a word
+      such as "severe" or "change" that only one reading has.
+    - No other chart in the picture has half as many of the numbers, or fits the words as well.
+    """
+    x, y = a[i], b[j]
+    names = ["; ".join(t for t in (_title(c), c["symbol"]) if t) for c in (x, y)]
+    if not any(numbers.is_title(c["symbol"]) or numbers.is_title(_title(c)) for c in (x, y)):
+        return False
+    one_title = numbers.same_printed_title(_title(x), _title(y), _said_about(x), _said_about(y))
+    if numbers.contradict(names[0], _said_about(x), names[1], _said_about(y), telling=not one_title):  # fmt: skip
+        return False
+    vx, vy = _printed_values(x), _printed_values(y)
+    shared = vx & vy
+    if len(shared) < SHARED or numbers.evenly_spaced(shared):
+        return False
+    if len(shared) < OF_FEWER * min(len(vx), len(vy)) or len(shared) < OF_ALL * len(vx | vy):
+        return False
+
+    def words(p: Json, q: Json) -> float:
+        one, two = (numbers.content(_said_about(c)) - _GENERAL for c in (p, q))
+        return len(one & two) / min(len(one), len(two)) if len(one & two) >= 2 else 0.0
+
+    fit = words(x, y)
+    others = [(x, c) for k, c in enumerate(b) if k != j] + [(c, y) for k, c in enumerate(a) if k != i]  # fmt: skip
+    return fit >= 0.5 and not any(
+        2 * len(_printed_values(p) & _printed_values(q)) >= len(shared) or words(p, q) >= fit
+        for p, q in others
+    )
+
+
+def _pair(a: list[Json], b: list[Json], i: int, j: int, clash: str, certain: bool = True) -> Pair:
+    known = identified(a[i], b[j])
+    if certain and (clash == "symbol" or (not clash and not known)) and _same_by_numbers(a, b, i, j):  # fmt: skip
+        rest = conflict({**a[i], "symbol": ""}, {**b[j], "symbol": ""})  # timeframe, what is shown
+        if not rest and not (clash and _twin_conflict(a, b, i, j)):
+            return Pair(i, j, by_numbers=True)
+    return Pair(i, j, clash, certain, known)
+
+
 def pairs(a: list[Json], b: list[Json]) -> list[Pair]:
     """One-to-one, best evidence first. Charts without a counterpart are left out."""
     if len(a) == len(b) == 1:
-        return [Pair(0, 0, conflict(a[0], b[0]), known=identified(a[0], b[0]))]
+        return [_pair(a, b, 0, 0, conflict(a[0], b[0]))]
     scores = {
         (i, j): s
         for i, x in enumerate(a)
@@ -157,7 +245,7 @@ def pairs(a: list[Json], b: list[Json]) -> list[Pair]:
         while group:
             i, j = min(group, key=lambda k: (abs(k[0] - k[1]), k))
             clash = conflict(a[i], b[j]) or _twin_conflict(a, b, i, j)
-            out.append(Pair(i, j, clash, not doubt, identified(a[i], b[j])))
+            out.append(_pair(a, b, i, j, clash, not doubt))
             group = [k for k in group if k[0] != i and k[1] != j]
             todo = {k: s for k, s in todo.items() if k[0] != i and k[1] != j}
     return sorted(out)
@@ -485,6 +573,7 @@ def single(a: Json) -> Json:
     }
 
 
+BY_NUMBERS = "the titles are worded differently; the numbers on it, and nothing against it, show that it is one chart"
 UNKNOWN_CHART = "neither a shared name nor the description shows that both readings mean this chart"
 ONE_SIDED = "only one of two readings has it on this chart"
 ONE_READING = "this chart was described in only one of two readings"
@@ -493,7 +582,7 @@ ONE_READING = "this chart was described in only one of two readings"
 def readings(a: Json, b: Json, distinct: bool = True) -> Json:
     """Merge two whole results. `distinct` is False unless the answers are known to come from two different models."""
     charts, used_a, used_b = [], set(), set()
-    for i, j, clash, certain, known in pairs(a["charts"], b["charts"]):
+    for i, j, clash, certain, known, by_numbers in pairs(a["charts"], b["charts"]):
         x, y = a["charts"][i], b["charts"][j]
         used_a.add(i)
         used_b.add(j)
@@ -507,6 +596,10 @@ def readings(a: Json, b: Json, distinct: bool = True) -> Json:
             notes.append("the readings list several similar charts; which is which is unclear")
         c = {**fields, "levels": lv, "written_notes": written, "indicators": studies}
         c["match"] = _match(clash, certain, known, distinct)
+        if any(titles := [_title(x), _title(y)]):
+            c["match"]["titles"] = titles
+        if by_numbers:
+            c["match"]["by"] = BY_NUMBERS
         charts.append((i, {**c, "uncertain": unsure + notes + n1 + n2 + more, "metadata": status}))
     for side, r, used in ((0, a, used_a), (1, b, used_b)):
         for i, c in enumerate(r["charts"]):

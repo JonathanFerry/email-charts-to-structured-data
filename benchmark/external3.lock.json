@@ -1,0 +1,13 @@
+{
+ "set_sha256": "aaf4a6cbb418bc3a049081ea6fa9d4d9dbe393a8ee8b1c5432545064ff926285",
+ "rules_sha256": "f94d092147b0bff8d50cdc0ecf7e19dda34941688a7209f2dd26e2320c21160a",
+ "programs": {
+  "new": "d52b0714c7616a1a8a3e0681ca987f17fceff4ee4a3a6e3bbd0c89c8a1f301a0",
+  "old": "1d3f2aecbf83d4ffd3e0c669ecfd822a65fecb4bcf4c1b0a683bc0450ac47bc5"
+ },
+ "old_version": "v0.2.2",
+ "pictures": 54,
+ "charts": 65,
+ "printed_values": 752,
+ "locked": "2026-12-28"
+}

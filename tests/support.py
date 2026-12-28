@@ -13,7 +13,7 @@ from email.message import EmailMessage
 
 from PIL import Image, ImageDraw
 
-from email_charts import config, crosscheck, fetch, pipeline, reader, store
+from email_charts import config, crosscheck, fetch, footnotes, pipeline, reader, store
 
 
 def picture(seed=0, size=(800, 500), text=""):
@@ -26,6 +26,20 @@ def picture(seed=0, size=(800, 500), text=""):
     ]
     d.line(pts, fill="navy", width=3)
     d.text((40, 20), f"TEST{seed} {text}", fill="black", font_size=20)
+    return im
+
+
+def labels(*rows, size=26, ink="black", paper="white"):
+    """A picture of printed labels, each (raised mark, number) on a line of its own, as a bar chart prints them."""
+    im = Image.new("RGB", (420, 60 + 60 * len(rows)), paper)
+    d = ImageDraw.Draw(im)
+    for n, (mark, value) in enumerate(rows):
+        x, y = 160, 40 + 60 * n
+        d.rectangle((20, y + 2, 100, y + size), fill="steelblue")
+        if mark:
+            d.text((x, y - 0.08 * size), mark, fill=ink, font_size=0.62 * size)
+            x += d.textlength(mark, font_size=0.62 * size) + 0.04 * size
+        d.text((x, y), value, fill=ink, font_size=size)
     return im
 
 
@@ -129,18 +143,24 @@ def asked_about(prompt):
 
 
 class Claude:
-    """Answers from a script. `readings` maps a model to its reading, or is one reading for all."""
+    """Answers from a script. `readings` maps a model to its reading, or is one reading for all. `enlarged` is what the
+    enlarged labels say, as (raised, value), also by model or for all."""
 
-    def __init__(self, readings=None, label="chart", real=(), fail=None):
+    def __init__(self, readings=None, label="chart", real=(), fail=None, enlarged=()):
         self.readings = readings if readings is not None else reading(chart("AAA", "1,234.50"))
         self.label, self.real, self.fail = label, set(real), fail or {}
-        self.calls = []
+        self.calls, self.enlarged = [], enlarged
 
     def count(self, kind):
         return sum(k == kind for k, _ in self.calls)
 
     def __call__(self, model, imgs, text, schema, timeout=0):
-        kind = {id(reader.SORT): "sort", id(reader.READ): "read"}.get(id(schema), "look")
+        kinds = {
+            id(reader.SORT): "sort",
+            id(reader.READ): "read",
+            id(footnotes.ANSWERS): "enlarged",
+        }
+        kind = kinds.get(id(schema), "look")
         self.calls.append((kind, model))
         err = self.fail.get((kind, model), self.fail.get(kind))
         if err:
@@ -151,6 +171,10 @@ class Claude:
         if kind == "read":
             r = self.readings
             return json.loads(json.dumps(r if "charts" in r else r[model])), facts
+        if kind == "enlarged":
+            said = self.enlarged[model] if isinstance(self.enlarged, dict) else self.enlarged
+            items = [{"number": n, "raised": m, "value": v} for n, (m, v) in enumerate(said, 1)]
+            return {"items": items}, facts
         assert schema is crosscheck.ANSWERS
         items = [
             {"number": n, "answer": "yes" if v in self.real else "no"} for n, v in asked_about(text)

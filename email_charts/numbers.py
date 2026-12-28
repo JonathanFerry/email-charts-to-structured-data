@@ -557,6 +557,117 @@ def same_chart_title(name: str, shows: str, other_name: str, other_shows: str) -
     )
 
 
+_AGES = re.compile(r"\b([0-9]{1,2})\s*(?:[-\u2013]|to)\s*([0-9]{1,2})\b")
+_AND_OLDER = re.compile(r"\b([0-9]{1,2})(?:\s*\+| (?:years )?(?:and|or) (?:older|over)\b)", re.I)
+_YEAR = re.compile(r"\b(?:19|20)[0-9]{2}\b")
+_GROUPED_BY = re.compile(r"\bby\s+([^:;(|]*)", re.I)
+# If only one of two readings has one of these in the title, they may be about two charts of one report.
+_TELLING = frozenset(
+    "severe change difference ratio cumulative projected forecast not no non without except excluding ex real "
+    "adjusted unadjusted".split()
+)
+
+
+def _ages(text: str) -> set[str]:
+    return {f"{a}-{b}" for a, b in _AGES.findall(text)} | {f"{a}+" for a in _AND_OLDER.findall(text)}  # fmt: skip
+
+
+def contradict(
+    title: str, said: str, other_title: str, other_said: str, telling: bool = True
+) -> bool:
+    """Is there anything that speaks against two differently worded descriptions meaning one chart? `title` is the
+    name and printed title in one reading, `said` all it wrote about the chart. Used only beside other evidence:
+    that nothing speaks against it shows nothing yet. `telling` is False if the printed title is the same, so that a
+    word such as "without" can only come from how the name was worded."""
+    figures = [
+        {m.lower() for part in t.split("; ") for m in _FIGURE.findall(part)}
+        for t in (title, other_title)
+    ]
+    groups = [set(_title(" ".join(_GROUPED_BY.findall(t)))) for t in (title, other_title)]
+    pairs: list[list[set[str]]] = [
+        figures,
+        groups,
+        [set(_YEAR.findall(t)) for t in (title, other_title)],
+        [_ages(t) for t in (title, other_title)],
+        [set(_tokens(t) & PLACES) for t in (title, other_title)],
+        [set(_money(t)) for t in (title, other_title)],
+        *(
+            [{min(g) for g in people if set(g) & _title(t)} for t in (title, other_title)]
+            for people in _PEOPLE
+        ),
+    ]
+    if any(x and y and not x & y for x, y in pairs):
+        return True
+    if not telling:
+        return False
+    mine, theirs = _tokens(title) & _TELLING, _tokens(other_title) & _TELLING
+    return bool(mine - _tokens(other_said) or theirs - _tokens(said))
+
+
+def content(text: str) -> set[str]:
+    """The words of a text that carry meaning."""
+    return _title(text)
+
+
+def same_printed_title(a: str, b: str, said_a: str, said_b: str) -> bool:
+    """Did both readers copy one printed title?"""
+    return is_title(a) and is_title(b) and (_same_title(a, b, said_a, said_b) or _runs_on(a, b))
+
+
+def _runs_on(a: str, b: str) -> bool:
+    """Is it one title with the same figure number, where one reader went on copying into the notes below it?"""
+    one, two = (_FIGURE.match(t) for t in (a, b))
+    if not (one and two and one[1].lower() == two[1].lower()):
+        return False
+    short, long = sorted((re.findall(r"\w+", t.lower()) for t in (a, b)), key=len)
+    # Notes are a sentence of their own. "by sex" or "Among Men" after the title would make it another chart.
+    rest = max(a, b, key=len)[len(min(a, b, key=len).rstrip(" .")) :]
+    first = re.match(r"[\W\d]*([A-Z][A-Za-z]+)\b", rest)
+    return (
+        long[: len(short)] == short
+        and first is not None
+        and first[1].lower()
+        not in {"among", "by", "in", "for", "and", "of", "with", "without", "per", "versus"}
+        and len(re.findall(r"[A-Za-z]+", rest)) >= 4
+    )
+
+
+def other_years(a: str, b: str) -> bool:
+    """Do both titles give years, and none in common? 2014 and 2014-2024 can be one title cut short."""
+    x, y = set(_YEAR.findall(a)), set(_YEAR.findall(b))
+    return bool(x and y and not x & y)
+
+
+def mentioned(name: str, said: str) -> bool:
+    return _title(name, said) <= _title(said, name)
+
+
+# Every percentage ladder has these.
+_LADDER = frozenset(
+    "12.5% 14.6% 23.6% 33.33% 38.2% 61.8% 66.66% 70.7% 76.4% 78.6% 87.5% 88.6% 127.2% 138.2% 141.4% 161.8% 261.8% "
+    "361.8% 423.6%".split()
+)
+
+
+def distinctive(value: str) -> bool:
+    """A number that two charts would hardly share by chance: not a round one, nor a step of a ladder."""
+    t = plain(value).rstrip("%")
+    if (
+        plain(value) in _LADDER
+        or SHARE.match(plain(value))
+        or not re.fullmatch(r"-?[0-9]+(\.[0-9]+)?", t)
+    ):
+        return False
+    whole = t.lstrip("-")
+    return "." in whole or (len(whole) > 1 and int(whole) % 5 != 0)
+
+
+def evenly_spaced(values: set[str]) -> bool:
+    """An axis: 2.5, 5.0, 7.5, 10.0."""
+    ns = sorted(float(plain(v).rstrip("%")) for v in values)
+    return len({round(b - a, 6) for a, b in zip(ns, ns[1:], strict=False)}) <= 1
+
+
 # What a description says is plotted. Two descriptions that name different ones are two charts.
 _PLOTTED = (
     ("valuation", r"\b(valuations?|p/?e|cape|price[- ]to[- ]\w+|earnings multiples?)\b"),

@@ -14,7 +14,7 @@ Every number has exactly one `status`. Only the two marked "yes" count as confir
 | Status | Confirmed | What it means |
 |---|---|---|
 | `corroborated` | yes | two models known to be different read the same number, on the same chart and a compatible kind of label, separately |
-| `second_look` | yes | one reading missed it on a chart both describe; then two models known to be different picked it out and rejected two altered copies |
+| `second_look` | yes | one reading missed it on a chart both describe; then two models known to be different picked it out and rejected two altered copies. Or a raised footnote number stands before it, and both read mark and number apart in an enlarged copy |
 | `observed` | no | read once, or twice without knowing that two different models answered |
 | `inferred` | no | hidden or doubtful, worked out from the other labels of a percentage ladder |
 | `disputed` | no | the evidence conflicts: other digits, another kind of label, another chart, or the arithmetic |
@@ -33,7 +33,7 @@ Every number has exactly one `status`. Only the two marked "yes" count as confir
 | `image`, `image_sha256` | the file in `workspace/images/` and the hash of its original content |
 | `repeat` | the same picture was read with another email |
 | `symbol`, `timeframe`, `chart_date`, `source`, `shows`, `first_year`, `last_year`, `direction` | what the chart is |
-| `match` | whether both readings describe this chart, and if not, why |
+| `match` | whether both readings describe this chart, and if not, why; `titles`, the printed title as each copied it; `by`, if the numbers settled it although the titles are worded differently |
 | `metadata` | for each fact about the chart: its status and what each reading said |
 | `levels` | the numbers; see below |
 | `written_notes`, `indicators`, `uncertain`, `arithmetic` | text on the chart, studies, doubts, and what the arithmetic check found |
@@ -43,7 +43,7 @@ Every number has exactly one `status`. Only the two marked "yes" count as confir
 | `presence` | whether both readings found a chart |
 | `provenance` | email read with, the models that answered (`models`, `""` if unknown) and the names that were asked for (`models_requested`), the names an unfinished 0.2 had recorded (`models_recorded_before`, see [below](#older-workspaces)), Claude Code version, tool version, settings and prompt codes, time, second look, and where the original readings are |
 
-Each entry of `levels` has `id`, `value`, `what` (the reader's words), `role` (the kind of label), `status`, `sure` (true if confirmed, kept for older programs) and `evidence`: every step that led to the status, with both original readings, the arithmetic, and each model's answer about the real number and its altered copies.
+Each entry of `levels` has `id`, `value`, `what` (the reader's words), `role` (the kind of label), `status`, `sure` (true if confirmed, kept for older programs) and `evidence`: every step that led to the status, with both original readings, the arithmetic, and each model's answer about the real number and its altered copies. After a footnote check, `enlarged` has what each model read in the enlarged label, and `pixels` how many raised and full-size characters were counted in it.
 
 `charts.jsonl` can be worked out again from `workspace/reads.jsonl`, which keeps the original answers under `raw`. IDs stay the same unless an image is read again.
 
