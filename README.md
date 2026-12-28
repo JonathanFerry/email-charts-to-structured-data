@@ -9,6 +9,18 @@ Some newsletters and people send their best information as pictures of charts, w
 
 AI misreads numbers, and a wrong number looks just like a right one. So most of this project is about knowing which numbers to trust: two models read each chart separately, a set of rules compares them, and every number carries a status and the evidence behind it.
 
+## At a glance
+
+Results of the [latest external test](docs/external-validation-2.md), on 50 new charts from three publishers:
+
+- **98.6% of the confirmed numbers were right** (418 of 424).
+- **67.8% of the printed numbers were confirmed** (418 of 617). The target was 75%, so this was missed. The other six of the seven criteria, all set beforehand, were met.
+- **96.6% of the printed numbers were listed correctly**, confirmed or not (596 of 617).
+- **The answers were not made by AI.** They come from the publishers' own documents and data, among them two US health agencies, NCHS and AHRQ.
+- **Two models agreeing is no proof.** Both can make the same mistake, and on charts with raised footnotes they did. [All results and limits](#how-accurate-is-it)
+
+The software itself has 418 tests, which cover 99% of the code, branches included.
+
 ```mermaid
 flowchart LR
     G[Gmail<br>read-only] --> F[Fetch new emails] --> S[Sort charts from<br>other pictures]
@@ -64,7 +76,38 @@ sonnet  371.75  altered  no
 
 ## How accurate is it?
 
-The target, set before the first test, is that 97.5% of confirmed numbers are right. Four versions were tested, each on charts it had not seen:
+The target, set before the first test, is that 97.5% of confirmed numbers are right.
+
+### Real published charts
+
+**Version 0.2 was tested twice on real published charts it had not seen, 50 each time. Both times it met six of seven criteria and missed the same one: too few numbers confirmed.** The answers come from the publishers' own documents and data, not from an AI. The charts, the scoring and the criteria were locked first:
+
+| Real published charts | Needed | [Latest set](docs/external-validation-2.md), with the fixes after 0.2.1 | [First set](docs/external-validation.md), 0.2.1 |
+|---|---|---|---|
+| Publishers | | NCHS, AHRQ, Our World in Data | NCHS |
+| Confirmed numbers right (precision) | 97.5% | **418 of 424 (98.6%; 94.9 to 100.0%)** | 281 of 283 (99.3%; 97.6 to 100.0%) |
+| Printed numbers confirmed (recall) | 75% | **418 of 617 (67.8%; 51.3 to 82.5%): missed** | 281 of 446 (63.0%; 43.8 to 80.8%): **missed** |
+| Printed numbers listed right, confirmed or not | 90% | 596 of 617 (96.6%; 92.0 to 100.0%) | 446 of 446 (100%) |
+
+In brackets: 95% intervals by picture. In the latest set, the one for confirmed numbers goes down to 94.9%, so the true share may be below the target. Don't compare the columns: the charts differ. NCHS and AHRQ are the US National Center for Health Statistics and the Agency for Healthcare Research and Quality.
+
+- **Known defect: check confirmed numbers on charts with raised footnotes.** On those, 6 of 29 were wrong in the latest test, such as 161.4 for ¹61.4. On all other charts, none of 395.
+- Most unconfirmed numbers are read correctly, but the two models worded a long chart title differently.
+- The latest run was interrupted by a crash, fixed in 0.2.2. The picture that caused it counts as a failure.
+- These charts are clean, so this says little about small or blurry ones.
+
+### Drawn charts
+
+**Claude reading 300 new drawn pictures, 280 of them with charts:** all 1655 confirmed numbers were right (95% interval: 99.8 to 100.0%), and they cover 96.7% of the 1712 labels. All eight criteria, fixed beforehand, were met. These charts are clean, so expect worse on real email. The rules of 0.1 do nearly as well on them (1702 of 1704 right). [Every answer is published](benchmark/results/README.md).
+
+### Older experiments
+
+Version 0.1 was tested four times on private email charts, and two of the four tests failed. Version 0.2 has stricter rules for what counts as confirmed: they let fewer wrong numbers through, but also confirm fewer right ones.
+
+<details>
+<summary>All results of version 0.1, and the old and new rules compared</summary>
+
+Four versions were tested, each on charts it had not seen:
 
 | Test | New charts | What was graded | Result |
 |---|---|---|---|
@@ -75,30 +118,9 @@ The target, set before the first test, is that 97.5% of confirmed numbers are ri
 
 In test 4, 52 of 249 numbers (21%) were left unconfirmed, and 242 of 256 facts such as symbols and dates (94.5%) were right.
 
-**Those results are for version 0.1.** Don't compare the rows with each other: the sets differ in difficulty, and row 1 counts something else. The graders were AI too: they compared each entry with its picture, and Jonathan Ferry reviewed the method and the results, not every number. The charts are private, so nobody else can repeat these four tests.
+Don't compare the rows with each other: the sets differ in difficulty, and row 1 counts something else. The graders were AI too: they compared each entry with its picture, and Jonathan Ferry reviewed the method and the results, not every number. The charts are private, so nobody else can repeat these four tests.
 
-Version 0.2 has stricter rules for what counts as confirmed.
-
-**It was tested twice on real published charts it had not seen, 50 each time. Both times it met six of seven criteria and missed the same one: too few numbers confirmed.** The answers come from the publishers' own data, not from an AI. Set, scoring and criteria were locked first:
-
-| Real published charts | Needed | [First set](docs/external-validation.md), 0.2.1 | [Second set](docs/external-validation-2.md), with the fixes after 0.2.1 |
-|---|---|---|---|
-| Publishers | | NCHS | NCHS, AHRQ, Our World in Data |
-| Confirmed numbers right | 97.5% | 281 of 283 (99.3%; 97.6 to 100.0%) | 418 of 424 (98.6%; 94.9 to 100.0%) |
-| Printed numbers confirmed | 75% | 281 of 446 (63.0%; 43.8 to 80.8%): **missed** | 418 of 617 (67.8%; 51.3 to 82.5%): **missed** |
-| Printed numbers listed right, confirmed or not | 90% | 446 of 446 (100%) | 596 of 617 (96.6%; 92.0 to 100.0%) |
-
-In brackets: 95% intervals by picture. Don't compare the columns: the charts differ.
-
-- **Check confirmed numbers on charts with raised footnotes.** On those, 6 of 29 were wrong in the second test, such as 161.4 for ¹61.4. On all other charts, none of 395.
-- Most unconfirmed numbers are read correctly, but the two models worded a long chart title differently.
-- The second run was interrupted by a crash, fixed in 0.2.2. The picture that caused it counts as a failure.
-- These charts are clean, so this says little about small or blurry ones.
-
-Other tests of 0.2:
-
-- **Claude reading 300 new drawn pictures, 280 of them with charts:** all 1655 confirmed numbers were right (95% interval: 99.8 to 100.0%), and they cover 96.7% of the 1712 labels. All eight criteria, fixed beforehand, were met. These charts are clean, so expect worse on real email. The rules of 0.1 do nearly as well on them (1702 of 1704 right). [Every answer is published](benchmark/results/README.md).
-- **Old and new rules on the same readings:**
+**Old and new rules on the same readings:**
 
 | Same readings, old and new rules | 0.1: confirmed numbers right | 0.2: confirmed numbers right | Share of all numbers confirmed right |
 |---|---|---|---|
@@ -106,6 +128,8 @@ Other tests of 0.2:
 | Simulated readings of 300 drawn pictures (a test of the rules, not of Claude) | 1433 of 1556 (92.1%) | 1249 of 1258 (99.3%) | 83.7% → 73.0% |
 
 On real readings the new rules let half as many wrong numbers through (13 instead of 26), but they also confirm 17% fewer right ones. Those are still listed, just not as confirmed. The gain in accuracy itself is small, this comparison was not blind, and it counts a number as right on whichever chart of the picture it was put.
+
+</details>
 
 [How this was tested, with all numbers](docs/validation.md)
 
